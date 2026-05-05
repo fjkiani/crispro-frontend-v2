@@ -3,6 +3,9 @@ import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { SimpleLoginCard } from '../../components/auth';
 
+// Mock auth is DISABLED by default. Set VITE_ENABLE_MOCK_AUTH=true only in local dev.
+const MOCK_AUTH_ENABLED = import.meta.env.VITE_ENABLE_MOCK_AUTH === 'true';
+
 const Login = () => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -16,8 +19,8 @@ const Login = () => {
     if (authenticated && !profileLoading) {
       const redirect = () => {
         const intendedPath = new URLSearchParams(window.location.search).get('redirect');
-        // Check profile role, or default based on email (ak@ak.com = patient)
-        const isPatient = profile?.role === 'patient' || email?.toLowerCase().includes('ak@ak.com');
+        // Route based on actual profile role from backend — no hardcoded email checks
+        const isPatient = profile?.role === 'patient';
         if (isPatient) {
           navigate('/ayesha-trials', { replace: true });
         } else if (intendedPath) {
@@ -47,9 +50,9 @@ const Login = () => {
 
     console.log('🔵 Login form submitted for:', email);
 
-    // EMERGENCY BYPASS FOR AK
-    if (email.toLowerCase() === 'ak@ak.com' || email.toLowerCase() === 'ak@aol.com') {
-      console.log('🚀 Activating MARS MODE Bypass for AK...');
+    // EMERGENCY BYPASS FOR AK — dev only, gated behind VITE_ENABLE_MOCK_AUTH
+    if (MOCK_AUTH_ENABLED && (email.toLowerCase() === 'ak@ak.com' || email.toLowerCase() === 'ak@aol.com')) {
+      console.log('🚀 Activating MARS MODE Bypass for AK (dev mode)...');
 
       const mockSession = {
         access_token: `mock-token-${Date.now()}-ak`,
@@ -75,7 +78,7 @@ const Login = () => {
           is_mock: true
         }));
 
-        console.log('✅ Bypass session written. Forcing reload...');
+        console.log('✅ Dev bypass session written. Forcing reload...');
         // Force reload to ensure AuthContext picks up the new session from fresh state
         window.location.href = '/ayesha-trials';
         return;
@@ -103,12 +106,7 @@ const Login = () => {
     } catch (err) {
       console.error('❌ Login exception:', err);
       setError(err.message || 'An unexpected error occurred');
-    } finally {
-      // Only set loading false if we aren't redirecting (i.e. on error)
-      // If success, we want to keep loading state until redirect
-      if (!email.toLowerCase().includes('ak@')) {
-        setLoading(false);
-      }
+      setLoading(false);
     }
   };
 
@@ -174,11 +172,3 @@ const Login = () => {
 };
 
 export default Login;
-
-
-
-
-
-
-
-

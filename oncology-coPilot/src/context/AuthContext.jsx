@@ -1,7 +1,9 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { saveToStorage, loadFromStorage, removeFromStorage, isSessionValid, extendSession, SESSION_KEYS } from '../utils/sessionPersistence';
 import { API_ROOT } from '../lib/apiConfig';
-// Supabase disabled - using mock authentication that bypasses Supabase
+
+// Mock auth is DISABLED by default. Set VITE_ENABLE_MOCK_AUTH=true only in local dev.
+const MOCK_AUTH_ENABLED = import.meta.env.VITE_ENABLE_MOCK_AUTH === 'true';
 
 const AuthContext = createContext({});
 
@@ -50,24 +52,40 @@ export const AuthProvider = ({ children }) => {
         const data = await response.json();
         setProfile(data.data || data);
         console.log('✅ User profile loaded:', data.data || data);
-      } else if (response.status === 404) {
-        // Backend auth endpoint doesn't exist - use mock profile
-        console.log('ℹ️ Backend auth endpoint not found - using mock profile');
+      } else if (response.status === 404 && MOCK_AUTH_ENABLED) {
+        // Backend auth endpoint doesn't exist - use mock profile (dev only)
+        console.log('ℹ️ Backend auth endpoint not found - using mock profile (dev mode)');
         const mockProfile = {
           user_id: `mock-user-${email?.replace('@', '-at-')}`,
-          email: email || 'ak@ak.com',
+          email: email,
           tier: 'free',
           role: 'patient',
           full_name: email?.split('@')[0] || 'Test User',
           is_mock: true
         };
         setProfile(mockProfile);
-      } else {
-        console.warn('⚠️ Could not fetch profile (may need backend auth endpoint):', response.status);
-        // Use mock profile as fallback
+      } else if (response.status !== 404) {
+        console.warn('⚠️ Could not fetch profile:', response.status);
+        if (MOCK_AUTH_ENABLED) {
+          // Use mock profile as fallback (dev only)
+          const mockProfile = {
+            user_id: `mock-user-${email?.replace('@', '-at-')}`,
+            email: email,
+            tier: 'free',
+            role: 'patient',
+            full_name: email?.split('@')[0] || 'Test User',
+            is_mock: true
+          };
+          setProfile(mockProfile);
+        }
+      }
+    } catch (error) {
+      console.warn('⚠️ Profile fetch failed (backend may require auth):', error.message);
+      if (MOCK_AUTH_ENABLED) {
+        // Use mock profile as fallback (dev only)
         const mockProfile = {
           user_id: `mock-user-${email?.replace('@', '-at-')}`,
-          email: email || 'ak@ak.com',
+          email: email,
           tier: 'free',
           role: 'patient',
           full_name: email?.split('@')[0] || 'Test User',
@@ -75,18 +93,6 @@ export const AuthProvider = ({ children }) => {
         };
         setProfile(mockProfile);
       }
-    } catch (error) {
-      console.warn('⚠️ Profile fetch failed (backend may require auth):', error.message);
-      // Use mock profile as fallback
-      const mockProfile = {
-        user_id: `mock-user-${email?.replace('@', '-at-')}`,
-        email: email || 'ak@ak.com',
-        tier: 'free',
-        role: 'patient',
-        full_name: email?.split('@')[0] || 'Test User',
-        is_mock: true
-      };
-      setProfile(mockProfile);
     } finally {
       setProfileLoading(false);
     }
@@ -128,10 +134,10 @@ export const AuthProvider = ({ children }) => {
           // Session exists but is expired - clear it
           console.log('⚠️ Session expired, clearing...');
           removeFromStorage(SESSION_KEYS.AUTH_SESSION);
-        } else {
-          console.log('ℹ️ No stored session found. ⚠️ MARS MODE: Auto-regenerating session for AK.');
+        } else if (MOCK_AUTH_ENABLED) {
+          // MARS MODE: Auto-login only in dev when VITE_ENABLE_MOCK_AUTH=true
+          console.log('ℹ️ No stored session found. Dev mode: auto-generating mock session.');
 
-          // MARS MODE: Auto-login as Ayesha if no session exists (Development resilience)
           const mockUser = {
             id: 'mock_user_001',
             email: 'ak@ak.com',
@@ -155,9 +161,12 @@ export const AuthProvider = ({ children }) => {
 
           // Background fetch profile
           fetchUserProfile('ak@ak.com', mockSession.access_token).catch(console.warn);
+        } else {
+          // Production: no session → user must log in
+          console.log('ℹ️ No stored session found. Please log in.');
         }
       } catch (error) {
-        console.error('❌ Error checking mock session:', error);
+        console.error('❌ Error checking session:', error);
       } finally {
         setLoading(false);
       }
@@ -215,24 +224,26 @@ export const AuthProvider = ({ children }) => {
         } else {
           // Check for 404 (endpoint not found) vs 401 (unauthorized)
           if (response.status === 404 || response.status === 405) {
-            console.warn('⚠️ Backend auth endpoint missing, falling back to mock.');
-            throw new Error('Backend auth endpoint missing');
+            if (MOCK_AUTH_ENABLED) {
+              console.warn('⚠️ Backend auth endpoint missing, falling back to mock (dev mode).');
+              throw new Error('Backend auth endpoint missing');
+            }
+            return { data: null, error: new Error('Authentication service unavailable') };
           }
 
           const errorData = await response.json().catch(() => ({ detail: 'Login failed' }));
           console.warn('⚠️ Backend login failed:', errorData);
-
-          // IF the error is explicitly a failure (wrong password), DO NOT fallback to mock
-          // UNLESS the user is a known test user (ak@ak.com)
-          if (email !== 'ak@ak.com' && email !== 'ak@aol.com') {
-            return { data: null, error: new Error(errorData.detail || 'Login failed') };
-          }
-          throw new Error('Fallback to mock for test user');
+          return { data: null, error: new Error(errorData.detail || 'Login failed') };
         }
       } catch (backendError) {
-        console.warn('⚠️ Backend unavailable/failed, using mock authentication:', backendError.message);
+        if (!MOCK_AUTH_ENABLED) {
+          console.error('❌ Backend authentication failed:', backendError.message);
+          return { data: null, error: new Error('Authentication failed. Please try again.') };
+        }
 
-        // Fallback to mock authentication
+        console.warn('⚠️ Backend unavailable/failed, using mock authentication (dev mode):', backendError.message);
+
+        // Fallback to mock authentication (dev only)
         const mockUser = {
           id: `mock-user-${email.replace('@', '-at-')}`,
           email: email,
@@ -288,14 +299,18 @@ export const AuthProvider = ({ children }) => {
         return await signIn(email, password);
       } else {
         const errorData = await response.json().catch(() => ({ detail: 'Signup failed' }));
-        console.warn('⚠️ Backend signup failed, using mock:', errorData);
-        // Fallback to mock signup
-        return await signIn(email, password);
+        if (MOCK_AUTH_ENABLED) {
+          console.warn('⚠️ Backend signup failed, using mock (dev mode):', errorData);
+          return await signIn(email, password);
+        }
+        return { data: null, error: new Error(errorData.detail || 'Signup failed') };
       }
     } catch (error) {
-      console.warn('⚠️ Backend signup unavailable, using mock:', error.message);
-      // Fallback to mock signup
-      return await signIn(email, password);
+      if (MOCK_AUTH_ENABLED) {
+        console.warn('⚠️ Backend signup unavailable, using mock (dev mode):', error.message);
+        return await signIn(email, password);
+      }
+      return { data: null, error: new Error('Signup service unavailable') };
     }
   };
 
@@ -316,6 +331,7 @@ export const AuthProvider = ({ children }) => {
         }
       }
 
+      removeFromStorage(SESSION_KEYS.AUTH_SESSION);
       localStorage.removeItem('mock_auth_session');
       setUser(null);
       setSession(null);

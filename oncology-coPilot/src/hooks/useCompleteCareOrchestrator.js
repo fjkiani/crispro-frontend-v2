@@ -169,12 +169,19 @@ const fetchSyntheticLethality = async (patientProfile) => {
         hgvs_p: mbd4Mutation.protein_change || null
       });
     }
-    // Add TP53 from somatic (IHC evidence)
+    // Add TP53 from somatic (IHC evidence — carry full hotspot proxy so SL engine can score)
     const tp53Mutation = patientProfile.tumor_context?.somatic_mutations?.find(m => m.gene === "TP53");
     if (tp53Mutation) {
       slMutations.push({
         gene: tp53Mutation.gene,
-        // No hgvs_p for IHC-only evidence
+        hgvs_p: tp53Mutation.hgvs_p || null,
+        hgvs_c: tp53Mutation.hgvs_c || null,
+        consequence: tp53Mutation.consequence || null,
+        chrom: tp53Mutation.chrom || null,
+        pos: tp53Mutation.pos || null,
+        ref: tp53Mutation.ref || null,
+        alt: tp53Mutation.alt || null,
+        build: tp53Mutation.build || "GRCh38",
       });
     }
 

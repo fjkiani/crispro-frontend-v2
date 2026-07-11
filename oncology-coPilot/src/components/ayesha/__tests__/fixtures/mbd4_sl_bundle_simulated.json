@@ -1,0 +1,117 @@
+{
+  "synthetic_lethality_detected": true,
+  "patient_id": "MBD4-LOF-DEMO-01",
+  "disease": "HGSOC",
+  "query_gene": "MBD4",
+  "provenance": {
+    "status": "ok",
+    "manuscript_sha": "d33f6403",
+    "bundle_source": "ak_mbd4_lof_case_simulated_v0.4.0-alpha"
+  },
+  "broken_pathways": [
+    { "name": "MBD4-mediated BER", "confidence": 0.95 }
+  ],
+  "essential_pathways": [
+    { "pathway_id": "ATR", "name": "ATR replication-stress checkpoint", "confidence": 0.85 },
+    { "pathway_id": "WEE1", "name": "WEE1 mitotic entry checkpoint", "confidence": 0.8 },
+    { "pathway_id": "PARP", "name": "PARP-mediated single-strand break repair", "confidence": 0.55 },
+    { "pathway_id": "HR", "name": "Homologous recombination", "confidence": 0.5 }
+  ],
+  "recommended_drugs": [
+    {
+      "drug_name": "cytarabine",
+      "target": "DNA-pol α (Ara-CTP)",
+      "target_pathway": "BER substrate accumulation in MBD4-LOF (dU:dG mispairs) — cytidine analog cytotoxicity",
+      "role": "validated_benchmark",
+      "axis": "cytidine_analogs",
+      "axis_label": "Cytidine Analogs (gemcitabine, cytarabine)",
+      "recommendation_tier": "Validated SL therapeutic lever",
+      "tier_rank": 1,
+      "manuscript_claim_type": "validated_benchmark",
+      "bridge_recommended_drugs_policy": "eligible_matrix_positive_tier",
+      "surface_status": "RECOMMENDED"
+    },
+    {
+      "drug_name": "decitabine",
+      "target": "DNMT1",
+      "target_pathway": "BER substrate accumulation in MBD4-LOF (dU:dG mispairs) — cytidine analog cytotoxicity",
+      "role": "validated_benchmark",
+      "axis": "cytidine_analogs",
+      "axis_label": "Cytidine Analogs (gemcitabine, cytarabine)",
+      "recommendation_tier": "Validated SL therapeutic lever",
+      "tier_rank": 1,
+      "manuscript_claim_type": "validated_benchmark",
+      "bridge_recommended_drugs_policy": "eligible_matrix_positive_tier",
+      "surface_status": "RECOMMENDED"
+    },
+    {
+      "drug_name": "adavosertib",
+      "target": "WEE1",
+      "target_pathway": "BER stress → ssDNA accumulation at stalled forks → ATR/WEE1 checkpoint dependence",
+      "role": "axis_partner",
+      "axis": "atr_wee1",
+      "axis_label": "ATR / WEE1 Inhibitors (berzosertib, adavosertib, ceralasertib)",
+      "recommendation_tier": "Strong candidate dependency axis",
+      "tier_rank": 2,
+      "manuscript_claim_type": "primary_new_candidate_axis",
+      "bridge_recommended_drugs_policy": "eligible_matrix_positive_tier",
+      "surface_status": "RECOMMENDED"
+    },
+    {
+      "drug_name": "berzosertib",
+      "target": "ATR",
+      "target_pathway": "BER stress → ssDNA accumulation at stalled forks → ATR/WEE1 checkpoint dependence",
+      "role": "alternate",
+      "axis": "atr_wee1",
+      "axis_label": "ATR / WEE1 Inhibitors (berzosertib, adavosertib, ceralasertib)",
+      "recommendation_tier": "Strong candidate dependency axis",
+      "tier_rank": 2,
+      "manuscript_claim_type": "primary_new_candidate_axis",
+      "bridge_recommended_drugs_policy": "eligible_matrix_positive_tier",
+      "surface_status": "RECOMMENDED"
+    },
+    {
+      "drug_name": "ceralasertib",
+      "target": "ATR",
+      "target_pathway": "BER stress → ssDNA accumulation at stalled forks → ATR/WEE1 checkpoint dependence",
+      "role": "lead",
+      "axis": "atr_wee1",
+      "axis_label": "ATR / WEE1 Inhibitors (berzosertib, adavosertib, ceralasertib)",
+      "recommendation_tier": "Strong candidate dependency axis",
+      "tier_rank": 2,
+      "manuscript_claim_type": "primary_new_candidate_axis",
+      "bridge_recommended_drugs_policy": "eligible_matrix_positive_tier",
+      "surface_status": "RECOMMENDED"
+    },
+    {
+      "drug_name": "olaparib",
+      "target": "PARP1",
+      "target_pathway": "Pan-cancer screens and expression–sensitivity correlates — mechanism falsified in MBD4-LOF (PARP1 expression p=0.605)",
+      "role": "falsified_on_transcriptional_basis",
+      "axis": "parp_inhibitors",
+      "axis_label": "PARP Inhibitors (olaparib, niraparib, talazoparib, rucaparib)",
+      "recommendation_tier": "Mechanistic candidate only",
+      "tier_rank": 3,
+      "manuscript_claim_type": "falsified_mechanism",
+      "bridge_recommended_drugs_policy": "eligible_matrix_positive_tier",
+      "surface_status": "NOT_RECOMMENDED_ON_THIS_MECHANISM"
+    },
+    {
+      "drug_name": "talazoparib",
+      "target": "PARP1",
+      "target_pathway": "Pan-cancer screens and expression–sensitivity correlates — mechanism falsified in MBD4-LOF (PARP1 expression p=0.605)",
+      "role": "falsified_on_transcriptional_basis",
+      "axis": "parp_inhibitors",
+      "axis_label": "PARP Inhibitors (olaparib, niraparib, talazoparib, rucaparib)",
+      "recommendation_tier": "Mechanistic candidate only",
+      "tier_rank": 3,
+      "manuscript_claim_type": "falsified_mechanism",
+      "bridge_recommended_drugs_policy": "eligible_matrix_positive_tier",
+      "surface_status": "NOT_RECOMMENDED_ON_THIS_MECHANISM"
+    }
+  ],
+  "gating": {
+    "clinical_use_gate": "research_use_only",
+    "requires_tumor_board_review": true
+  }
+}

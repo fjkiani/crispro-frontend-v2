@@ -65,14 +65,28 @@ export function SyntheticLethalityCard({ slData, data, onShowTrials, levelKey: l
     return { checkpointAxis, parpAxis, essentialIds: ids };
   }, [essential]);
 
+  // FE-CRIT-001 fix (v0.4.0-alpha PLAN §3 FE-PR-A):
+  //
+  // Previously filtered on `d.target_pathway ∈ {'ATR','WEE1'}` / {'HR','PARP'}.
+  // Real bundle rows carry `axis` (MOA-family enum like `atr_wee1`,
+  // `parp_inhibitors`, `cytidine_analogs`), NOT `target_pathway`. Even where
+  // `target_pathway` is present, it holds either a specific gene symbol (e.g.
+  // `WEE1` for adavosertib) or long-form prose — neither matches the pre-fix
+  // allowlists reliably. Result: both opportunity blocks rendered 0 drug rows
+  // for the AK MBD4-LOF bundle in production.
+  //
+  // Fix: filter on the stable `axis` enum. The AK bundle uses:
+  //   atr_wee1        — adavosertib (WEE1), berzosertib (ATR), ceralasertib (ATR)
+  //   parp_inhibitors — olaparib, talazoparib
+  //   cytidine_analogs — cytarabine, decitabine (surfaced elsewhere)
+  //
+  // The regression is guarded by SyntheticLethalityCard.test.jsx.
   const checkpointDrugs = useMemo(() => {
-    const allow = new Set(['ATR', 'WEE1']);
-    return recs.filter((d) => allow.has(String(d?.target_pathway || '')));
+    return recs.filter((d) => String(d?.axis || '') === 'atr_wee1');
   }, [recs]);
 
   const parpDrugs = useMemo(() => {
-    const allow = new Set(['HR', 'PARP']);
-    return recs.filter((d) => allow.has(String(d?.target_pathway || '')));
+    return recs.filter((d) => String(d?.axis || '') === 'parp_inhibitors');
   }, [recs]);
 
   const depmapLines = useMemo(() => {

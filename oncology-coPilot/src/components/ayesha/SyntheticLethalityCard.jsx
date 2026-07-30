@@ -1,4 +1,32 @@
-import React, { useMemo, useState } from 'react';
+/**
+ * SyntheticLethalityCard — top-level tumor-board Synthetic Lethality panel.
+ *
+ * v0.4.0-alpha PLAN §3 refactor (FE-PR-B). Behavior overview:
+ *
+ *   1) Prefers `payload.provenance.evidence_matrix.rows` as the source of
+ *      truth for axis gating. This is the shape delivered by
+ *      crispro-backend-v2 contract `tumor_board.v3.multimodal-with-manuscript-claims`
+ *      that the shipped AK MBD4-LOF bundle now uses.
+ *
+ *   2) Falls back to legacy `payload.essential_pathways` only if
+ *      evidence_matrix is empty/absent. When this fallback fires it emits
+ *      `console.warn("[SL] ... deprecated in v0.4.0-alpha")` exactly once per
+ *      render tree, so integrators still on the old shape see the deprecation
+ *      but no error.
+ *
+ *   3) Axis-derived filtering of `recommended_drugs` (FE-PR-A behavior) is
+ *      preserved verbatim; `d.axis` must equal `'atr_wee1'` or `'parp_inhibitors'`.
+ *
+ *   4) Adds `<AlphaStatCallout/>` at the top of the card (renders iff the
+ *      TP53_mutant_only aux entry has p < 0.005 under a primary-new-candidate-axis
+ *      row — the AK bundle qualifies with p=0.003002668).
+ *
+ *   5) Extracts the ATR/WEE1 and PARP opportunity blocks into
+ *      SlCheckpointOpportunityCard and SlParpOpportunityCard respectively;
+ *      each embeds its evidence subcomponent (SlEvidenceMoat /
+ *      MechanismFalsifiedBadge).
+ */
+import React, { useMemo, useRef, useState } from 'react';
 import {
   Accordion,
   AccordionDetails,
@@ -11,7 +39,6 @@ import {
   Divider,
   Drawer,
   Stack,
-  Tooltip,
   Typography,
 } from '@mui/material';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
@@ -19,7 +46,10 @@ import ScienceIcon from '@mui/icons-material/Science';
 import CheckCircleIcon from '@mui/icons-material/CheckCircle';
 import CancelIcon from '@mui/icons-material/Cancel';
 import ReceiptLongIcon from '@mui/icons-material/ReceiptLong';
-import LaunchIcon from '@mui/icons-material/Launch';
+
+import AlphaStatCallout from './syntheticLethalityCard/AlphaStatCallout';
+import SlCheckpointOpportunityCard from './syntheticLethalityCard/SlCheckpointOpportunityCard';
+import SlParpOpportunityCard from './syntheticLethalityCard/SlParpOpportunityCard';
 
 function safeArray(v) {
   return Array.isArray(v) ? v : [];
@@ -42,6 +72,53 @@ function prettyJson(obj) {
   }
 }
 
+/**
+ * Dual-read gate: prefer evidence_matrix.rows; fall back to essential_pathways.
+ * Returns { checkpointAxis, parpAxis, matrixRows, source } — `source` is
+ * 'evidence_matrix' or 'essential_pathways' or 'none'.
+ *
+ * Side-effect: emits console.warn exactly once per render when it falls back.
+ */
+function useAxisGates(payload, warnedRef) {
+  return useMemo(() => {
+    const matrixRows = safeArray(
+      payload?.provenance?.evidence_matrix?.rows
+        // Also accept the nested shape that lives under synthetic_lethality
+        // in the raw AK bundle (belt-and-suspenders).
+        || payload?.synthetic_lethality?.provenance?.evidence_matrix?.rows,
+    );
+    if (matrixRows.length > 0) {
+      const axes = new Set(matrixRows.map((r) => String(r?.axis || '')));
+      return {
+        checkpointAxis: axes.has('atr_wee1'),
+        parpAxis: axes.has('parp_inhibitors'),
+        matrixRows,
+        source: 'evidence_matrix',
+      };
+    }
+
+    const essential = safeArray(payload?.essential_pathways);
+    if (essential.length > 0) {
+      if (warnedRef && !warnedRef.current) {
+        warnedRef.current = true;
+        // eslint-disable-next-line no-console
+        console.warn(
+          '[SL] Bundle missing evidence_matrix — falling back to essential_pathways. This path is deprecated in v0.4.0-alpha.',
+        );
+      }
+      const ids = new Set(essential.map((p) => String(p?.pathway_id || '')).filter(Boolean));
+      return {
+        checkpointAxis: ids.has('ATR') || ids.has('WEE1'),
+        parpAxis: ids.has('HR') || ids.has('PARP'),
+        matrixRows: [],
+        source: 'essential_pathways',
+      };
+    }
+
+    return { checkpointAxis: false, parpAxis: false, matrixRows: [], source: 'none' };
+  }, [payload, warnedRef]);
+}
+
 export function SyntheticLethalityCard({ slData, data, onShowTrials, levelKey: levelKeyProp }) {
   const payload = slData || data;
   const detected = payload?.synthetic_lethality_detected === true;
@@ -52,28 +129,33 @@ export function SyntheticLethalityCard({ slData, data, onShowTrials, levelKey: l
   const receiptsOk = status === 'ok';
 
   const broken = safeArray(payload?.broken_pathways);
-  const essential = safeArray(payload?.essential_pathways);
   const recs = safeArray(payload?.recommended_drugs);
   const gating = safeObj(payload?.gating);
 
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const warnedRef = useRef(false);
 
-  const opportunity = useMemo(() => {
-    const ids = new Set(essential.map((p) => String(p?.pathway_id || '')).filter(Boolean));
-    const checkpointAxis = ids.has('ATR') || ids.has('WEE1');
-    const parpAxis = ids.has('HR') || ids.has('PARP');
-    return { checkpointAxis, parpAxis, essentialIds: ids };
-  }, [essential]);
+  const { checkpointAxis, parpAxis, matrixRows, source } = useAxisGates(payload, warnedRef);
 
-  const checkpointDrugs = useMemo(() => {
-    const allow = new Set(['ATR', 'WEE1']);
-    return recs.filter((d) => allow.has(String(d?.target_pathway || '')));
-  }, [recs]);
+  // FE-CRIT-001 (FE-PR-A) — axis-based drug filter. Preserved verbatim.
+  const checkpointDrugs = useMemo(
+    () => recs.filter((d) => String(d?.axis || '') === 'atr_wee1'),
+    [recs],
+  );
+  const parpDrugs = useMemo(
+    () => recs.filter((d) => String(d?.axis || '') === 'parp_inhibitors'),
+    [recs],
+  );
 
-  const parpDrugs = useMemo(() => {
-    const allow = new Set(['HR', 'PARP']);
-    return recs.filter((d) => allow.has(String(d?.target_pathway || '')));
-  }, [recs]);
+  // Matrix rows for the two axis cards
+  const checkpointMatrixRow = useMemo(
+    () => matrixRows.find((r) => String(r?.axis || '') === 'atr_wee1') || null,
+    [matrixRows],
+  );
+  const parpMatrixRow = useMemo(
+    () => matrixRows.find((r) => String(r?.axis || '') === 'parp_inhibitors') || null,
+    [matrixRows],
+  );
 
   const depmapLines = useMemo(() => {
     const lines = [];
@@ -107,11 +189,11 @@ export function SyntheticLethalityCard({ slData, data, onShowTrials, levelKey: l
       : 'No strong SL signal detected (bundle-derived).';
 
   return (
-    <Card sx={{ borderRadius: 3, border: '1px solid #e2e8f0' }}>
+    <Card sx={{ borderRadius: 3, border: '1px solid #e2e8f0' }} data-testid="synthetic-lethality-card">
       <CardContent>
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1 }}>
           <ScienceIcon color="primary" />
-          <Typography variant="h6" sx={{ fontWeight: 900 }}>
+          <Typography component="h2" variant="h6" sx={{ fontWeight: 900, m: 0 }}>
             Synthetic Lethality (RUO)
           </Typography>
           <Chip size="small" label="RUO" variant="outlined" />
@@ -133,8 +215,9 @@ export function SyntheticLethalityCard({ slData, data, onShowTrials, levelKey: l
           />
           <Chip
             size="small"
-            label="Bundle-derived"
+            label={`Source: ${source === 'evidence_matrix' ? 'evidence_matrix (v0.4)' : source === 'essential_pathways' ? 'essential_pathways (legacy)' : 'none'}`}
             variant="outlined"
+            data-testid="sl-gate-source-chip"
           />
           <Button size="small" variant="text" onClick={() => setDrawerOpen(true)} disabled={!payload}>
             Show raw SL receipts
@@ -144,6 +227,11 @@ export function SyntheticLethalityCard({ slData, data, onShowTrials, levelKey: l
         <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
           {headerMsg}
         </Typography>
+
+        {/* AlphaStatCallout — no-op unless the evidence_matrix carries the
+            TP53_mutant_only aux entry with p < 0.005 under a
+            primary_new_candidate_axis row. AK bundle triggers this. */}
+        <AlphaStatCallout evidenceMatrix={payload?.provenance?.evidence_matrix} />
 
         <Drawer anchor="right" open={drawerOpen} onClose={() => setDrawerOpen(false)}>
           <Box sx={{ width: { xs: 340, sm: 520 }, p: 2 }}>
@@ -186,7 +274,7 @@ export function SyntheticLethalityCard({ slData, data, onShowTrials, levelKey: l
           <AccordionDetails>
             {missingPayload ? (
               <Typography variant="body2" color="text.secondary">
-                Missing: `levels.${levelKey}.synthetic_lethality` in bundle.
+                Missing: `levels.{levelKey}.synthetic_lethality` in bundle.
               </Typography>
             ) : broken.length === 0 ? (
               <Typography variant="body2" color="text.secondary">
@@ -228,158 +316,27 @@ export function SyntheticLethalityCard({ slData, data, onShowTrials, levelKey: l
 
         <Accordion defaultExpanded sx={{ mb: 1.5 }}>
           <AccordionSummary expandIcon={<ExpandMoreIcon />}>
-            <Typography sx={{ fontWeight: 900 }}>Opportunities (UI-derived; computed from essential pathways)</Typography>
+            <Typography sx={{ fontWeight: 900 }}>Opportunities (axis-derived from evidence matrix)</Typography>
           </AccordionSummary>
           <AccordionDetails>
             <Stack spacing={1.5}>
-              {/* Card A: checkpoint axis */}
-              {missingPayload ? (
-                <Box sx={{ p: 1.5, borderRadius: 2, border: '1px solid #e2e8f0', bgcolor: '#ffffff' }}>
-                  <Typography sx={{ fontWeight: 900 }}>Checkpoint-axis opportunity</Typography>
-                  <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
-                    Cannot evaluate: SL payload missing.
-                  </Typography>
-                </Box>
-              ) : opportunity.checkpointAxis ? (
-                <Box sx={{ p: 1.5, borderRadius: 2, border: '1px solid #e2e8f0', bgcolor: '#ffffff' }}>
-                  <Stack direction="row" spacing={1} alignItems="center" sx={{ flexWrap: 'wrap' }}>
-                    <Typography sx={{ fontWeight: 900 }}>Checkpoint-axis opportunity</Typography>
-                    <Chip size="small" label="Mechanism-aligned (RUO)" color="primary" variant="outlined" />
-                    <Chip size="small" label="UI-derived" variant="outlined" />
-                    {depmapLines.length > 0 ? (
-                      <Tooltip title={prettyJson(depmapLines)} placement="top" arrow>
-                        <Chip size="small" label="DepMap boost (verbatim)" variant="outlined" />
-                      </Tooltip>
-                    ) : null}
-                  </Stack>
-
-                  <Typography variant="body2" color="text.secondary" sx={{ mt: 0.75 }}>
-                    Axis: ATR/CHK1 and/or WEE1 (rendered because these pathways appear in `essential_pathways`).
-                  </Typography>
-
-                  {checkpointDrugs.length > 0 ? (
-                    <Box sx={{ mt: 1 }}>
-                      <Typography variant="caption" sx={{ fontWeight: 900, color: 'text.secondary' }}>
-                        Recommended drugs (verbatim)
-                      </Typography>
-                      <Stack spacing={1} sx={{ mt: 0.75 }}>
-                        {checkpointDrugs.slice(0, 3).map((d, i) => (
-                          <Box key={`${String(d?.drug_name)}-${i}`} sx={{ p: 1, borderRadius: 2, bgcolor: '#f8fafc', border: '1px solid #e2e8f0' }}>
-                            <Stack direction="row" spacing={1} alignItems="center" sx={{ flexWrap: 'wrap' }}>
-                              <Typography sx={{ fontWeight: 900 }}>{String(d?.drug_name || 'Drug')}</Typography>
-                              <Chip size="small" label={`conf ${pct(d?.confidence)}`} variant="outlined" />
-                              <Chip size="small" label={String(d?.approval_status || 'UNKNOWN')} variant="outlined" />
-                            </Stack>
-                            <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.5 }}>
-                              Bundle path: `levels.${levelKey}.synthetic_lethality.recommended_drugs[*].confidence` (this row is filtered to ATR/WEE1 targets)
-                            </Typography>
-                            {d?.mechanism ? (
-                              <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
-                                MoA: {String(d.mechanism)}
-                              </Typography>
-                            ) : null}
-                            {safeArray(d?.rationale).length ? (
-                              <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
-                                {safeArray(d.rationale).slice(0, 2).join(' · ')}
-                              </Typography>
-                            ) : null}
-                          </Box>
-                        ))}
-                      </Stack>
-                    </Box>
-                  ) : null}
-
-                  <Stack direction="row" spacing={1} sx={{ mt: 1.5, flexWrap: 'wrap' }}>
-                    <Button
-                      size="small"
-                      variant="contained"
-                      endIcon={<LaunchIcon />}
-                      onClick={() => (typeof onShowTrials === 'function' ? onShowTrials('checkpoint_axis') : null)}
-                      disabled={typeof onShowTrials !== 'function'}
-                    >
-                      Show trials matching ATR/WEE1 axis
-                    </Button>
-                    {typeof onShowTrials !== 'function' ? (
-                      <Typography variant="caption" color="text.secondary" sx={{ alignSelf: 'center' }}>
-                        (Hook not provided on this page)
-                      </Typography>
-                    ) : null}
-                  </Stack>
-                </Box>
-              ) : (
-                <Box sx={{ p: 1.5, borderRadius: 2, border: '1px solid #e2e8f0', bgcolor: '#ffffff' }}>
-                  <Typography sx={{ fontWeight: 900 }}>Checkpoint-axis opportunity</Typography>
-                  <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
-                    Not present in this SL payload’s `essential_pathways`.
-                  </Typography>
-                </Box>
-              )}
-
-              {/* Card B: PARP axis gated */}
-              {missingPayload ? (
-                <Box sx={{ p: 1.5, borderRadius: 2, border: '1px solid #e2e8f0', bgcolor: '#ffffff' }}>
-                  <Typography sx={{ fontWeight: 900 }}>PARP axis</Typography>
-                  <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
-                    Cannot evaluate: SL payload missing.
-                  </Typography>
-                </Box>
-              ) : opportunity.parpAxis ? (
-                <Box sx={{ p: 1.5, borderRadius: 2, border: '1px solid #e2e8f0', bgcolor: '#fff7ed' }}>
-                  <Stack direction="row" spacing={1} alignItems="center" sx={{ flexWrap: 'wrap' }}>
-                    <Typography sx={{ fontWeight: 900 }}>PARP axis</Typography>
-                    <Chip size="small" label="GATED — requires HRD/platinum phenotype" color="warning" variant="outlined" />
-                    <Chip size="small" label="UI-derived" variant="outlined" />
-                  </Stack>
-                  <Typography variant="body2" color="text.secondary" sx={{ mt: 0.75 }}>
-                    Even if HR/PARP appear in `essential_pathways`, patient-level interpretation should be gated by missing data.
-                  </Typography>
-
-                  {parpRequires.length > 0 ? (
-                    <Box sx={{ mt: 1 }}>
-                      <Typography variant="caption" sx={{ fontWeight: 900, color: 'text.secondary' }}>
-                        Request missing data (from backend `gating.parp_axis.requires`)
-                      </Typography>
-                      <Box component="ul" sx={{ m: 0, pl: 2, mt: 0.5 }}>
-                        {parpRequires.map((req) => (
-                          <li key={req}>
-                            <Typography variant="body2">{req}</Typography>
-                          </li>
-                        ))}
-                      </Box>
-                    </Box>
-                  ) : null}
-
-                  {parpDrugs.length > 0 ? (
-                    <Box sx={{ mt: 1 }}>
-                      <Typography variant="caption" sx={{ fontWeight: 900, color: 'text.secondary' }}>
-                        Drugs surfaced in this axis (verbatim; RUO)
-                      </Typography>
-                      <Stack spacing={1} sx={{ mt: 0.75 }}>
-                        {parpDrugs.slice(0, 2).map((d) => (
-                          <Box key={String(d?.drug_name)} sx={{ p: 1, borderRadius: 2, bgcolor: '#fff', border: '1px solid #fed7aa' }}>
-                            <Stack direction="row" spacing={1} alignItems="center" sx={{ flexWrap: 'wrap' }}>
-                              <Typography sx={{ fontWeight: 900 }}>{String(d?.drug_name || 'Drug')}</Typography>
-                              <Chip size="small" label={String(d?.approval_status || 'UNKNOWN')} variant="outlined" />
-                            </Stack>
-                            {d?.clinical_context ? (
-                              <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
-                                Clinical context (gated): {String(d.clinical_context)}
-                              </Typography>
-                            ) : null}
-                          </Box>
-                        ))}
-                      </Stack>
-                    </Box>
-                  ) : null}
-                </Box>
-              ) : (
-                <Box sx={{ p: 1.5, borderRadius: 2, border: '1px solid #e2e8f0', bgcolor: '#ffffff' }}>
-                  <Typography sx={{ fontWeight: 900 }}>PARP axis</Typography>
-                  <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
-                    Not present in this SL payload’s `essential_pathways`.
-                  </Typography>
-                </Box>
-              )}
+              <SlCheckpointOpportunityCard
+                open={checkpointAxis}
+                drugs={checkpointDrugs}
+                matrixRow={checkpointMatrixRow}
+                depmapLines={depmapLines}
+                levelKey={levelKey}
+                onShowTrials={onShowTrials}
+                missingPayload={missingPayload}
+              />
+              <SlParpOpportunityCard
+                open={parpAxis}
+                drugs={parpDrugs}
+                matrixRow={parpMatrixRow}
+                parpRequires={parpRequires}
+                onCrossLink={(kind) => (typeof onShowTrials === 'function' ? onShowTrials(kind) : null)}
+                missingPayload={missingPayload}
+              />
             </Stack>
           </AccordionDetails>
         </Accordion>

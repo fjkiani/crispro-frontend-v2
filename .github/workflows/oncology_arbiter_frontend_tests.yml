@@ -1,0 +1,56 @@
+name: oncology-arbiter frontend tests
+
+on:
+  pull_request:
+    paths:
+      - 'oncology-coPilot/src/components/ayesha/**'
+      - 'oncology-coPilot/src/components/ayesha/syntheticLethalityCard/**'
+      - 'oncology-coPilot/src/hooks/useTumorBoardBundle.js'
+      - 'oncology-coPilot/src/pages/TumorBoard*.jsx'
+      - 'oncology-coPilot/package.json'
+      - 'oncology-coPilot/package-lock.json'
+      - 'oncology-coPilot/vite.config.js'
+      - 'oncology-coPilot/vitest.config.js'
+      - '.github/workflows/oncology_arbiter_frontend_tests.yml'
+  push:
+    branches:
+      - main
+    paths:
+      - 'oncology-coPilot/src/components/ayesha/**'
+      - 'oncology-coPilot/src/components/ayesha/syntheticLethalityCard/**'
+      - 'oncology-coPilot/src/hooks/useTumorBoardBundle.js'
+      - 'oncology-coPilot/src/pages/TumorBoard*.jsx'
+      - 'oncology-coPilot/package.json'
+      - 'oncology-coPilot/package-lock.json'
+      - 'oncology-coPilot/vite.config.js'
+      - 'oncology-coPilot/vitest.config.js'
+      - '.github/workflows/oncology_arbiter_frontend_tests.yml'
+
+jobs:
+  synthetic-lethality-card-tests:
+    name: SL card + subcomponents (FE-PR-B / v0.4.0-alpha)
+    runs-on: ubuntu-latest
+
+    defaults:
+      run:
+        working-directory: oncology-coPilot
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+          cache-dependency-path: 'oncology-coPilot/package-lock.json'
+
+      - name: Install
+        run: npm ci
+
+      - name: Vitest — SyntheticLethalityCard + syntheticLethalityCard/
+        run: |
+          npx vitest run \
+            src/components/ayesha/SyntheticLethalityCard.test.jsx \
+            src/components/ayesha/syntheticLethalityCard/

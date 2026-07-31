@@ -14,8 +14,8 @@ dist/
 downloads/
 eggs/
 .eggs/
-lib/
-lib64/
+/lib/
+/lib64/
 parts/
 sdist/
 var/
@@ -156,7 +156,7 @@ Thumbs.db
 *.h5
 *.model
 *.joblib
-data/
+/data/
 results/
 models/
 *.fasta
@@ -189,8 +189,8 @@ dist/
 downloads/
 eggs/
 .eggs/
-lib/
-lib64/
+/lib/
+/lib64/
 parts/
 sdist/
 var/
@@ -331,7 +331,7 @@ Thumbs.db
 *.h5
 *.model
 *.joblib
-data/
+/data/
 results/
 models/
 *.fasta
@@ -395,3 +395,13 @@ data/reference/*.dict
 # MDC files (doctrine/knowledge base files - 654 files, many large)
 # *.mdc
 # .cursor/**/*.mdc
+
+# RES-E2E-F2 FIX: the Python-build rules above (lib/, lib64/, data/) are now
+# root-scoped. Explicitly re-include frontend source dirs that were being
+# silently gitignored, which broke `vite build` on fresh clones.
+!oncology-coPilot/src/lib/
+!oncology-coPilot/src/lib/**
+!oncology-coPilot/src/data/
+!oncology-coPilot/src/data/**
+!**/src/lib/
+!**/src/data/

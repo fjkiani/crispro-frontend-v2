@@ -1,8 +1,8 @@
 import React from 'react';
 import { Box, Typography, CircularProgress, Alert, Paper, Stepper, Step, StepLabel, StepIconProps } from '@mui/material';
 import { CheckCircle, Error, HourglassEmpty, Science, Biotech, Dna, RocketLaunch } from '@mui/icons-material';
-import BaseCard from './common/BaseCard';
-import ResultDisplay from './validator/ResultDisplay';
+import BaseCard from '../common/BaseCard';
+import ResultDisplay from './ResultDisplay';
 
 // --- STAGES OF THE PREDATOR PROTOCOL ---
 const steps = [

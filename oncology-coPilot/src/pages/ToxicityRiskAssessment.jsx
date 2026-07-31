@@ -46,7 +46,6 @@ import {
 } from '@mui/icons-material';
 import { ToxicityRiskCard } from '../components/ClinicalGenomicsCommandCenter/cards/ToxicityRiskCard';
 import { useToxicity } from '../components/ClinicalGenomicsCommandCenter/hooks/useToxicity';
-import { useToxicityLLM } from '../components/ClinicalGenomicsCommandCenter/hooks/useToxicityLLM';
 import { API_ROOT } from '../lib/apiConfig';
 // Drug MoA mapping handled locally
 

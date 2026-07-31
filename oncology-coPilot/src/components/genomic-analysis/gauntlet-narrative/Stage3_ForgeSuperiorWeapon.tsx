@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Box, Button, Typography, CircularProgress, TextField, Paper, Chip, List, ListItem, ListItemText } from '@mui/material';
 import { Science } from '@mui/icons-material';
-import { GeneData } from '../../../../types/common';
+import { GeneData } from '../../../types/common';
 import ReactMarkdown from 'react-markdown';
 
 // --- Service URLs ---

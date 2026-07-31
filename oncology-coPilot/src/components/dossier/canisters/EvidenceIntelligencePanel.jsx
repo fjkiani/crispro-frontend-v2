@@ -8,7 +8,7 @@ import {
   Visibility, Gavel, Close
 } from '@mui/icons-material';
 
-import evidenceIntelligence from '../data/evidenceIntelligence';
+import evidenceIntelligence from '../../../data/evidenceIntelligence';
 import INDDocumentGenerator from '../ind/INDDocumentGenerator';
 import { endpointContext } from './EndpointBreakdown';
 

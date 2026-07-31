@@ -48,7 +48,7 @@ const MechanismVectorVisualization = ({
             Mechanism Data Unavailable
           </Typography>
           <Typography variant="caption" display="block">
-            Insufficient inputs for 7D vector generation.
+            Missing canonical vector — insufficient inputs for 7D vector generation.
           </Typography>
         </CardContent>
       </Card>
@@ -66,10 +66,10 @@ const MechanismVectorVisualization = ({
 
   if (maxValue >= 0.5) {
     interpretationTitle = `Dominant ${maxPathway.id} Signal Detected`;
-    interpretationText = `This tumor is heavily utilizing ${maxPathway.name} pathways, suggesting a critical dependency we can target.`;
+    interpretationText = `This tumor shows relatively higher ${maxPathway.name} pathway signal in this run.`;
   } else if (maxValue >= 0.3) {
     interpretationTitle = `Elevated ${maxPathway.id} Activity`;
-    interpretationText = `Moderate reliance on ${maxPathway.name} observed. Combination therapy may be required.`;
+    interpretationText = `Moderate ${maxPathway.name} pathway signal observed in this run.`;
   }
 
   return (
@@ -121,6 +121,9 @@ const MechanismVectorVisualization = ({
             </Typography>
             <Typography variant="caption" display="block" sx={{ lineHeight: 1.2, mt: 0.5, opacity: 0.9 }}>
               {interpretationText}
+            </Typography>
+            <Typography variant="caption" display="block" color="text.secondary" sx={{ lineHeight: 1.2, mt: 0.5 }}>
+              Higher scores mean the model is emphasizing that pathway axis more in this run.
             </Typography>
           </Alert>
 

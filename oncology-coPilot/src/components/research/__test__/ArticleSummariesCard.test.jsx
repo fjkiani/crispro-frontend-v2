@@ -58,7 +58,7 @@ describe('ArticleSummariesCard', () => {
 
     it('expands accordion on click', () => {
       render(<ArticleSummariesCard summaries={mockSummaries} />);
-      const accordion = screen.getByText(/Curcumin inhibits NF-κB/i).closest('[role="button"]');
+      const accordion = screen.getByText(/Curcumin inhibits NF-κB/i).closest('.MuiAccordionSummary-root');
       fireEvent.click(accordion);
       expect(screen.getByText(/This study demonstrates/i)).toBeInTheDocument();
     });
@@ -67,14 +67,14 @@ describe('ArticleSummariesCard', () => {
   describe('Summary Text', () => {
     it('displays summary text when expanded', () => {
       render(<ArticleSummariesCard summaries={mockSummaries} />);
-      const accordion = screen.getByText(/Curcumin inhibits NF-κB/i).closest('[role="button"]');
+      const accordion = screen.getByText(/Curcumin inhibits NF-κB/i).closest('.MuiAccordionSummary-root');
       fireEvent.click(accordion);
       expect(screen.getByText(/curcumin effectively inhibits NF-κB pathway/i)).toBeInTheDocument();
     });
 
     it('handles llm_summary field', () => {
       render(<ArticleSummariesCard summaries={mockSummaries} />);
-      const accordion = screen.getByText(/Anthocyanins and colorectal cancer/i).closest('[role="button"]');
+      const accordion = screen.getByText(/Anthocyanins and colorectal cancer/i).closest('.MuiAccordionSummary-root');
       fireEvent.click(accordion);
       expect(screen.getByText(/Anthocyanins from berries show anti-cancer effects/i)).toBeInTheDocument();
     });
@@ -83,7 +83,7 @@ describe('ArticleSummariesCard', () => {
   describe('Key Findings', () => {
     it('displays key findings as bullet list', () => {
       render(<ArticleSummariesCard summaries={mockSummaries} />);
-      const accordion = screen.getByText(/Curcumin inhibits NF-κB/i).closest('[role="button"]');
+      const accordion = screen.getByText(/Curcumin inhibits NF-κB/i).closest('.MuiAccordionSummary-root');
       fireEvent.click(accordion);
       
       expect(screen.getByText(/NF-κB inhibition observed at 10μM concentration/i)).toBeInTheDocument();
@@ -93,7 +93,7 @@ describe('ArticleSummariesCard', () => {
 
     it('handles findings field', () => {
       render(<ArticleSummariesCard summaries={mockSummaries} />);
-      const accordion = screen.getByText(/Anthocyanins and colorectal cancer/i).closest('[role="button"]');
+      const accordion = screen.getByText(/Anthocyanins and colorectal cancer/i).closest('.MuiAccordionSummary-root');
       fireEvent.click(accordion);
       expect(screen.getByText(/Wnt pathway inhibition/i)).toBeInTheDocument();
     });
@@ -107,7 +107,7 @@ describe('ArticleSummariesCard', () => {
         }
       ];
       render(<ArticleSummariesCard summaries={summariesWithoutFindings} />);
-      const accordion = screen.getByText(/Test article/i).closest('[role="button"]');
+      const accordion = screen.getByText(/Test article/i).closest('.MuiAccordionSummary-root');
       fireEvent.click(accordion);
       expect(screen.queryByText(/Key Findings:/i)).not.toBeInTheDocument();
     });
@@ -116,10 +116,10 @@ describe('ArticleSummariesCard', () => {
   describe('PubMed Links', () => {
     it('renders PubMed link with correct URL', () => {
       render(<ArticleSummariesCard summaries={mockSummaries} />);
-      const accordion = screen.getByText(/Curcumin inhibits NF-κB/i).closest('[role="button"]');
+      const accordion = screen.getByText(/Curcumin inhibits NF-κB/i).closest('.MuiAccordionSummary-root');
       fireEvent.click(accordion);
       
-      const link = screen.getByText(/View on PubMed/i).closest('a');
+      const link = screen.getAllByText(/View on PubMed/i)[0].closest('a');
       expect(link).toHaveAttribute('href', 'https://pubmed.ncbi.nlm.nih.gov/12345678');
       expect(link).toHaveAttribute('target', '_blank');
       expect(link).toHaveAttribute('rel', 'noopener noreferrer');
@@ -127,14 +127,14 @@ describe('ArticleSummariesCard', () => {
 
     it('handles pmid field', () => {
       render(<ArticleSummariesCard summaries={mockSummaries} />);
-      const accordion = screen.getByText(/Curcumin inhibits NF-κB/i).closest('[role="button"]');
+      const accordion = screen.getByText(/Curcumin inhibits NF-κB/i).closest('.MuiAccordionSummary-root');
       fireEvent.click(accordion);
       expect(screen.getByText(/PMID: 12345678/i)).toBeInTheDocument();
     });
 
     it('handles pubmed_id field', () => {
       render(<ArticleSummariesCard summaries={mockSummaries} />);
-      const accordion = screen.getByText(/Anthocyanins and colorectal cancer/i).closest('[role="button"]');
+      const accordion = screen.getByText(/Anthocyanins and colorectal cancer/i).closest('.MuiAccordionSummary-root');
       fireEvent.click(accordion);
       expect(screen.getByText(/PMID: 23456789/i)).toBeInTheDocument();
     });
@@ -147,7 +147,7 @@ describe('ArticleSummariesCard', () => {
         }
       ];
       render(<ArticleSummariesCard summaries={summariesWithoutPMID} />);
-      const accordion = screen.getByText(/Test article/i).closest('[role="button"]');
+      const accordion = screen.getByText(/Test article/i).closest('.MuiAccordionSummary-root');
       fireEvent.click(accordion);
       expect(screen.queryByText(/View on PubMed/i)).not.toBeInTheDocument();
     });

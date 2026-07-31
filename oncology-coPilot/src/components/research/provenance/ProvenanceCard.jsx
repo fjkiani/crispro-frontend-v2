@@ -92,7 +92,7 @@ export default function ProvenanceCard({ provenance }) {
               Timestamp
             </Typography>
             <Typography variant="body2" sx={{ fontFamily: 'monospace' }}>
-              {new Date(timestamp).toLocaleString()}
+              {timestamp === 'N/A' ? 'N/A' : new Date(timestamp).toLocaleString()}
             </Typography>
           </Box>
 

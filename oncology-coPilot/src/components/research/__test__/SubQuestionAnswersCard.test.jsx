@@ -51,14 +51,14 @@ describe('SubQuestionAnswersCard', () => {
 
     it('expands accordion on click', () => {
       render(<SubQuestionAnswersCard answers={mockAnswers} />);
-      const accordion = screen.getByText(/What mechanisms does curcumin target\?/i).closest('[role="button"]');
+      const accordion = screen.getByText(/What mechanisms does curcumin target\?/i).closest('.MuiAccordionSummary-root');
       fireEvent.click(accordion);
       expect(screen.getByText(/Curcumin targets NF-κB pathway/i)).toBeInTheDocument();
     });
 
     it('shows answer text when expanded', () => {
       render(<SubQuestionAnswersCard answers={mockAnswers} />);
-      const accordion = screen.getByText(/What mechanisms does curcumin target\?/i).closest('[role="button"]');
+      const accordion = screen.getByText(/What mechanisms does curcumin target\?/i).closest('.MuiAccordionSummary-root');
       fireEvent.click(accordion);
       expect(screen.getByText(/Curcumin targets NF-κB pathway and induces apoptosis/i)).toBeInTheDocument();
     });
@@ -67,14 +67,14 @@ describe('SubQuestionAnswersCard', () => {
   describe('Confidence Display', () => {
     it('displays confidence percentage', () => {
       render(<SubQuestionAnswersCard answers={mockAnswers} />);
-      const accordion = screen.getByText(/What mechanisms does curcumin target\?/i).closest('[role="button"]');
+      const accordion = screen.getByText(/What mechanisms does curcumin target\?/i).closest('.MuiAccordionSummary-root');
       fireEvent.click(accordion);
-      expect(screen.getByText(/85%/i)).toBeInTheDocument();
+      expect(screen.getAllByText(/85%/i).length).toBeGreaterThan(0);
     });
 
     it('displays confidence progress bar', () => {
       render(<SubQuestionAnswersCard answers={mockAnswers} />);
-      const accordion = screen.getByText(/What mechanisms does curcumin target\?/i).closest('[role="button"]');
+      const accordion = screen.getByText(/What mechanisms does curcumin target\?/i).closest('.MuiAccordionSummary-root');
       fireEvent.click(accordion);
       const progressBar = screen.getByRole('progressbar');
       expect(progressBar).toBeInTheDocument();
@@ -90,7 +90,7 @@ describe('SubQuestionAnswersCard', () => {
         }
       ];
       render(<SubQuestionAnswersCard answers={answersWithoutConfidence} />);
-      const accordion = screen.getByText(/Test question/i).closest('[role="button"]');
+      const accordion = screen.getByText(/Test question/i).closest('.MuiAccordionSummary-root');
       fireEvent.click(accordion);
       expect(screen.queryByText(/%/i)).not.toBeInTheDocument();
     });
@@ -99,7 +99,7 @@ describe('SubQuestionAnswersCard', () => {
   describe('Source Links', () => {
     it('renders source links as clickable', () => {
       render(<SubQuestionAnswersCard answers={mockAnswers} />);
-      const accordion = screen.getByText(/What mechanisms does curcumin target\?/i).closest('[role="button"]');
+      const accordion = screen.getByText(/What mechanisms does curcumin target\?/i).closest('.MuiAccordionSummary-root');
       fireEvent.click(accordion);
       
       const links = screen.getAllByText(/PMID:/i);
@@ -112,7 +112,7 @@ describe('SubQuestionAnswersCard', () => {
 
     it('handles sources array', () => {
       render(<SubQuestionAnswersCard answers={mockAnswers} />);
-      const accordion = screen.getByText(/What mechanisms does curcumin target\?/i).closest('[role="button"]');
+      const accordion = screen.getByText(/What mechanisms does curcumin target\?/i).closest('.MuiAccordionSummary-root');
       fireEvent.click(accordion);
       expect(screen.getByText(/PMID: 12345678/i)).toBeInTheDocument();
       expect(screen.getByText(/PMID: 23456789/i)).toBeInTheDocument();
@@ -120,7 +120,7 @@ describe('SubQuestionAnswersCard', () => {
 
     it('handles source_pmids array', () => {
       render(<SubQuestionAnswersCard answers={mockAnswers} />);
-      const accordion = screen.getByText(/How does curcumin affect inflammation\?/i).closest('[role="button"]');
+      const accordion = screen.getByText(/How does curcumin affect inflammation\?/i).closest('.MuiAccordionSummary-root');
       fireEvent.click(accordion);
       expect(screen.getByText(/PMID: 34567890/i)).toBeInTheDocument();
     });
@@ -133,7 +133,7 @@ describe('SubQuestionAnswersCard', () => {
         }
       ];
       render(<SubQuestionAnswersCard answers={answersWithoutSources} />);
-      const accordion = screen.getByText(/Test question/i).closest('[role="button"]');
+      const accordion = screen.getByText(/Test question/i).closest('.MuiAccordionSummary-root');
       fireEvent.click(accordion);
       expect(screen.queryByText(/Sources:/i)).not.toBeInTheDocument();
     });
@@ -152,14 +152,14 @@ describe('SubQuestionAnswersCard', () => {
 
     it('handles answer field', () => {
       render(<SubQuestionAnswersCard answers={mockAnswers} />);
-      const accordion = screen.getByText(/What mechanisms does curcumin target\?/i).closest('[role="button"]');
+      const accordion = screen.getByText(/What mechanisms does curcumin target\?/i).closest('.MuiAccordionSummary-root');
       fireEvent.click(accordion);
       expect(screen.getByText(/Curcumin targets NF-κB pathway/i)).toBeInTheDocument();
     });
 
     it('handles response field', () => {
       render(<SubQuestionAnswersCard answers={mockAnswers} />);
-      const accordion = screen.getByText(/How does curcumin affect inflammation\?/i).closest('[role="button"]');
+      const accordion = screen.getByText(/How does curcumin affect inflammation\?/i).closest('.MuiAccordionSummary-root');
       fireEvent.click(accordion);
       expect(screen.getByText(/Curcumin reduces inflammation/i)).toBeInTheDocument();
     });

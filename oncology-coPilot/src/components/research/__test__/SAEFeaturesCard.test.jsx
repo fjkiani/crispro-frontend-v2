@@ -81,7 +81,7 @@ describe('SAEFeaturesCard', () => {
       expect(screen.getByText(/PI3K/i)).toBeInTheDocument();
       expect(screen.getByText(/VEGF/i)).toBeInTheDocument();
       expect(screen.getByText(/HER2/i)).toBeInTheDocument();
-      expect(screen.getByText(/IO/i)).toBeInTheDocument();
+      expect(screen.getAllByText(/^IO$/i).length).toBeGreaterThan(0);
       expect(screen.getByText(/Efflux/i)).toBeInTheDocument();
     });
 

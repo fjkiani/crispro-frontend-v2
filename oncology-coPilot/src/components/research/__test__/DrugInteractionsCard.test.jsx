@@ -47,7 +47,7 @@ describe('DrugInteractionsCard', () => {
       render(<DrugInteractionsCard drugInteractions={mockDrugInteractions} />);
       expect(screen.getByText(/Drug A/i)).toBeInTheDocument();
       expect(screen.getByText(/Drug B/i)).toBeInTheDocument();
-      expect(screen.getByText(/Pathway/i)).toBeInTheDocument();
+      expect(screen.getAllByText(/^Pathway$/i).length).toBeGreaterThan(0);
       expect(screen.getByText(/Severity/i)).toBeInTheDocument();
       expect(screen.getByText(/Recommendation/i)).toBeInTheDocument();
     });

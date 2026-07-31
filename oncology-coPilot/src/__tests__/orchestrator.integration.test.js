@@ -7,11 +7,22 @@
  * Run with: npm test -- orchestrator.integration.test.js
  */
 
-import { describe, it, expect, beforeAll, afterAll } from '@jest/globals';
+import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+
+// Probe backend availability once at module load; gate the whole suite on it.
+async function _backendUp() {
+  try {
+    const r = await fetch(`${process.env.REACT_APP_API_BASE_URL || 'http://127.0.0.1:8000'}/api/orchestrate/health`, { signal: AbortSignal.timeout(3000) });
+    return r.ok;
+  } catch {
+    return false;
+  }
+}
+const BACKEND_UP = await _backendUp();
 
 const API_BASE = process.env.REACT_APP_API_BASE_URL || 'http://127.0.0.1:8000';
 
-describe('MOAT Orchestrator Integration Tests', () => {
+describe.skipIf(!BACKEND_UP)('MOAT Orchestrator Integration Tests', () => {
   let testPatientId = null;
 
   beforeAll(async () => {

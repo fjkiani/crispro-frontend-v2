@@ -82,7 +82,7 @@ describe('CrossResistanceCard', () => {
 
     it('displays resistance mechanism', () => {
       render(<CrossResistanceCard crossResistance={mockCrossResistance} />);
-      expect(screen.getByText(/Resistance Mechanism:/i)).toBeInTheDocument();
+      expect(screen.getAllByText(/Resistance Mechanism:/i).length).toBeGreaterThan(0);
       expect(screen.getByText(/BRCA1 reversion mutation/i)).toBeInTheDocument();
     });
 

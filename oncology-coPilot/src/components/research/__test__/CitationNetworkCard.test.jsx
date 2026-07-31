@@ -87,7 +87,7 @@ describe('CitationNetworkCard', () => {
       };
       render(<CitationNetworkCard citationNetwork={paperWithoutCitations} />);
       expect(screen.getByText(/Paper Without Citations/i)).toBeInTheDocument();
-      expect(screen.queryByText(/citations/i)).not.toBeInTheDocument();
+      expect(screen.queryByText(/\d+ citations/i)).not.toBeInTheDocument();
     });
 
     it('handles empty key papers gracefully', () => {

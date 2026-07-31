@@ -5,7 +5,7 @@
  * through analysis to care plan generation.
  */
 
-import { describe, it, expect, beforeAll, afterAll } from '@jest/globals';
+import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 
 // Mock API responses
 const mockPatientState = {

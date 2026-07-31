@@ -362,10 +362,21 @@ export function useInsightsBundle({ gene, hgvs_p = null, coords = null, variants
     pos: coords?.pos 
   });
 
-  const essentiality = useEssentiality({ 
-    gene, 
-    variants: variants || (coords ? [{gene, ...coords, consequence: 'missense_variant'}] : []), 
-    modelId 
+  // Memoize the derived variants array: a fresh literal each render would
+  // change useEssentiality's useCallback deps and trigger an infinite refetch loop.
+  // Stable dep key: coords/variants may be fresh object literals each render,
+  // which would otherwise retrigger useMemo -> useCallback -> useEffect forever.
+  const coordsKey = coords ? `${coords.chrom}:${coords.pos}:${coords.ref}:${coords.alt}` : null;
+  const essentialityVariants = useMemo(
+    () => variants || (coords ? [{ gene, ...coords, consequence: 'missense_variant' }] : []),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [variants, coordsKey]
+  );
+
+  const essentiality = useEssentiality({
+    gene,
+    variants: essentialityVariants,
+    modelId
   });
 
   const regulatory = useRegulatoryImpact({ 

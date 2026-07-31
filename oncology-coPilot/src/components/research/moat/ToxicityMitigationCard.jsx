@@ -32,6 +32,7 @@ export default function ToxicityMitigationCard({ toxicityMitigation }) {
   }
 
   const riskLevel = toxicityMitigation.risk_level || toxicityMitigation.risk || 'UNKNOWN';
+  const hasPathwayOverlap = toxicityMitigation.pathway_overlap != null || toxicityMitigation.overlap_score != null;
   const pathwayOverlap = toxicityMitigation.pathway_overlap || toxicityMitigation.overlap_score || 0;
   const mitigatingFoods = toxicityMitigation.mitigating_foods || toxicityMitigation.foods || [];
   const alerts = toxicityMitigation.alerts || toxicityMitigation.warnings || [];
@@ -76,7 +77,7 @@ export default function ToxicityMitigationCard({ toxicityMitigation }) {
         </Box>
 
         {/* Pathway Overlap */}
-        {pathwayOverlap !== undefined && (
+        {hasPathwayOverlap && (
           <Box sx={{ mb: 2 }}>
             <Typography variant="subtitle2" color="text.secondary" gutterBottom>
               Pathway Overlap

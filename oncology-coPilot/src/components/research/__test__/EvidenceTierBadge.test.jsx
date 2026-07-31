@@ -12,28 +12,28 @@ describe('EvidenceTierBadge', () => {
   describe('Tier Color Coding', () => {
     it('renders Supported tier with green color', () => {
       render(<EvidenceTierBadge tier="Supported" />);
-      const chip = screen.getByText('Supported');
+      const chip = screen.getByText('Supported').closest('.MuiChip-root');
       expect(chip).toBeInTheDocument();
       expect(chip).toHaveStyle({ backgroundColor: '#4CAF50' });
     });
 
     it('renders Consider tier with orange color', () => {
       render(<EvidenceTierBadge tier="Consider" />);
-      const chip = screen.getByText('Consider');
+      const chip = screen.getByText('Consider').closest('.MuiChip-root');
       expect(chip).toBeInTheDocument();
       expect(chip).toHaveStyle({ backgroundColor: '#FF9800' });
     });
 
     it('renders Insufficient tier with gray color', () => {
       render(<EvidenceTierBadge tier="Insufficient" />);
-      const chip = screen.getByText('Insufficient');
+      const chip = screen.getByText('Insufficient').closest('.MuiChip-root');
       expect(chip).toBeInTheDocument();
       expect(chip).toHaveStyle({ backgroundColor: '#9E9E9E' });
     });
 
     it('defaults to Insufficient for unknown tier', () => {
       render(<EvidenceTierBadge tier="Unknown" />);
-      const chip = screen.getByText('Unknown');
+      const chip = screen.getByText('Unknown').closest('.MuiChip-root');
       expect(chip).toHaveStyle({ backgroundColor: '#9E9E9E' });
     });
   });
@@ -98,13 +98,13 @@ describe('EvidenceTierBadge', () => {
   describe('Size Prop', () => {
     it('renders small size correctly', () => {
       render(<EvidenceTierBadge tier="Supported" size="small" />);
-      const chip = screen.getByText('Supported');
+      const chip = screen.getByText('Supported').closest('.MuiChip-root');
       expect(chip).toHaveStyle({ fontSize: '0.75rem' });
     });
 
     it('renders medium size correctly (default)', () => {
       render(<EvidenceTierBadge tier="Supported" size="medium" />);
-      const chip = screen.getByText('Supported');
+      const chip = screen.getByText('Supported').closest('.MuiChip-root');
       expect(chip).toHaveStyle({ fontSize: '0.875rem' });
     });
   });

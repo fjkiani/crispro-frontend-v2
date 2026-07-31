@@ -5,13 +5,14 @@
  */
 
 import React from 'react';
+import { vi } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import ProvenanceCard from '../provenance/ProvenanceCard';
 
 // Mock clipboard API
 Object.assign(navigator, {
   clipboard: {
-    writeText: jest.fn(() => Promise.resolve())
+    writeText: vi.fn(() => Promise.resolve())
   }
 });
 

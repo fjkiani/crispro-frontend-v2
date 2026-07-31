@@ -75,7 +75,8 @@ describe('ClinicalTrialRecsCard', () => {
   describe('NCT ID Links', () => {
     it('renders NCT ID as clickable link', () => {
       render(<ClinicalTrialRecsCard trials={mockTrials} />);
-      const link = screen.getByText('NCT12345678').closest('a');
+      expect(screen.getByText('NCT12345678')).toBeInTheDocument();
+      const link = screen.getByText(/PARP Inhibitor Trial/i).closest('a');
       expect(link).toHaveAttribute('href', 'https://clinicaltrials.gov/ct2/show/NCT12345678');
       expect(link).toHaveAttribute('target', '_blank');
       expect(link).toHaveAttribute('rel', 'noopener noreferrer');
@@ -83,7 +84,8 @@ describe('ClinicalTrialRecsCard', () => {
 
     it('handles nct field (alternative to nct_id)', () => {
       render(<ClinicalTrialRecsCard trials={mockTrials} />);
-      const link = screen.getByText('NCT87654321').closest('a');
+      expect(screen.getByText('NCT87654321')).toBeInTheDocument();
+      const link = screen.getByText(/Platinum-Based Chemotherapy/i).closest('a');
       expect(link).toHaveAttribute('href', 'https://clinicaltrials.gov/ct2/show/NCT87654321');
     });
 

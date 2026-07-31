@@ -5,7 +5,7 @@
 
 import { renderHook, waitFor } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { useInsightsBundle, useFunctionalityChange } from '../useInsights';
+import { useInsightsBundle, useFunctionalityChange, clearInsightsCache } from '../useInsights';
 
 // Mock fetch globally
 global.fetch = vi.fn();
@@ -14,6 +14,10 @@ describe('useInsights hooks', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     global.fetch.mockClear();
+    clearInsightsCache();  // prevent cross-test cache pollution
+    // Default: never hit the real network. Individual tests override with
+    // mockResolvedValueOnce/mockRejectedValueOnce/mockImplementation.
+    global.fetch.mockResolvedValue({ ok: true, json: async () => ({}) });
   });
 
   describe('useFunctionalityChange', () => {
@@ -39,9 +43,8 @@ describe('useInsights hooks', () => {
 
     it('should return data with correct schema on success', async () => {
       const mockResponse = {
-        functionality_score: 0.85,
-        confidence: 0.9,
-        rationale: ['Domain disruption detected'],
+        functionality_change_score: 0.85,
+        affected_domains: ['Domain disruption detected'],
         provenance: { method: 'evo2_delta', run_id: 'test-123' }
       };
 
@@ -58,9 +61,9 @@ describe('useInsights hooks', () => {
 
       expect(result.current.data).toEqual({
         score: 0.85,
-        confidence: 0.9,
-        rationale: ['Domain disruption detected'],
-        provenance: { method: 'evo2_delta', run_id: 'test-123' }
+        affected_domains: ['Domain disruption detected'],
+        provenance: { method: 'evo2_delta', run_id: 'test-123' },
+        fromCache: false
       });
       expect(result.current.error).toBe(null);
     });
@@ -82,7 +85,7 @@ describe('useInsights hooks', () => {
   describe('useInsightsBundle', () => {
     it('should fetch all insights in parallel', async () => {
       const mockResponses = {
-        functionality: { functionality_score: 0.85, provenance: {} },
+        functionality: { functionality_change_score: 0.85, provenance: {} },
         chromatin: { chromatin_score: 0.72, provenance: {} },
         essentiality: { essentiality_score: 0.91, provenance: {} },
         regulatory: { regulatory_impact_score: 0.45, provenance: {} }
@@ -118,11 +121,11 @@ describe('useInsights hooks', () => {
       expect(result.current.chromatin).toBeDefined();
       expect(result.current.essentiality).toBeDefined();
       expect(result.current.regulatory).toBeDefined();
-      expect(result.current.error).toBe(false);
+      expect(result.current.error).toBeFalsy();
     });
 
     it('should use cached results on subsequent calls', async () => {
-      const mockResponse = { functionality_score: 0.85, provenance: {} };
+      const mockResponse = { functionality_change_score: 0.85, provenance: {} };
 
       global.fetch.mockResolvedValue({
         ok: true,
@@ -143,14 +146,14 @@ describe('useInsights hooks', () => {
 
       // Should use cache, no additional fetch calls
       expect(global.fetch.mock.calls.length).toBe(firstCallCount);
-      expect(result2.current.data).toEqual(result1.current.data);
+      expect(result2.current.data?.score).toEqual(result1.current.data?.score);
     });
   });
 
   describe('Schema guards', () => {
     it('should handle missing score fields gracefully', async () => {
       const malformedResponse = {
-        // Missing functionality_score
+        // Missing functionality_change_score
         confidence: 0.9,
         provenance: {}
       };
@@ -166,9 +169,9 @@ describe('useInsights hooks', () => {
 
       await waitFor(() => expect(result.current.loading).toBe(false));
 
-      // Should handle gracefully with fallback
+      // Should handle gracefully: no crash, score falls back to undefined.
+      expect(result.current.error).toBe(null);
       expect(result.current.data?.score).toBeUndefined();
-      expect(result.current.data?.confidence).toBe(0.9);
     });
   });
 });

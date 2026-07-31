@@ -129,7 +129,7 @@ describe('Research Intelligence Components', () => {
       
       expect(screen.getByText(/Research Plan/i)).toBeInTheDocument();
       expect(screen.getByText(/How do purple potatoes help with ovarian cancer\?/i)).toBeInTheDocument();
-      expect(screen.getByText(/purple potatoes/i)).toBeInTheDocument();
+      expect(screen.getAllByText(/purple potatoes/i).length).toBeGreaterThan(0);
     });
   });
 
@@ -143,8 +143,8 @@ describe('Research Intelligence Components', () => {
       );
       
       expect(screen.getByText(/Keyword Hotspots/i)).toBeInTheDocument();
-      expect(screen.getByText(/angiogenesis/i)).toBeInTheDocument();
-      expect(screen.getByText(/inflammation/i)).toBeInTheDocument();
+      expect(screen.getAllByText(/angiogenesis/i).length).toBeGreaterThan(0);
+      expect(screen.getAllByText(/inflammation/i).length).toBeGreaterThan(0);
     });
   });
 
@@ -154,7 +154,7 @@ describe('Research Intelligence Components', () => {
       
       expect(screen.getByText(/Synthesized Findings/i)).toBeInTheDocument();
       expect(screen.getByText(/angiogenesis inhibition/i)).toBeInTheDocument();
-      expect(screen.getByText(/78%/i)).toBeInTheDocument(); // Overall confidence
+      expect(screen.getAllByText(/78%/i).length).toBeGreaterThan(0); // Overall confidence
     });
   });
 
@@ -168,8 +168,8 @@ describe('Research Intelligence Components', () => {
       );
       
       expect(screen.getByText(/MOAT Analysis/i)).toBeInTheDocument();
-      expect(screen.getByText(/angiogenesis/i)).toBeInTheDocument();
-      expect(screen.getByText(/inflammation/i)).toBeInTheDocument();
+      expect(screen.getAllByText(/angiogenesis/i).length).toBeGreaterThan(0);
+      expect(screen.getAllByText(/inflammation/i).length).toBeGreaterThan(0);
     });
   });
 

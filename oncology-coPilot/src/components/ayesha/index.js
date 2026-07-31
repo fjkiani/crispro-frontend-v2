@@ -4,6 +4,7 @@ export { default as NextTestCard } from './NextTestCard';
 export { default as HintTilesPanel } from './HintTilesPanel';
 export { default as MechanismChips } from './MechanismChips';
 export { default as DossierSummaryCard } from './DossierSummaryCard';
+export { default as ResistanceProphetPanel } from './ResistanceProphetPanel';
 
 // New SL & Mechanism Intelligence Components
 export { default as MechanismVectorVisualization } from './MechanismVectorVisualization';

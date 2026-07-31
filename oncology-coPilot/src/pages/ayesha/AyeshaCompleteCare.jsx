@@ -24,7 +24,7 @@ import HintTilesPanel from '../../components/ayesha/HintTilesPanel';
 import MechanismChips from '../../components/ayesha/MechanismChips';
 import CA125Tracker from '../../components/ayesha/CA125Tracker';
 import ResistancePlaybook from '../../components/ayesha/ResistancePlaybook';
-import ResistanceProphetCard from '../../components/ayesha/ResistanceProphetCard';
+import ResistanceProphetPanel from '../../components/ayesha/ResistanceProphetPanel';
 import { TrialMatchesCard } from '../../components/orchestrator/Analysis/TrialMatchesCard';
 // Sprint 2.5: Wire validated SAE components for resistance monitoring
 import AyeshaSAEFeaturesCard from '../../components/ayesha/AyeshaSAEFeaturesCard';
@@ -308,7 +308,7 @@ export default function AyeshaCompleteCare() {
           {/* Resistance Prophet (V2) */}
           {result.resistance_prediction && (
             <Box sx={{ mb: 3 }}>
-              <ResistanceProphetCard resistance_prediction={result.resistance_prediction} />
+              <ResistanceProphetPanel resistance_prediction={result.resistance_prediction} />
             </Box>
           )}
 

@@ -34,7 +34,7 @@ import {
 } from '@heroicons/react/24/outline';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
-import ResistanceProphetCard from '../../components/ayesha/ResistanceProphetCard';
+import ResistanceProphetPanel from '../../components/ayesha/ResistanceProphetPanel';
 import { getDossier } from '../../utils/dossierStore';
 
 
@@ -268,7 +268,7 @@ const AyeshaDossierDetail = () => {
       />
 
       {/* Resistance Prophet Predictions */}
-      <ResistanceProphetCard resistance_prediction={dossier.metadata?.resistance_prediction} />
+      <ResistanceProphetPanel resistance_prediction={dossier.metadata?.resistance_prediction} />
 
       {/* Markdown Content */}
       <Paper sx={{ p: 4 }}>

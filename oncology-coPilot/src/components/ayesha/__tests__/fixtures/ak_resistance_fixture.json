@@ -1,0 +1,518 @@
+{
+  "_meta": {
+    "patient_id": "AK",
+    "description": "Demo patient AK (Stage IVB ovarian, MSS, PDL1 CPS 10). Germline MBD4 p.K431Nfs*54 homozygous pathogenic + PDGFRA p.S755P VUS; somatic TP53 p.R175H. All values are measured v2 engine outputs captured from ResistanceProphetService.",
+    "ruo": "Research-Use-Only. ctDNA prior is SIMULATION_ANCHORED and prognostic-only; logit coefficients PENDING_REAL_DATA.",
+    "captured_from": "api.services.resistance_prophet_service.ResistanceProphetService"
+  },
+  "profile": {
+    "disease": "ovarian_cancer",
+    "stage": "IVB",
+    "msi_status": "MSS",
+    "pd_l1_cps": 10,
+    "germline": [
+      {
+        "gene": "MBD4",
+        "hgvs_p": "p.K431Nfs*54",
+        "classification": "pathogenic",
+        "zygosity": "homozygous",
+        "consequence": "frameshift_variant"
+      },
+      {
+        "gene": "PDGFRA",
+        "hgvs_p": "p.S755P",
+        "classification": "VUS",
+        "zygosity": "heterozygous",
+        "consequence": "missense_variant"
+      }
+    ],
+    "somatic": [
+      {
+        "gene": "TP53",
+        "hgvs_p": "p.R175H",
+        "classification": "pathogenic",
+        "consequence": "missense_variant"
+      }
+    ]
+  },
+  "resistance_prediction": {
+    "risk_level": "MEDIUM",
+    "probability": 0.8920122166409545,
+    "confidence": 0.6,
+    "signals_detected": [
+      {
+        "signal_type": "DNA_REPAIR_RESTORATION",
+        "detected": false,
+        "probability": 0.0,
+        "confidence": 0.0,
+        "rationale": "SAE features unavailable for restoration analysis",
+        "provenance": {
+          "status": "missing_sae_features"
+        },
+        "mechanism_breakdown": null,
+        "escaped_pathways": null,
+        "mechanism_alignment": null,
+        "baseline_reliability": 1.0
+      },
+      {
+        "signal_type": "PATHWAY_ESCAPE",
+        "detected": false,
+        "probability": 0.0,
+        "confidence": 0.0,
+        "rationale": "SAE features unavailable for escape analysis",
+        "provenance": {
+          "status": "missing_sae_features"
+        },
+        "mechanism_breakdown": null,
+        "escaped_pathways": null,
+        "mechanism_alignment": null,
+        "baseline_reliability": 1.0
+      },
+      {
+        "signal_type": "GENE_LEVEL_RESISTANCE",
+        "detected": false,
+        "probability": 0.0,
+        "confidence": 0.0,
+        "rationale": "Sensitivity marker(s) detected: MBD4 (Positive Prognosis).",
+        "provenance": {
+          "resistance_genes": [],
+          "sensitivity_genes": [
+            {
+              "gene": "MBD4",
+              "effect": "SENSITIVITY",
+              "mechanism": "BER deficiency -> replication stress -> ATR checkpoint dependency (ATRi); cytidine-analog SL",
+              "rationale": "MBD4 loss-of-function defines a BER-defective state with an ATR checkpoint dependency (ceralasertib LN_IC50 \u0394=-0.73, p=0.021, d=-0.50; survives MSI-H/TP53/leave-one-out/lineage stress tests) and causal cytidine-analog synthetic lethality (isogenic KO+rescue, ~10x). The MBD4-specific PARP-trapping mechanism is FALSIFIED (p=0.605).",
+              "alteration_provenance": "SOMATIC_MUTATION"
+            }
+          ],
+          "validation_source": "OV_Knowledge_Base"
+        },
+        "mechanism_breakdown": null,
+        "escaped_pathways": null,
+        "mechanism_alignment": null,
+        "baseline_reliability": 1.0
+      },
+      {
+        "signal_type": "CA125_KINETICS",
+        "detected": true,
+        "probability": 0.85,
+        "confidence": 0.9,
+        "rationale": "Engine-Verified KELIM: Unfavorable (K=0.0136).",
+        "provenance": {
+          "source": "timing_engine_v1",
+          "kelim": {
+            "k": 0.0136,
+            "kelim": null,
+            "category": "Unfavorable",
+            "modeling_approach": "local_log_linear_shim",
+            "time_window_days": null
+          },
+          "regimen_id": "AK-LINE1-CARBOPLATIN"
+        },
+        "mechanism_breakdown": null,
+        "escaped_pathways": null,
+        "mechanism_alignment": null,
+        "baseline_reliability": 1.0
+      },
+      {
+        "signal_type": "KELIM_GENOTYPE_CONVERGENCE",
+        "detected": true,
+        "probability": 0.9460279237507534,
+        "confidence": 0.7,
+        "rationale": "Multi-Modal Convergence: WT / Unknown + KELIM (K=0.01). Computed Risk Probability: 94.60%. Convergence Resistance Detected. [Simulation-derived coefficients \u2014 pending real-data calibration]",
+        "provenance": {
+          "genotype_label": "WT / Unknown",
+          "brca_mut": 0,
+          "mapk_mut": 0,
+          "kelim_k": 0.0136,
+          "brca_x_k": 0.0,
+          "mapk_x_k": 0.0,
+          "logit_score": 2.86380528,
+          "model": "One-Hot Interaction Regression v2 (Post-Audit)",
+          "coefficient_source": "Simulation-derived, Colomban 2023 anchored",
+          "calibration_status": "PENDING_REAL_DATA"
+        },
+        "mechanism_breakdown": null,
+        "escaped_pathways": null,
+        "mechanism_alignment": null,
+        "baseline_reliability": 1.0
+      },
+      {
+        "signal_type": "GENE_LEVEL_RESISTANCE",
+        "detected": false,
+        "probability": 0.0,
+        "confidence": 0.0,
+        "rationale": "No Diamond SAE features detected.",
+        "provenance": {
+          "diamond_source": "Phase 2 Postmortem",
+          "active_features": []
+        },
+        "mechanism_breakdown": null,
+        "escaped_pathways": null,
+        "mechanism_alignment": null,
+        "baseline_reliability": 1.0
+      },
+      {
+        "signal_type": "TRANSCRIPTOMIC_RESISTANCE",
+        "detected": false,
+        "probability": 0.0,
+        "confidence": 0.0,
+        "rationale": "Expression data unavailable",
+        "provenance": {
+          "status": "missing_expression_data",
+          "expression_gate_status": "LOCKED_NO_EXPRESSION",
+          "expression_unit": "log2fc_proxy_or_zscore"
+        },
+        "mechanism_breakdown": null,
+        "escaped_pathways": null,
+        "mechanism_alignment": null,
+        "baseline_reliability": 1.0
+      },
+      {
+        "signal_type": "DRUG_CLASS_RESISTANCE",
+        "detected": false,
+        "probability": 0.0,
+        "confidence": 0.95,
+        "rationale": "PFI: None months.",
+        "provenance": {
+          "source": "timing_engine_v1",
+          "pfi_months": null,
+          "regimen_id": "AK-LINE1-CARBOPLATIN"
+        },
+        "mechanism_breakdown": null,
+        "escaped_pathways": null,
+        "mechanism_alignment": null,
+        "baseline_reliability": 1.0
+      }
+    ],
+    "signal_count": 2,
+    "urgency": "CRITICAL",
+    "recommended_actions": [
+      {
+        "action": "ESCALATE_IMAGING",
+        "timeframe": "within 1 week",
+        "rationale": "HIGH resistance risk (2 signals). Early imaging may reveal subclinical progression.",
+        "priority": 1
+      },
+      {
+        "action": "CONSIDER_SWITCH",
+        "timeframe": "within 2 weeks",
+        "rationale": "Mechanism-based resistance predicted. Review Playbook options.",
+        "priority": 2,
+        "context": "general"
+      }
+    ],
+    "next_line_options": [],
+    "rationale": [
+      "Overall resistance probability: 89.2% (HIGH risk)",
+      "\u2022 CA125_KINETICS: DETECTED (Conf: 0.90)",
+      "  \u2192 Engine-Verified KELIM: Unfavorable (K=0.0136).",
+      "\u2022 KELIM_GENOTYPE_CONVERGENCE: DETECTED (Conf: 0.70)",
+      "  \u2192 Multi-Modal Convergence: WT / Unknown + KELIM (K=0.01). Computed Risk Probability: 94.60%. Convergence Resistance Detected. [Simulation-derived coefficients \u2014 pending real-data calibration]"
+    ],
+    "provenance": {
+      "model_version": "resistance_prophet_v2.0_engine",
+      "timestamp": "2026-07-31T00:09:42.561702",
+      "engine": "ClinicalHeuristicEngine",
+      "probability_components": {
+        "clinical": 0.89,
+        "driver": 0.0,
+        "blended": 0.89
+      },
+      "risk_drivers": {
+        "clinical_signal_count": 2,
+        "driven_by": "blended_probability"
+      },
+      "sae_mode": "heuristic",
+      "certified_by": "Zo_Audit_2026_01_29",
+      "ctdna_status": "NOT_WIRED_INTO_PROPHET",
+      "ctdna_note": "ctDNA/MRD signals are accepted by Kill Chain (add_ctdna_signal). No ctdna_tier input was provided to predict_resistance, so no ctDNA prior was applied. Pass ctdna_tier=LOW/HIGH to wire the bounded SIMULATION_ANCHORED_PRIOR (RES-OV-P0-006)."
+    },
+    "warnings": [
+      "Risk capped to MEDIUM due to missing CA-125 data."
+    ],
+    "baseline_source": "unknown",
+    "baseline_penalty_applied": false,
+    "alert_level": "NONE",
+    "run_metadata": {},
+    "confidence_cap": "MEDIUM",
+    "hrd_components": null,
+    "driver_alerts": [],
+    "genomic_alert_context": {},
+    "prognosis": {
+      "state": "UNCERTAIN",
+      "confidence": "LOW",
+      "rationale": [
+        "Assessment Skipped: Patient is Pre-Treatment/Naive (BriTROC validated on Post-Tx only)."
+      ],
+      "action_recommendation": "ROUTINE_SURVEILLANCE"
+    },
+    "integrated_guidance": null
+  },
+  "resistance_prediction_ctdna_high": {
+    "risk_level": "MEDIUM",
+    "probability": 0.9920122166409545,
+    "confidence": 0.6,
+    "signals_detected": [
+      {
+        "signal_type": "DNA_REPAIR_RESTORATION",
+        "detected": false,
+        "probability": 0.0,
+        "confidence": 0.0,
+        "rationale": "SAE features unavailable for restoration analysis",
+        "provenance": {
+          "status": "missing_sae_features"
+        },
+        "mechanism_breakdown": null,
+        "escaped_pathways": null,
+        "mechanism_alignment": null,
+        "baseline_reliability": 1.0
+      },
+      {
+        "signal_type": "PATHWAY_ESCAPE",
+        "detected": false,
+        "probability": 0.0,
+        "confidence": 0.0,
+        "rationale": "SAE features unavailable for escape analysis",
+        "provenance": {
+          "status": "missing_sae_features"
+        },
+        "mechanism_breakdown": null,
+        "escaped_pathways": null,
+        "mechanism_alignment": null,
+        "baseline_reliability": 1.0
+      },
+      {
+        "signal_type": "GENE_LEVEL_RESISTANCE",
+        "detected": false,
+        "probability": 0.0,
+        "confidence": 0.0,
+        "rationale": "Sensitivity marker(s) detected: MBD4 (Positive Prognosis).",
+        "provenance": {
+          "resistance_genes": [],
+          "sensitivity_genes": [
+            {
+              "gene": "MBD4",
+              "effect": "SENSITIVITY",
+              "mechanism": "BER deficiency -> replication stress -> ATR checkpoint dependency (ATRi); cytidine-analog SL",
+              "rationale": "MBD4 loss-of-function defines a BER-defective state with an ATR checkpoint dependency (ceralasertib LN_IC50 \u0394=-0.73, p=0.021, d=-0.50; survives MSI-H/TP53/leave-one-out/lineage stress tests) and causal cytidine-analog synthetic lethality (isogenic KO+rescue, ~10x). The MBD4-specific PARP-trapping mechanism is FALSIFIED (p=0.605).",
+              "alteration_provenance": "SOMATIC_MUTATION"
+            }
+          ],
+          "validation_source": "OV_Knowledge_Base"
+        },
+        "mechanism_breakdown": null,
+        "escaped_pathways": null,
+        "mechanism_alignment": null,
+        "baseline_reliability": 1.0
+      },
+      {
+        "signal_type": "CA125_KINETICS",
+        "detected": true,
+        "probability": 0.85,
+        "confidence": 0.9,
+        "rationale": "Engine-Verified KELIM: Unfavorable (K=0.0136).",
+        "provenance": {
+          "source": "timing_engine_v1",
+          "kelim": {
+            "k": 0.0136,
+            "kelim": null,
+            "category": "Unfavorable",
+            "modeling_approach": "local_log_linear_shim",
+            "time_window_days": null
+          },
+          "regimen_id": "AK-LINE1-CARBOPLATIN"
+        },
+        "mechanism_breakdown": null,
+        "escaped_pathways": null,
+        "mechanism_alignment": null,
+        "baseline_reliability": 1.0
+      },
+      {
+        "signal_type": "KELIM_GENOTYPE_CONVERGENCE",
+        "detected": true,
+        "probability": 0.9460279237507534,
+        "confidence": 0.7,
+        "rationale": "Multi-Modal Convergence: WT / Unknown + KELIM (K=0.01). Computed Risk Probability: 94.60%. Convergence Resistance Detected. [Simulation-derived coefficients \u2014 pending real-data calibration]",
+        "provenance": {
+          "genotype_label": "WT / Unknown",
+          "brca_mut": 0,
+          "mapk_mut": 0,
+          "kelim_k": 0.0136,
+          "brca_x_k": 0.0,
+          "mapk_x_k": 0.0,
+          "logit_score": 2.86380528,
+          "model": "One-Hot Interaction Regression v2 (Post-Audit)",
+          "coefficient_source": "Simulation-derived, Colomban 2023 anchored",
+          "calibration_status": "PENDING_REAL_DATA"
+        },
+        "mechanism_breakdown": null,
+        "escaped_pathways": null,
+        "mechanism_alignment": null,
+        "baseline_reliability": 1.0
+      },
+      {
+        "signal_type": "GENE_LEVEL_RESISTANCE",
+        "detected": false,
+        "probability": 0.0,
+        "confidence": 0.0,
+        "rationale": "No Diamond SAE features detected.",
+        "provenance": {
+          "diamond_source": "Phase 2 Postmortem",
+          "active_features": []
+        },
+        "mechanism_breakdown": null,
+        "escaped_pathways": null,
+        "mechanism_alignment": null,
+        "baseline_reliability": 1.0
+      },
+      {
+        "signal_type": "TRANSCRIPTOMIC_RESISTANCE",
+        "detected": false,
+        "probability": 0.0,
+        "confidence": 0.0,
+        "rationale": "Expression data unavailable",
+        "provenance": {
+          "status": "missing_expression_data",
+          "expression_gate_status": "LOCKED_NO_EXPRESSION",
+          "expression_unit": "log2fc_proxy_or_zscore"
+        },
+        "mechanism_breakdown": null,
+        "escaped_pathways": null,
+        "mechanism_alignment": null,
+        "baseline_reliability": 1.0
+      },
+      {
+        "signal_type": "DRUG_CLASS_RESISTANCE",
+        "detected": false,
+        "probability": 0.0,
+        "confidence": 0.95,
+        "rationale": "PFI: None months.",
+        "provenance": {
+          "source": "timing_engine_v1",
+          "pfi_months": null,
+          "regimen_id": "AK-LINE1-CARBOPLATIN"
+        },
+        "mechanism_breakdown": null,
+        "escaped_pathways": null,
+        "mechanism_alignment": null,
+        "baseline_reliability": 1.0
+      }
+    ],
+    "signal_count": 2,
+    "urgency": "CRITICAL",
+    "recommended_actions": [
+      {
+        "action": "ESCALATE_IMAGING",
+        "timeframe": "within 1 week",
+        "rationale": "HIGH resistance risk (2 signals). Early imaging may reveal subclinical progression.",
+        "priority": 1
+      },
+      {
+        "action": "CONSIDER_SWITCH",
+        "timeframe": "within 2 weeks",
+        "rationale": "Mechanism-based resistance predicted. Review Playbook options.",
+        "priority": 2,
+        "context": "general"
+      }
+    ],
+    "next_line_options": [],
+    "rationale": [
+      "Overall resistance probability: 89.2% (HIGH risk)",
+      "\u2022 CA125_KINETICS: DETECTED (Conf: 0.90)",
+      "  \u2192 Engine-Verified KELIM: Unfavorable (K=0.0136).",
+      "\u2022 KELIM_GENOTYPE_CONVERGENCE: DETECTED (Conf: 0.70)",
+      "  \u2192 Multi-Modal Convergence: WT / Unknown + KELIM (K=0.01). Computed Risk Probability: 94.60%. Convergence Resistance Detected. [Simulation-derived coefficients \u2014 pending real-data calibration]"
+    ],
+    "provenance": {
+      "model_version": "resistance_prophet_v2.0_engine",
+      "timestamp": "2026-07-31T00:09:42.562170",
+      "engine": "ClinicalHeuristicEngine",
+      "probability_components": {
+        "clinical": 0.89,
+        "driver": 0.0,
+        "blended": 0.89,
+        "ctdna_prior": 0.1,
+        "blended_pre_ctdna": 0.89
+      },
+      "risk_drivers": {
+        "clinical_signal_count": 2,
+        "driven_by": "blended_probability"
+      },
+      "sae_mode": "heuristic",
+      "certified_by": "Zo_Audit_2026_01_29",
+      "ctdna_status": "WIRED_SIMULATION_ANCHORED_PRIOR",
+      "ctdna_source": "Paracchini_2026_reproduced",
+      "ctdna_tier": "HIGH",
+      "ctdna_prior_delta": 0.1,
+      "ctdna_note": "ctDNA/MRD wired as a BOUNDED, PROGNOSTIC-ONLY prior (+0.10 probability, capped at +0.10). Anchored to reproduced Paracchini 2026 HGSOC cohort (n=167; higher ctDNA TF/PF -> shorter PFS). SIMULATION_ANCHORED_PRIOR: not calibrated on CrisPRO outcome data; never changes drug routing."
+    },
+    "warnings": [
+      "Risk capped to MEDIUM due to missing CA-125 data."
+    ],
+    "baseline_source": "unknown",
+    "baseline_penalty_applied": false,
+    "alert_level": "NONE",
+    "run_metadata": {},
+    "confidence_cap": "MEDIUM",
+    "hrd_components": null,
+    "driver_alerts": [],
+    "genomic_alert_context": {},
+    "prognosis": {
+      "state": "UNCERTAIN",
+      "confidence": "LOW",
+      "rationale": [
+        "Assessment Skipped: Patient is Pre-Treatment/Naive (BriTROC validated on Post-Tx only)."
+      ],
+      "action_recommendation": "ROUTINE_SURVEILLANCE"
+    },
+    "integrated_guidance": null
+  },
+  "genomic_signal": {
+    "signal_type": "GENE_LEVEL_RESISTANCE",
+    "detected": false,
+    "probability": 0.0,
+    "confidence": 0.0,
+    "rationale": "Sensitivity marker(s) detected: MBD4 (Positive Prognosis).",
+    "provenance": {
+      "resistance_genes": [],
+      "sensitivity_genes": [
+        {
+          "gene": "MBD4",
+          "effect": "SENSITIVITY",
+          "mechanism": "BER deficiency -> replication stress -> ATR checkpoint dependency (ATRi); cytidine-analog SL",
+          "rationale": "MBD4 loss-of-function defines a BER-defective state with an ATR checkpoint dependency (ceralasertib LN_IC50 \u0394=-0.73, p=0.021, d=-0.50; survives MSI-H/TP53/leave-one-out/lineage stress tests) and causal cytidine-analog synthetic lethality (isogenic KO+rescue, ~10x). The MBD4-specific PARP-trapping mechanism is FALSIFIED (p=0.605).",
+          "alteration_provenance": "SOMATIC_MUTATION"
+        }
+      ],
+      "validation_source": "OV_Knowledge_Base"
+    },
+    "mechanism_breakdown": null,
+    "escaped_pathways": null,
+    "mechanism_alignment": null,
+    "baseline_reliability": 1.0
+  },
+  "kelim_convergence": {
+    "signal_type": "KELIM_GENOTYPE_CONVERGENCE",
+    "detected": true,
+    "probability": 0.9693132409061533,
+    "confidence": 0.7,
+    "rationale": "Multi-Modal Convergence: BRCA1/2 Mutant + KELIM (K=0.01). Computed Risk Probability: 96.93%. Convergence Resistance Detected. [Simulation-derived coefficients \u2014 pending real-data calibration]",
+    "provenance": {
+      "genotype_label": "BRCA1/2 Mutant",
+      "brca_mut": 1,
+      "mapk_mut": 0,
+      "kelim_k": 0.0136,
+      "brca_x_k": 0.0136,
+      "mapk_x_k": 0.0,
+      "logit_score": 3.45275656,
+      "model": "One-Hot Interaction Regression v2 (Post-Audit)",
+      "coefficient_source": "Simulation-derived, Colomban 2023 anchored",
+      "calibration_status": "PENDING_REAL_DATA"
+    },
+    "mechanism_breakdown": null,
+    "escaped_pathways": null,
+    "mechanism_alignment": null,
+    "baseline_reliability": 1.0
+  }
+}

@@ -4,7 +4,7 @@ import { Science } from '@mui/icons-material';
 import MutationScoringPipeline from '../MutationScoringPipeline';
 import PathwayDisruptionMap from '../PathwayDisruptionMap';
 import SyntheticLethalityFlow from '../SyntheticLethalityFlow';
-import ResistanceProphetCard from '../ResistanceProphetCard';
+import ResistanceProphetPanel from '../ResistanceProphetPanel';
 
 /**
  * NotAvailable — standard "not available" card for MOAT sections.
@@ -137,7 +137,7 @@ export default function DigitalTwinSection({ digitalTwinData }) {
           Predicting when resistance might emerge based on your specific DNA repair capacity
         </Typography>
         {hasResistance ? (
-          <ResistanceProphetCard resistance_prediction={digitalTwinData.resistancePrediction} />
+          <ResistanceProphetPanel resistance_prediction={digitalTwinData.resistancePrediction} />
         ) : (
           <NotAvailable
             reason="Resistance not assessed. Missing inputs: SAE features, HRD score, or treatment history."

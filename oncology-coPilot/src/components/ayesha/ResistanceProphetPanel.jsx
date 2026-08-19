@@ -144,6 +144,34 @@ export const ProphetProbabilityGauge = ({ probability, riskLevel, confidence }) 
 };
 
 /** ctDNA prior indicator — honest SIMULATION_ANCHORED / NOT_WIRED disclosure. */
+export const ResearchShadowStatus = ({ shadow }) => {
+    if (!shadow) return null;
+    const models = shadow.models || {};
+    const trackB = models.track_b_v3;
+    const s3 = models.s3_resistance_oriented;
+    return (
+        <Alert severity="info" sx={{ mb: 2 }} data-testid="research-shadow-status">
+            <Typography variant="subtitle2" fontWeight="bold">Research shadow — no routing influence</Typography>
+            <Typography variant="caption" display="block">
+                Status: {shadow.status || 'NOT_AVAILABLE'} · influences_routing=false
+            </Typography>
+            {trackB && (
+                <Typography variant="caption" display="block" data-testid="track-b-shadow-status">
+                    Track B v3: {trackB.status} · evidence {trackB.evidence_grade || 'NOT_ESTABLISHED'} · calibration {trackB.calibration_status || 'NOT_ESTABLISHED'}
+                </Typography>
+            )}
+            {s3 && (
+                <Typography variant="caption" display="block" data-testid="s3-shadow-status">
+                    S3: {s3.status}{s3.research_stratum ? ` · ${s3.research_stratum}` : ''} · research stratification only
+                </Typography>
+            )}
+            <Typography variant="caption" display="block">
+                Model outputs are shown separately from the legacy score. AUROC is not patient confidence; zero observed events is not zero risk.
+            </Typography>
+        </Alert>
+    );
+};
+
 export const CtDnaPriorIndicator = ({ provenance }) => {
     const status = provenance?.ctdna_status;
     if (!status) return null;
@@ -336,6 +364,7 @@ const ResistanceProphetPanel = ({ resistance_prediction, genomic_signal, kelim_c
     const probability = resistance_prediction.probability ?? 0;
     const confidence = resistance_prediction.confidence ?? resistance_prediction.integrated_confidence ?? null;
     const provenance = resistance_prediction.provenance || {};
+    const researchShadow = resistance_prediction.research_shadow || null;
     const signals = (resistance_prediction.signals_detected || resistance_prediction.signalsdetected || [])
         .map(normalizeSignal)
         .filter(Boolean);
@@ -370,6 +399,8 @@ const ResistanceProphetPanel = ({ resistance_prediction, genomic_signal, kelim_c
                 components (ctDNA prior, KELIM coefficients) that are <em>prognostic-only</em> and pending
                 real-data calibration. It supports, not replaces, oncologist judgment.
             </Alert>
+
+            <ResearchShadowStatus shadow={researchShadow} />
 
             {/* Probability gauge */}
             <ProphetProbabilityGauge probability={probability} riskLevel={risk_level} confidence={confidence} />

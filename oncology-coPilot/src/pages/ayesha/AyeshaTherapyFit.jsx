@@ -5,6 +5,7 @@ import { useAyeshaTherapyFitBundle } from '../../hooks/useAyeshaTherapyFitBundle
 import { useTargetedTherapyBrief } from '../../hooks/useTargetedTherapyBrief'; // Doctrine Hook
 import TherapyHeroSection from '../../components/ayesha/TherapyHeroSection';
 import { API_ROOT } from '../../lib/apiConfig';
+import DoorStateBlacklistPanel from '../../components/therapy-fit/DoorStateBlacklistPanel';
 
 
 // Optimizing Mobile Payload: Lazy load non-critical below-the-fold components
@@ -140,6 +141,11 @@ const AyeshaTherapyFit = () => {
             <Suspense fallback={null}>
                 <ResistanceGateBanner data={resistanceGateData} />
             </Suspense>
+
+            {/* Beat 0.75: Door state + blacklist + SAE trajectory (Therapy Fit v4) */}
+            <Box sx={{ mb: 3, maxWidth: '1000px', mx: 'auto' }}>
+                <DoorStateBlacklistPanel bundle={bundle} />
+            </Box>
 
             {/* 
         BEAT 1: THE HERO (Reality)

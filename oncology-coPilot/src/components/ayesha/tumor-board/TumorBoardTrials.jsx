@@ -1,9 +1,10 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, Box, Button, Chip, CircularProgress, Paper, Stack, Typography } from '@mui/material';
 import {
   matchTrials,
   saveTrialToWorkflow,
 } from '../../../lib/patientApi';
+import { extractDiagnosisLabel } from '../../tumor-board/tumorBoardHelpers';
 
 const isMissing = (v) => v === null || v === undefined || v === '';
 const fmt = (v) => (isMissing(v) ? '—' : typeof v === 'number' ? v.toFixed(3) : String(v));
@@ -12,11 +13,36 @@ const fmt = (v) => (isMissing(v) ? '—' : typeof v === 'number' ? v.toFixed(3) 
  * Trial matches via POST /api/v1/trials/match_patient + POST /api/rag/trials/vector-search.
  * Shows match_score, base_dot, orthogonal_subgate_dot and sl_corroborated exactly as returned.
  * Pass therapyFitResponse so vector-search can use patient_8d + candidate_drugs.
+ * Pass initialResult when the parent already eagerly fetched matchTrials.
  */
-export default function TumorBoardTrials({ patientId, chart, therapyFitResponse, onResult }) {
-  const [state, setState] = useState({ loading: false, error: null, trials: null, source: null });
+export default function TumorBoardTrials({
+  patientId,
+  chart,
+  therapyFitResponse,
+  onResult,
+  initialResult = null,
+}) {
+  const [state, setState] = useState({
+    loading: false,
+    error: null,
+    trials: initialResult?.trials || null,
+    source: initialResult?.source || null,
+  });
   const [saved, setSaved] = useState({});
   const [saveError, setSaveError] = useState(null);
+  const skippedInitialFetch = useRef(Boolean(initialResult?.trials));
+
+  useEffect(() => {
+    if (initialResult?.trials) {
+      setState({
+        loading: false,
+        error: null,
+        trials: initialResult.trials,
+        source: initialResult.source || null,
+      });
+      skippedInitialFetch.current = true;
+    }
+  }, [initialResult]);
 
   const run = useCallback(async () => {
     if (!patientId) return;
@@ -26,7 +52,7 @@ export default function TumorBoardTrials({ patientId, chart, therapyFitResponse,
         patientId,
         chart,
         therapyFitResponse,
-        query: chart?.diagnosis?.primary || chart?.cancer_type || chart?.disease || '',
+        query: extractDiagnosisLabel(chart) || chart?.cancer_type || chart?.disease || '',
         topK: 10,
       });
       setState({ loading: false, error: null, trials: result.trials, source: result.source });
@@ -38,6 +64,10 @@ export default function TumorBoardTrials({ patientId, chart, therapyFitResponse,
   }, [patientId, chart, therapyFitResponse, onResult]);
 
   useEffect(() => {
+    if (skippedInitialFetch.current) {
+      skippedInitialFetch.current = false;
+      return;
+    }
     run();
   }, [run]);
 

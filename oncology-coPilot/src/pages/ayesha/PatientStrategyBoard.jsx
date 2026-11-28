@@ -42,8 +42,13 @@ import {
   deriveDoctor8dVectorFromV4,
   fetchDoctorCaseResolution,
   fetchPatientRoster,
+  matchTrials,
 } from '../../lib/patientApi';
-import { defaultTherapy, drugName } from '../../components/tumor-board/tumorBoardHelpers';
+import {
+  defaultTherapy,
+  drugName,
+  extractDiagnosisLabel,
+} from '../../components/tumor-board/tumorBoardHelpers';
 
 const LEGACY_BUNDLE_PATIENTS = new Set([DEFAULT_PATIENT_ID, 'AK', 'ayesha', 'ayesha_11_17_25']);
 
@@ -72,7 +77,8 @@ function deriveUnlockAssays({ chart, v4Data }) {
   const disease = String(chart?.cancer_type || chart?.disease || chart?.diagnosis?.primary || '').toLowerCase();
   const ovarian = /ovar|hgsoc|hgs/.test(disease);
 
-  if (tc.tier2_rna === false || (tc.tier2_rna == null && !tumor.expression && !chart?.therapy_fit_v4_input?.tier2_rna)) {
+  const rnaPresent = tc.tier2_rna_present ?? tc.tier2_rna;
+  if (rnaPresent === false || (rnaPresent == null && !tumor.expression && !chart?.therapy_fit_v4_input?.tier2_rna)) {
     assays.push({
       id: 'rna_seq',
       label: 'Tumor RNA-seq Expression Panel (unlocks Door-2 dormancy & D2/D6/D7 axes)',
@@ -189,7 +195,7 @@ export default function PatientStrategyBoard({ patientId: patientIdProp, onPatie
   const unlockAssays = useMemo(() => deriveUnlockAssays({ chart, v4Data }), [chart, v4Data]);
 
   const evidenceSeedQuery = useMemo(() => {
-    const dx = chart?.diagnosis?.primary || chart?.cancer_type || chart?.disease || '';
+    const dx = extractDiagnosisLabel(chart);
     const genes = []
       .concat(chart?.tumor_context?.somatic_mutations || [])
       .concat(chart?.mutations || [])
@@ -204,6 +210,31 @@ export default function PatientStrategyBoard({ patientId: patientIdProp, onPatie
     const t = trialsPayload?.trials?.[0];
     return t?.nct_id || t?.nctId || null;
   }, [trialsPayload]);
+
+  // Eager matchTrials so Tab 2 (Resistance/SL) and Tab 5 have trialsPayload without waiting for Tab 4.
+  useEffect(() => {
+    let cancelled = false;
+    setTrialsPayload(null);
+    setOrderedTests([]);
+    if (!patientId || (!chart && !v4Data)) return undefined;
+    (async () => {
+      try {
+        const result = await matchTrials({
+          patientId,
+          chart,
+          therapyFitResponse: v4Data,
+          query: extractDiagnosisLabel(chart),
+          topK: 10,
+        });
+        if (!cancelled) setTrialsPayload(result);
+      } catch {
+        if (!cancelled) setTrialsPayload(null);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [patientId, chart, v4Data]);
 
   useEffect(() => {
     let cancelled = false;
@@ -452,6 +483,7 @@ export default function PatientStrategyBoard({ patientId: patientIdProp, onPatie
                 chart={chart}
                 therapyFitResponse={v4Data}
                 onResult={setTrialsPayload}
+                initialResult={trialsPayload}
               />
 
               <Box sx={{ mt: 3, p: 2, border: '1px solid #1e293b', borderRadius: 2 }}>

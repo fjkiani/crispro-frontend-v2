@@ -60,6 +60,11 @@ export const NGS_FIXTURES = {
       expression: {
         program: 'mesenchymal',
         door2_dormancy_score: 0.72,
+        post_S_sen: 0.72,
+        post_H_clean: 0.78,
+        cdkn1a_expr: 2.1,
+        bcl2l1_expr: 1.9,
+        ccne1_expr: 2.6,
         markers: { CDKN1A: 'high', BCL2L1: 'high', CCNE1: 'high' },
       },
       ca125_history: [
@@ -133,12 +138,13 @@ export default function ChartQuickIntake({
 
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
 
-  const persistTumor = async (tumorContext, ngsProvenance = null) => {
+  const persistTumor = async (tumorContext, ngsProvenance = null, extras = {}) => {
     const payload = {
       tumor_context: tumorContext,
       ...(ngsProvenance ? { ngs_provenance: ngsProvenance } : {}),
       cancer_type: form.cancer_type || undefined,
       stage: form.stage || undefined,
+      ...extras,
     };
     try {
       return await updatePatientProfile(patientId, payload);
@@ -226,11 +232,28 @@ export default function ChartQuickIntake({
       const ingested = await ingestTumorNgsReport({
         report_json: reportPayload,
         platform: reportPayload.platform || 'FoundationOne_CDx',
+        report_source:
+          reportPayload.report_source || reportPayload.platform || 'FoundationOne_CDx',
       });
       const tumorContext = ingested?.tumor_context;
       if (!tumorContext) throw new Error('NGS ingest returned no tumor_context.');
       const provenance = ingested?.provenance || null;
-      const updated = await persistTumor(tumorContext, provenance);
+      const extras = {
+        expression_data:
+          provenance?.expression_data ||
+          reportPayload.expression ||
+          reportPayload.expression_data ||
+          null,
+        ca125_history:
+          provenance?.ca125_history ||
+          reportPayload.ca125_history ||
+          null,
+        germline_variants:
+          provenance?.germline_variants ||
+          reportPayload.germline_variants ||
+          null,
+      };
+      const updated = await persistTumor(tumorContext, provenance, extras);
       setOk('L2 NGS / RNA / kinetics report ingested and saved to the chart.');
       onSaved?.(tumorContext);
       onProfileUpdated?.(updated);

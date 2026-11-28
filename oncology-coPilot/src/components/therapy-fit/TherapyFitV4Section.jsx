@@ -33,24 +33,33 @@ function fmtNum(v, digits = 3) {
 function TierCompletenessChips({ tierCompleteness }) {
   const tc = tierCompleteness || {};
   const rows = [
-    ['tier1_genomics', 'T1 Genomics'],
-    ['tier2_rna', 'T2 RNA'],
-    ['tier3_kinetics', 'T3 Kinetics'],
+    {
+      key: 'tier1',
+      label: 'T1 Genomics',
+      ok: Boolean(tc.tier1_dna_present ?? tc.tier1_dna ?? tc.tier1_genomics),
+    },
+    {
+      key: 'tier2',
+      label: 'T2 RNA',
+      ok: Boolean(tc.tier2_rna_present ?? tc.tier2_rna),
+    },
+    {
+      key: 'tier3',
+      label: 'T3 Kinetics',
+      ok: Boolean(tc.tier3_kinetics_present ?? tc.tier3_kinetics),
+    },
   ];
   return (
     <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap sx={{ mb: 1.5 }}>
-      {rows.map(([key, label]) => {
-        const ok = Boolean(tc[key]);
-        return (
-          <Chip
-            key={key}
-            size="small"
-            label={`${label}: ${ok ? 'complete' : 'incomplete'}`}
-            color={ok ? 'success' : 'warning'}
-            variant={ok ? 'filled' : 'outlined'}
-          />
-        );
-      })}
+      {rows.map(({ key, label, ok }) => (
+        <Chip
+          key={key}
+          size="small"
+          label={`${label}: ${ok ? 'complete' : 'incomplete'}`}
+          color={ok ? 'success' : 'warning'}
+          variant={ok ? 'filled' : 'outlined'}
+        />
+      ))}
     </Stack>
   );
 }
@@ -59,7 +68,11 @@ function ReceiptStrip({ response }) {
   const twoDoor = response?.two_door_arbiter_receipt;
   const bilinear = response?.bilinear_decoder_receipt;
   const locks = response?.artifact_locks || {};
-  const sha = locks.decoder_artifact_sha256 || locks.decoder_sha256 || null;
+  const sha =
+    locks['crispro_8d_bilinear_decoder_v2.json'] ||
+    locks.decoder_artifact_sha256 ||
+    locks.decoder_sha256 ||
+    null;
   if (!twoDoor && !bilinear && !sha) return null;
   return (
     <Accordion
@@ -100,6 +113,37 @@ function ReceiptStrip({ response }) {
   );
 }
 
+function formatReceiptEntries(statisticalReceipts) {
+  if (Array.isArray(statisticalReceipts)) {
+    return statisticalReceipts.slice(0, 4).map((r, ri) => ({
+      key: ri,
+      text:
+        typeof r === 'string'
+          ? r
+          : `${r.metric_name || 'metric'}: ${fmtNum(r.metric_value)}${
+              r.p_value != null ? ` (p=${fmtNum(r.p_value, 4)})` : ''
+            }${r.cohort ? ` · ${r.cohort}` : ''}${r.n != null ? ` n=${r.n}` : ''}`,
+    }));
+  }
+  if (statisticalReceipts && typeof statisticalReceipts === 'object') {
+    return Object.entries(statisticalReceipts)
+      .filter(([, v]) => v !== null && v !== undefined)
+      .slice(0, 4)
+      .map(([k, v]) => {
+        let text;
+        if (typeof v === 'number' || typeof v === 'boolean' || typeof v === 'string') {
+          text = `${k}: ${typeof v === 'number' ? fmtNum(v) : String(v)}`;
+        } else if (v && typeof v === 'object') {
+          text = `${k}: {${Object.keys(v).slice(0, 3).join(', ')}}`;
+        } else {
+          text = `${k}: ${String(v)}`;
+        }
+        return { key: k, text };
+      });
+  }
+  return [];
+}
+
 function RankedDrugTable({ drugs }) {
   if (!Array.isArray(drugs) || drugs.length === 0) return null;
   return (
@@ -121,16 +165,21 @@ function RankedDrugTable({ drugs }) {
         </TableHead>
         <TableBody>
           {drugs.map((d, i) => {
-            const receipts = Array.isArray(d.statistical_receipts) ? d.statistical_receipts : [];
-            const badges = []
-              .concat(d.evidence_summary || [])
-              .concat(d.evidence_badges || [])
-              .filter(Boolean);
+            const drugLabel = d.drug_name || d.drug || d.name || '—';
+            const receiptEntries = formatReceiptEntries(d.statistical_receipts);
+            const badgeChips = [];
+            if (d.door) badgeChips.push(String(d.door));
+            if (d.fda_approved) badgeChips.push('FDA Approved');
+            if (Array.isArray(d.evidence_badges)) {
+              d.evidence_badges.filter(Boolean).forEach((b) => badgeChips.push(String(b)));
+            }
+            const evidenceSummary =
+              typeof d.evidence_summary === 'string' ? d.evidence_summary : null;
             return (
-              <TableRow key={d.drug || d.name || i}>
-                <TableCell>{i + 1}</TableCell>
+              <TableRow key={drugLabel !== '—' ? drugLabel : i}>
+                <TableCell>{d.rank ?? i + 1}</TableCell>
                 <TableCell>
-                  <Typography variant="body2" sx={{ fontWeight: 700 }}>{d.drug || d.name || '—'}</Typography>
+                  <Typography variant="body2" sx={{ fontWeight: 700 }}>{drugLabel}</Typography>
                   {d.drug_class && (
                     <Typography variant="caption" color="text.secondary">{d.drug_class}</Typography>
                   )}
@@ -138,26 +187,32 @@ function RankedDrugTable({ drugs }) {
                 <TableCell>{fmtNum(d.calibrated_response_prob)}</TableCell>
                 <TableCell>{fmtNum(d.oof_head_auroc)}</TableCell>
                 <TableCell sx={{ maxWidth: 220 }}>
-                  <Typography variant="caption">{d.moa_description || d.moa || '—'}</Typography>
+                  <Typography variant="caption">
+                    {d.moa_description || d.moa || d.drug_class || '—'}
+                  </Typography>
                 </TableCell>
-                <TableCell>
+                <TableCell sx={{ maxWidth: 280 }}>
+                  {evidenceSummary && (
+                    <Typography variant="caption" display="block" sx={{ mb: 0.5, whiteSpace: 'normal' }}>
+                      {evidenceSummary}
+                    </Typography>
+                  )}
                   <Stack direction="row" spacing={0.5} flexWrap="wrap" useFlexGap>
-                    {badges.length === 0 && <Typography variant="caption">—</Typography>}
-                    {badges.slice(0, 4).map((b) => (
-                      <Chip key={String(b)} size="small" label={typeof b === 'string' ? b : JSON.stringify(b)} />
+                    {!evidenceSummary && badgeChips.length === 0 && (
+                      <Typography variant="caption">—</Typography>
+                    )}
+                    {badgeChips.slice(0, 4).map((b) => (
+                      <Chip key={b} size="small" label={b} />
                     ))}
                   </Stack>
                 </TableCell>
                 <TableCell sx={{ maxWidth: 260 }}>
-                  {receipts.length === 0 ? (
+                  {receiptEntries.length === 0 ? (
                     <Typography variant="caption">—</Typography>
                   ) : (
-                    receipts.slice(0, 3).map((r, ri) => (
-                      <Typography key={ri} variant="caption" display="block">
-                        {r.metric_name || 'metric'}: {fmtNum(r.metric_value)}
-                        {r.p_value != null ? ` (p=${fmtNum(r.p_value, 4)})` : ''}
-                        {r.cohort ? ` · ${r.cohort}` : ''}
-                        {r.n != null ? ` n=${r.n}` : ''}
+                    receiptEntries.map((r) => (
+                      <Typography key={r.key} variant="caption" display="block">
+                        {r.text}
                       </Typography>
                     ))
                   )}

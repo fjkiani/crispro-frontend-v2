@@ -23,11 +23,35 @@ import {
 } from '../../lib/patientApi';
 import { fieldSx, PANEL_CARD_SX, PANEL_MUTED, PANEL_SUBTEXT } from './panelTheme';
 
-const PG_RE = /DPYD|UGT1A1|TPMT|CYP2C19|CYP2D6/i;
+const PG_RE = /DPYD|UGT1A1|TPMT|NUDT15|CYP2C19|CYP2D6/i;
 
 function drugLabel(row) {
   if (!row || typeof row !== 'object') return String(row ?? '—');
   return row.drug || row.name || row.drug_name || '—';
+}
+
+function normalizePgxRows(pgxBody) {
+  if (Array.isArray(pgxBody?.pgx_results)) return pgxBody.pgx_results;
+  if (pgxBody?.pgx_results && typeof pgxBody.pgx_results === 'object') {
+    return Object.entries(pgxBody.pgx_results).map(([drugKey, val]) => ({
+      drug: drugKey,
+      ...(val && typeof val === 'object' ? val : { toxicity_tier: String(val) }),
+    }));
+  }
+  if (Array.isArray(pgxBody?.results)) return pgxBody.results;
+  if (Array.isArray(pgxBody?.variants)) return pgxBody.variants;
+  if (Array.isArray(pgxBody?.alerts)) return pgxBody.alerts;
+  return [];
+}
+
+/** Map detected pharmacogene → CPIC probe drug before falling back to v4 top drug. */
+export function cpicDrugForGene(gene, fallbackDrug) {
+  const g = String(gene || '').toUpperCase();
+  if (g.includes('DPYD')) return '5-fluorouracil';
+  if (g.includes('UGT1A1')) return 'irinotecan';
+  if (g.includes('TPMT') || g.includes('NUDT15')) return 'mercaptopurine';
+  if (g.includes('CYP2D6')) return 'tamoxifen';
+  return fallbackDrug || 'capecitabine';
 }
 
 export default function TumorBoardPgxPanel({ patientChart, topV4DrugNames = [] }) {
@@ -41,8 +65,15 @@ export default function TumorBoardPgxPanel({ patientChart, topV4DrugNames = [] }
   const [doseError, setDoseError] = useState(null);
   const [doseGuidance, setDoseGuidance] = useState(null);
   const autoDoseRan = useRef(false);
+  const patientId = patientChart?.patient_id || patientChart?.patientId || patientChart?.id;
 
   const germline = Array.isArray(patientChart?.germline_variants) ? patientChart.germline_variants : [];
+
+  useEffect(() => {
+    autoDoseRan.current = false;
+    setDoseGuidance(null);
+    setDoseError(null);
+  }, [patientId]);
 
   useEffect(() => {
     if (!patientChart) {
@@ -77,7 +108,7 @@ export default function TumorBoardPgxPanel({ patientChart, topV4DrugNames = [] }
     const hit = actionableGermline[0];
     const gene = hit.gene || hit.hugo_gene_symbol || '';
     const variant = hit.variant || hit.hgvs_p || hit.hgvs_c || hit.protein_change || '';
-    const drug = topV4DrugNames[0] || 'capecitabine';
+    const drug = cpicDrugForGene(gene, topV4DrugNames[0] || 'capecitabine');
     setDoseGene(gene);
     setDoseVariant(variant);
     setDoseDrug(drug);
@@ -100,13 +131,9 @@ export default function TumorBoardPgxPanel({ patientChart, topV4DrugNames = [] }
         setDoseLoading(false);
       }
     })();
-  }, [actionableGermline, patientChart, topV4DrugNames]);
+  }, [actionableGermline, patientChart, topV4DrugNames, patientId]);
 
-  const pgxRows = Array.isArray(pgxBody?.pgx_results)
-    ? pgxBody.pgx_results
-    : Array.isArray(pgxBody?.results)
-      ? pgxBody.results
-      : [];
+  const pgxRows = normalizePgxRows(pgxBody);
 
   const runDoseCalc = async () => {
     setDoseLoading(true);
@@ -177,10 +204,10 @@ export default function TumorBoardPgxPanel({ patientChart, topV4DrugNames = [] }
             <TableHead>
               <TableRow>
                 <TableCell>Drug</TableCell>
-                <TableCell>Tier</TableCell>
-                <TableCell>Adj.</TableCell>
-                <TableCell>Alerts</TableCell>
-                <TableCell>Recommendations</TableCell>
+                <TableCell>Toxicity Tier</TableCell>
+                <TableCell>Adjustment Factor</TableCell>
+                <TableCell>Contraindicated</TableCell>
+                <TableCell>Guidance / Alert</TableCell>
               </TableRow>
             </TableHead>
             <TableBody>
@@ -188,26 +215,32 @@ export default function TumorBoardPgxPanel({ patientChart, topV4DrugNames = [] }
                 const pgx = row.pgx_screening || row;
                 const alerts = pgx.alerts || row.alerts || [];
                 const recs = pgx.recommendations || row.recommendations || [];
+                const guidance =
+                  alerts?.[0]?.message ||
+                  recs?.[0]?.recommendation ||
+                  row.recommendation ||
+                  row.note ||
+                  '—';
                 return (
-                  <TableRow key={i}>
+                  <TableRow key={drugLabel(row) !== '—' ? drugLabel(row) : i}>
                     <TableCell>{drugLabel(row)}</TableCell>
-                    <TableCell>{pgx.toxicity_tier ?? row.toxicity_tier ?? '—'}</TableCell>
                     <TableCell>
-                      {pgx.adjustment_factor != null ? pgx.adjustment_factor : row.adjustment_factor ?? '—'}
+                      {pgx.toxicity_tier || row.toxicity_tier || row.tier || row.risk_level || '—'}
                     </TableCell>
-                    <TableCell sx={{ maxWidth: 200, fontSize: '0.75rem' }}>
-                      {alerts.length
-                        ? alerts.map((a, j) => (
-                            <div key={j}>{typeof a === 'string' ? a : a.message || JSON.stringify(a)}</div>
-                          ))
-                        : '—'}
+                    <TableCell>
+                      {pgx.adjustment_factor != null
+                        ? pgx.adjustment_factor
+                        : row.adjustment_factor ?? '—'}
                     </TableCell>
-                    <TableCell sx={{ maxWidth: 220, fontSize: '0.75rem' }}>
-                      {recs.length
-                        ? recs.map((r, j) => (
-                            <div key={j}>{typeof r === 'string' ? r : r.recommendation || JSON.stringify(r)}</div>
-                          ))
-                        : '—'}
+                    <TableCell>
+                      {pgx.contraindicated != null
+                        ? String(pgx.contraindicated)
+                        : row.contraindicated != null
+                          ? String(row.contraindicated)
+                          : '—'}
+                    </TableCell>
+                    <TableCell sx={{ maxWidth: 280, fontSize: '0.75rem' }}>
+                      {guidance}
                     </TableCell>
                   </TableRow>
                 );

@@ -1,7 +1,14 @@
 export function drugName(entry) {
   if (!entry) return '';
   if (typeof entry === 'string') return entry;
-  return entry.drug || entry.name || entry.drug_name || '';
+  return entry.drug_name || entry.drug || entry.name || '';
+}
+
+/** Flatten chart.diagnosis object/string into a human label (never "[object Object]"). */
+export function extractDiagnosisLabel(chart) {
+  if (!chart) return '';
+  if (typeof chart.diagnosis === 'string') return chart.diagnosis;
+  return chart.diagnosis?.primary || chart.cancer_type || chart.disease || '';
 }
 
 export function blacklistSet(v4Data) {
@@ -26,7 +33,8 @@ export function defaultTherapy(v4Data) {
     const name = drugName(row);
     if (name && !blocked.has(name.toLowerCase())) return name;
   }
-  return drugName(ranked[0]) || '';
+  const first = Array.isArray(ranked) ? ranked[0] : null;
+  return first?.drug_name || first?.drug || first?.name || '';
 }
 
 export function doorStateFromV4(v4Data) {
@@ -51,6 +59,7 @@ export function buildMtbPacket(fields) {
     patientId, attending, therapy, trialNct, door, rationale, orderedTests,
     pgxClearance, status, patientChart, v4Data,
   } = fields;
+  const diagnosis = extractDiagnosisLabel(patientChart) || '—';
   return [
     '# Molecular Tumor Board Packet (RUO)',
     '',
@@ -71,7 +80,7 @@ export function buildMtbPacket(fields) {
     ...(orderedTests?.length ? orderedTests.map((t) => `- ${t}`) : ['- (none)']),
     '',
     '## Context (API fields only)',
-    `- Diagnosis: ${patientChart?.diagnosis || patientChart?.disease || '—'}`,
+    `- Diagnosis: ${diagnosis}`,
     `- v4 ranked count: ${Array.isArray(v4Data?.ranked_drugs) ? v4Data.ranked_drugs.length : '—'}`,
     '',
     '---',

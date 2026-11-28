@@ -70,7 +70,9 @@ export default function TumorBoardResistanceSlPanel({ patientChart, trialsPayloa
   }, [patientChart]);
 
   const slPartners =
-    trialsPayload?.raw?.match_patient?.synthetic_lethality?.positive_partners;
+    trialsPayload?.raw?.match_patient?.synthetic_lethality?.positive_partners ||
+    trialsPayload?.raw?.synthetic_lethality?.positive_partners ||
+    [];
   const partners = Array.isArray(slPartners) ? slPartners : [];
 
   const planRoot = monitoringPlan?.monitoring_plan || monitoringPlan;

@@ -708,14 +708,18 @@ export async function searchEvidence(query, options = {}) {
 
 /** POST /api/tumor/ingest_ngs → { tumor_context, provenance } */
 export async function ingestTumorNgsReport(reportPayload = {}) {
+  const reportJson = reportPayload.report_json || reportPayload;
   const payload = {
-    report_json: reportPayload.report_json || reportPayload,
+    report_json: reportJson,
     report_text: reportPayload.report_text || null,
-    platform: reportPayload.platform || 'FoundationOne_CDx',
+    platform: reportPayload.platform || reportJson?.platform || 'FoundationOne_CDx',
+    report_source:
+      reportPayload.report_source ||
+      reportPayload.platform ||
+      reportJson?.report_source ||
+      reportJson?.platform ||
+      'FoundationOne_CDx',
   };
-  if (reportPayload.report_json) {
-    payload.report_json = reportPayload.report_json;
-  }
   return apiPost('/api/tumor/ingest_ngs', payload);
 }
 
@@ -932,6 +936,9 @@ export async function fetchDoctorCaseResolution({
   germlineVariants,
   locationState,
   counterfactualPatches,
+  counterfactual_vector_patches,
+  counterfactual_patches,
+  ...options
 } = {}) {
   const allowed = new Set(['ddr', 'mapk', 'pi3k', 'vegf', 'her2', 'io', 'efflux', 'rss']);
   const mechanism_vector = {};
@@ -941,27 +948,52 @@ export async function fetchDoctorCaseResolution({
     if (!Number.isFinite(n)) return;
     mechanism_vector[k] = n;
   });
+  const patches =
+    counterfactual_vector_patches ||
+    options.counterfactual_vector_patches ||
+    counterfactualPatches ||
+    counterfactual_patches ||
+    options.counterfactual_patches ||
+    {};
   return apiPost('/api/doctor/case-resolution', {
     disease: disease || 'hgsoc',
     mechanism_vector,
     tested_axes: Array.isArray(testedAxes) ? testedAxes.filter((a) => allowed.has(a)) : [],
     germline_variants: germlineVariants || [],
     location_state: locationState || null,
-    counterfactual_patches: counterfactualPatches || null,
+    counterfactual_vector_patches: patches,
   });
 }
 
 /** POST /api/patients/:id/tumor-board-decision */
 export async function submitTumorBoardDecision(patientId, decisionPayload = {}) {
+  const attending_physician = decisionPayload.attending_physician;
+  const selected_therapy = decisionPayload.selected_therapy;
+  const selected_trial_nct = decisionPayload.selected_trial_nct ?? null;
+  const door_state = decisionPayload.door_state ?? decisionPayload.active_door_snapshot ?? null;
+  const rationale = decisionPayload.rationale || decisionPayload.clinical_rationale || '';
+  const ordered_tests = Array.isArray(decisionPayload.ordered_tests)
+    ? decisionPayload.ordered_tests
+    : Array.isArray(decisionPayload.ordered_assays)
+      ? decisionPayload.ordered_assays
+      : [];
+  const pgx_clearance = decisionPayload.pgx_clearance || '';
+  const consensus_status = decisionPayload.consensus_status || 'APPROVED_RUO';
   return apiPost(`/api/patients/${encodeURIComponent(patientId)}/tumor-board-decision`, {
-    attending_physician: decisionPayload.attending_physician,
-    selected_therapy: decisionPayload.selected_therapy,
-    selected_trial_nct: decisionPayload.selected_trial_nct ?? null,
-    door_state: decisionPayload.door_state ?? null,
-    rationale: decisionPayload.rationale || '',
-    ordered_tests: Array.isArray(decisionPayload.ordered_tests) ? decisionPayload.ordered_tests : [],
-    pgx_clearance: decisionPayload.pgx_clearance || '',
-    consensus_status: decisionPayload.consensus_status || 'APPROVED_RUO',
+    attending_physician,
+    selected_therapy,
+    selected_trials: selected_trial_nct
+      ? [selected_trial_nct]
+      : (decisionPayload.selected_trials || []),
+    selected_trial_nct: selected_trial_nct || null,
+    active_door_snapshot: door_state || null,
+    door_state: door_state || null,
+    clinical_rationale: rationale || null,
+    rationale: rationale || null,
+    ordered_assays: ordered_tests || [],
+    ordered_tests: ordered_tests || [],
+    pgx_clearance: pgx_clearance || null,
+    consensus_status,
   });
 }
 

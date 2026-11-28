@@ -310,6 +310,7 @@ export default function PatientMolecularPanel({ patientId, patientData }) {
                     >
                         <option value="aacr_2026_units">aacr_2026_units</option>
                         <option value="crispro_sl_pathway_units_v1">crispro_sl_pathway_units_v1</option>
+                        <option value="crispro_trials_multivec_v2">crispro_trials_multivec_v2</option>
                     </select>
                     <input
                         value={evidenceQuery}

@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Alert,
   Box,
@@ -15,6 +15,7 @@ import {
   Typography,
 } from '@mui/material';
 import { searchAacrEvidence } from '../../lib/patientApi';
+import { extractDiagnosisLabel } from './tumorBoardHelpers';
 import { fieldSx, PANEL_CARD_SX, PANEL_MUTED, PANEL_SUBTEXT } from './panelTheme';
 
 const COLLECTIONS = [
@@ -41,17 +42,13 @@ function topV4Drug(v4Data) {
   const ranked = v4Data?.ranked_drugs || v4Data?.therapy_fit_v4?.ranked_drugs;
   if (!Array.isArray(ranked) || ranked.length === 0) return '';
   const first = ranked[0];
-  return first?.drug || first?.name || first?.drug_name || '';
+  return first?.drug_name || first?.drug || first?.name || '';
 }
 
 function buildDefaultQuery(defaultQuery, patientChart, v4Data) {
   if (defaultQuery && String(defaultQuery).trim()) return String(defaultQuery).trim();
   const parts = [];
-  const dx =
-    patientChart?.diagnosis ||
-    patientChart?.disease ||
-    patientChart?.stage_info?.disease ||
-    '';
+  const dx = extractDiagnosisLabel(patientChart);
   if (dx) parts.push(dx);
   parts.push(...topMutatedGenes(patientChart));
   const drug = topV4Drug(v4Data);
@@ -89,17 +86,17 @@ export default function TumorBoardEvidencePanel({ patientChart, v4Data, defaultQ
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const [items, setItems] = useState([]);
+  const patientId = patientChart?.patient_id || patientChart?.patientId || patientChart?.id;
+  const collectionBootstrapped = useRef(false);
 
   const seeded = useMemo(
     () => buildDefaultQuery(defaultQuery, patientChart, v4Data),
-  [defaultQuery, patientChart, v4Data]);
+    [defaultQuery, patientChart, v4Data],
+  );
 
-  useEffect(() => {
-    setQuery(seeded);
-  }, [seeded]);
-
-  const runSearch = useCallback(async () => {
-    const q = String(query || '').trim();
+  const runSearch = useCallback(async (qIn, collectionIn) => {
+    const q = String(qIn || '').trim();
+    const coll = collectionIn || collection;
     if (!q) {
       setError('Enter a search query.');
       return;
@@ -107,7 +104,7 @@ export default function TumorBoardEvidencePanel({ patientChart, v4Data, defaultQ
     setLoading(true);
     setError(null);
     try {
-      const body = await searchAacrEvidence({ query: q, collection, top_k: 5 });
+      const body = await searchAacrEvidence({ query: q, collection: coll, top_k: 8 });
       const results = Array.isArray(body?.results)
         ? body.results
         : Array.isArray(body?.items)
@@ -120,12 +117,36 @@ export default function TumorBoardEvidencePanel({ patientChart, v4Data, defaultQ
     } finally {
       setLoading(false);
     }
-  }, [query, collection]);
+  }, [collection]);
 
   useEffect(() => {
-    if (seeded) runSearch();
+    setQuery(seeded);
+  }, [seeded]);
+
+  // Re-seed + search when patient changes.
+  useEffect(() => {
+    if (!patientId) return;
+    const q = seeded;
+    setQuery(q);
+    if (q) runSearch(q, collection);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [patientId]);
+
+  // Initial mount search.
+  useEffect(() => {
+    if (seeded) runSearch(seeded, collection);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Collection dropdown → immediate re-fetch.
+  useEffect(() => {
+    if (!collectionBootstrapped.current) {
+      collectionBootstrapped.current = true;
+      return;
+    }
+    runSearch(query || seeded, collection);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [collection]);
 
   return (
     <Card sx={PANEL_CARD_SX}>
@@ -142,6 +163,7 @@ export default function TumorBoardEvidencePanel({ patientChart, v4Data, defaultQ
               label="Collection"
               value={collection}
               onChange={(e) => setCollection(e.target.value)}
+              data-testid="tb-evidence-collection"
             >
               {COLLECTIONS.map((c) => (
                 <MenuItem key={c.value} value={c.value}>
@@ -158,10 +180,10 @@ export default function TumorBoardEvidencePanel({ patientChart, v4Data, defaultQ
               label="Search query"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              onKeyDown={(e) => e.key === 'Enter' && runSearch()}
+              onKeyDown={(e) => e.key === 'Enter' && runSearch(query, collection)}
               sx={fieldSx}
             />
-            <Button variant="contained" onClick={runSearch} disabled={loading}>
+            <Button variant="contained" onClick={() => runSearch(query, collection)} disabled={loading}>
               Search
             </Button>
           </Stack>

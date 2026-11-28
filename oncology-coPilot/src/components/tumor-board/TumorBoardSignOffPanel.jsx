@@ -109,17 +109,24 @@ export default function TumorBoardSignOffPanel({
       setSubmitError('Attending physician is required.');
       return;
     }
+    if (!String(therapy || '').trim()) {
+      setSubmitError('Selected therapy is required.');
+      return;
+    }
     setSubmitting(true);
     setSubmitError(null);
     setSubmitOk(null);
     try {
       await submitTumorBoardDecision(patientId, {
         attending_physician: attending.trim(),
-        selected_therapy: therapy,
+        selected_therapy: therapy.trim(),
         selected_trial_nct: trialNct || null,
         door_state: door || null,
+        active_door_snapshot: door || null,
         rationale,
+        clinical_rationale: rationale,
         ordered_tests: orderedTests,
+        ordered_assays: orderedTests,
         pgx_clearance: pgxLocal,
         consensus_status: consensus,
       });

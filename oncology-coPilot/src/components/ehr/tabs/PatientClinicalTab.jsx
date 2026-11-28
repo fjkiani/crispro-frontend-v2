@@ -4,6 +4,7 @@ import {
 } from "@tabler/icons-react";
 import ConsultationPanel from '../../collaboration/ConsultationPanel';
 import { formatDate } from '../RenderIncludedInfo';
+import PatientMolecularPanel from './PatientMolecularPanel';
 
 const PatientClinicalTab = ({
     patientId,
@@ -77,7 +78,7 @@ const PatientClinicalTab = ({
                                 placeholder={`Ask about ${demographics.name || 'this patient'} (e.g., "Summarize latest notes", "What was the last WBC?", "Notify PCP about elevated glucose")`}
                                 className="w-full p-2 border rounded-md focus:ring-indigo-500 focus:border-indigo-500 text-sm"
                                 rows={3}
-                                disabled={isProcessingPrompt || !isMainWsConnected}
+                                disabled={isProcessingPrompt}
                             />
                             {/* --- Quick Action Buttons/Tags --- */}
                             <div className="flex flex-wrap gap-2 text-xs mb-2">
@@ -202,24 +203,24 @@ const PatientClinicalTab = ({
                             <div className="flex items-center space-x-2">
                                 <button
                                     type="submit"
-                                    disabled={isProcessingPrompt || !promptText.trim() || !isMainWsConnected}
-                                    className={`flex-grow px-4 py-2 rounded-md text-white font-semibold transition-colors duration-200 ${isProcessingPrompt || !promptText.trim() || !isMainWsConnected ? 'bg-gray-400 cursor-not-allowed' : 'bg-indigo-600 hover:bg-indigo-700'}`}
+                                    disabled={isProcessingPrompt || !promptText.trim()}
+                                    className={`flex-grow px-4 py-2 rounded-md text-white font-semibold transition-colors duration-200 ${isProcessingPrompt || !promptText.trim() ? 'bg-gray-400 cursor-not-allowed' : 'bg-indigo-600 hover:bg-indigo-700'}`}
                                 >
                                     {isProcessingPrompt ? 'Processing...' : 'Submit Prompt'}
                                 </button>
                                 <button
                                     type="button"
                                     onClick={() => submitPromptViaWebSocket("analyze_genomic_profile", { messageType: "agent_command", commandDetails: {} })}
-                                    disabled={isProcessingPrompt || !isMainWsConnected}
-                                    className={`px-4 py-2 rounded-md text-white font-semibold transition-colors duration-200 ${isProcessingPrompt || !isMainWsConnected ? 'bg-gray-400 cursor-not-allowed' : 'bg-green-600 hover:bg-green-700'}`}
+                                    disabled={isProcessingPrompt}
+                                    className={`px-4 py-2 rounded-md text-white font-semibold transition-colors duration-200 ${isProcessingPrompt ? 'bg-gray-400 cursor-not-allowed' : 'bg-green-600 hover:bg-green-700'}`}
                                 >
                                     {isProcessingPrompt ? 'Processing...' : 'Analyze Genomic Profile'}
                                 </button>
                                 <button
                                     type="button"
                                     onClick={handleQuickSummaryClick}
-                                    disabled={isProcessingPrompt || !isMainWsConnected}
-                                    className={`px-4 py-2 rounded-md text-white font-semibold transition-colors duration-200 ${isProcessingPrompt || !isMainWsConnected ? 'bg-gray-400 cursor-not-allowed' : 'bg-blue-600 hover:bg-blue-700'}`}
+                                    disabled={isProcessingPrompt}
+                                    className={`px-4 py-2 rounded-md text-white font-semibold transition-colors duration-200 ${isProcessingPrompt ? 'bg-gray-400 cursor-not-allowed' : 'bg-blue-600 hover:bg-blue-700'}`}
                                 >
                                     {isProcessingPrompt ? 'Processing...' : 'Quick Summary'}
                                 </button>
@@ -265,8 +266,8 @@ const PatientClinicalTab = ({
                                             submitPromptViaWebSocket("Perform a deep dive summarization of the patient record", { source: 'deep_dive_button', messageType: "prompt" });
                                             setShowDeepDiveButton(false);
                                         }}
-                                        disabled={isProcessingPrompt || !isMainWsConnected}
-                                        className={`mt-3 px-3 py-1.5 rounded-md text-white text-xs font-semibold transition-colors duration-200 ${isProcessingPrompt || !isMainWsConnected ? 'bg-gray-300 cursor-not-allowed' : 'bg-teal-600 hover:bg-teal-700'}`}
+                                        disabled={isProcessingPrompt}
+                                        className={`mt-3 px-3 py-1.5 rounded-md text-white text-xs font-semibold transition-colors duration-200 ${isProcessingPrompt ? 'bg-gray-300 cursor-not-allowed' : 'bg-teal-600 hover:bg-teal-700'}`}
                                     >
                                         {isProcessingPrompt ? 'Processing...' : 'Get Deeper Insights'}
                                     </button>
@@ -339,9 +340,9 @@ const PatientClinicalTab = ({
                                                                 section.elaboration
                                                             );
                                                         }}
-                                                        disabled={!patientId || !isMainWsConnected}
-                                                        className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-colors duration-200 ${!patientId || !isMainWsConnected ? 'bg-gray-300 text-gray-500 cursor-not-allowed' : 'bg-purple-100 text-purple-700 hover:bg-purple-200 hover:shadow-md'}`}
-                                                        title={patientId && isMainWsConnected ? "Consult a colleague about this specific insight" : "Cannot consult (missing patient data or disconnected)"}
+                                                        disabled={!patientId}
+                                                        className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-colors duration-200 ${!patientId ? 'bg-gray-300 text-gray-500 cursor-not-allowed' : 'bg-purple-100 text-purple-700 hover:bg-purple-200 hover:shadow-md'}`}
+                                                        title={patientId ? "Consult a colleague about this specific insight" : "Cannot consult (missing patient data)"}
                                                     >
                                                         Consult Colleague on this Insight
                                                     </button>
@@ -413,7 +414,7 @@ const PatientClinicalTab = ({
             <section className="mb-6 p-4 bg-white rounded shadow">
                 <h3 className="text-xl font-semibold mb-3 border-b pb-2 text-gray-800">Demographics</h3>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-sm">
-                    <p><strong>Name:</strong> {`${demographics.first_name || ''} ${demographics.last_name || ''}`.trim() || 'N/A'}</p>
+                    <p><strong>Name:</strong> {`${demographics.first_name || ''} ${demographics.last_name || ''}`.trim() || demographics.name || 'N/A'}</p>
                     <p><strong>DOB:</strong> {formatDate(demographics.dob)}</p>
                     <p><strong>Sex:</strong> {demographics.gender || 'N/A'}</p>
                     <p><strong>Contact:</strong> {demographics.contact || 'N/A'}</p>
@@ -431,21 +432,8 @@ const PatientClinicalTab = ({
                 </div>
             </section>
 
-            {/* --- Genomic Profile --- */}
-            {initialPatientData.mutations && initialPatientData.mutations.length > 0 && (
-                <section className="mb-6 p-4 bg-white rounded shadow">
-                    <h3 className="text-xl font-semibold mb-3 border-b pb-2 text-gray-800">Genomic Profile - Mutations</h3>
-                    <div className="space-y-2">
-                        {initialPatientData.mutations.map((mutation, index) => (
-                            <div key={mutation.mutation_id || `mutation-${index}`} className="p-2 border rounded bg-gray-50 text-sm">
-                                <p className="font-semibold">
-                                    {mutation.hugo_gene_symbol || 'N/A'} {mutation.protein_change || 'N/A'} ({mutation.variant_type || 'N/A'})
-                                </p>
-                            </div>
-                        ))}
-                    </div>
-                </section>
-            )}
+            {/* --- Molecular Profile (live biomarkers, trials, evidence) --- */}
+            <PatientMolecularPanel patientId={patientId} patientData={initialPatientData} />
 
             {/* --- Notes --- */}
             <section className={`mb-6 p-4 bg-white rounded shadow ${highlightSections?.includeNotes ? 'border-2 border-yellow-400 shadow-lg shadow-yellow-200/50' : ''}`}>

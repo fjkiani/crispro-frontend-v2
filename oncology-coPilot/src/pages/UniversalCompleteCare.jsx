@@ -47,12 +47,13 @@ import EmptyState from '../components/complete-care/EmptyState';
 // Import main patient profile constant
 import { AYESHA_11_17_25_PROFILE } from '../constants/patients';
 import { API_ROOT } from '../lib/apiConfig';
+import { fetchPatientChart } from '../lib/patientApi';
 
 /**
  * UniversalCompleteCare - Universal complete care plan page
  * 
  * Works with any patient profile (not just Ayesha).
- * Orchestrates all MOAT capabilities via /api/ayesha/complete_care_v2.
+ * Orchestrates all MOAT capabilities via /api/complete_care/v2.
  */
 
 export default function UniversalCompleteCare() {
@@ -78,69 +79,15 @@ export default function UniversalCompleteCare() {
   // Note: Auto-generation removed - user must click "Generate" button explicitly
 
   const loadPatientProfile = async (id) => {
+    setError(null);
     try {
-      const response = await fetch(`${API_ROOT}/api/patients/${id}`);
-      if (response.ok) {
-        const data = await response.json();
-        setPatientProfile(data);
-      } else {
-        // Fallback to main patient profile constant
-        setPatientProfile(AYESHA_11_17_25_PROFILE);
-      }
+      const chart = await fetchPatientChart(id);
+      setPatientProfile(chart);
     } catch (err) {
       console.error('Failed to load patient profile:', err);
-      setPatientProfile(AYESHA_11_17_25_PROFILE);
+      setPatientProfile(null);
+      setError(`Could not load patient ${id}: ${err.message}`);
     }
-  };
-
-  /**
-   * Compute SAE mechanism vector from tumor_context
-   * Returns 7D vector: [DDR, MAPK, PI3K, VEGF, HER2, IO, Efflux]
-   */
-  const computeSAEVector = (tumorContext) => {
-    if (!tumorContext) return [0, 0, 0, 0, 0, 0, 0];
-    
-    const vector = [0, 0, 0, 0, 0, 0, 0];
-    
-    // DDR inference (BRCA, HRD, p53 mutant, MBD4)
-    const mutations = tumorContext.somatic_mutations || [];
-    const hasBRCA = mutations.some(m => ['BRCA1', 'BRCA2'].includes(m.gene?.toUpperCase()));
-    const hasP53 = mutations.some(m => m.gene?.toUpperCase() === 'TP53');
-    const hasMBD4 = mutations.some(m => m.gene?.toUpperCase() === 'MBD4');
-    const hrdScore = tumorContext.hrd_score || 0;
-    
-    if (hasBRCA || hrdScore >= 42 || hasP53 || hasMBD4) {
-      vector[0] = Math.min(0.95, 0.5 + (hrdScore / 100) + (hasBRCA ? 0.2 : 0) + (hasP53 ? 0.1 : 0));
-    }
-    
-    // MAPK inference (KRAS, NRAS, BRAF)
-    const hasMAPK = mutations.some(m => ['KRAS', 'NRAS', 'BRAF'].includes(m.gene?.toUpperCase()));
-    if (hasMAPK) vector[1] = 0.75;
-    
-    // PI3K inference (PIK3CA, PTEN)
-    const hasPI3K = mutations.some(m => ['PIK3CA', 'PTEN'].includes(m.gene?.toUpperCase()));
-    if (hasPI3K) vector[2] = 0.70;
-    
-    // VEGF inference (ascites, peritoneal disease)
-    if (tumorContext.has_ascites || tumorContext.has_peritoneal_disease) {
-      vector[3] = 0.60;
-    }
-    
-    // HER2 inference
-    const hasHER2 = mutations.some(m => ['ERBB2', 'HER2'].includes(m.gene?.toUpperCase()));
-    if (hasHER2 || tumorContext.her2_status === 'positive') {
-      vector[4] = 0.85;
-    }
-    
-    // IO inference (PD-L1, TMB, MSI)
-    const tmb = tumorContext.tmb || 0;
-    const msiHigh = tumorContext.msi_status === 'high';
-    const pdl1Positive = (tumorContext.pd_l1?.cps >= 1) || (tumorContext.pd_l1?.tps >= 1);
-    if (pdl1Positive || tmb >= 20 || msiHigh) {
-      vector[5] = Math.min(0.90, 0.5 + (tmb / 50) + (msiHigh ? 0.2 : 0));
-    }
-    
-    return vector;
   };
 
   const handleGeneratePlan = async () => {
@@ -151,27 +98,38 @@ export default function UniversalCompleteCare() {
     setResult(null);
 
     try {
-      // Compute SAE mechanism vector from tumor context
-      const saeVector = computeSAEVector(patientProfile.tumor_context);
-      
       // Create AbortController for timeout (60 seconds)
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), 60000);
       
       try {
-        // Transform patient profile to match CompleteCareV2Request schema
+        // Build a CompleteCareV2 request from the loaded chart. Missing values stay null.
+        const pick = (...vals) => vals.find((v) => v !== undefined) ?? null;
+        const diseaseType = typeof patientProfile.disease === 'object'
+          ? patientProfile.disease?.type
+          : patientProfile.disease;
+        const resolvedId = pick(patientProfile.patient_id, patientProfile.patient?.patient_id, patientId);
         const requestBody = {
-          stage: patientProfile.disease?.stage || 'IVB',
-          treatment_line: patientProfile.treatment?.line || 'first-line',
-          germline_status: patientProfile.biomarkers?.germline_status || patientProfile.germline_status || 'unknown',
-          location_state: patientProfile.demographics?.location || patientProfile.demographics?.location_state || 'NY',
-          has_ascites: patientProfile.biomarkers?.ascites || patientProfile.clinical?.has_ascites || false,
-          has_peritoneal_disease: patientProfile.biomarkers?.peritoneal_disease || patientProfile.clinical?.has_peritoneal_disease || false,
-          tumor_context: patientProfile.tumor_context || null,
-          ca125_value: patientProfile.biomarkers?.ca125 || patientProfile.labs?.ca125_value || null,
-          ecog_status: patientProfile.clinical?.ecog_status || null,
-          treatment_history: patientProfile.treatment?.history || [],
-          germline_variants: patientProfile.germline?.mutations || patientProfile.germline_variants || [],
+          patient_id: resolvedId,
+          patient_profile: {
+            patient_id: resolvedId,
+            disease: {
+              type: pick(diseaseType, patientProfile.cancer_type, patientProfile.diagnosis?.primary),
+              stage: pick(patientProfile.disease?.stage, patientProfile.stage, patientProfile.diagnosis?.stage),
+            },
+            demographics: pick(patientProfile.demographics),
+            treatment_line: pick(patientProfile.treatment?.line, patientProfile.treatment_line),
+            treatment_history: patientProfile.treatment?.history || patientProfile.treatment_history || [],
+            germline_status: pick(patientProfile.biomarkers?.germline_status, patientProfile.germline_status),
+            germline_variants: patientProfile.germline?.mutations || patientProfile.germline_variants || [],
+            tumor_context: pick(patientProfile.tumor_context),
+            biomarkers: pick(patientProfile.biomarkers),
+            ca125_value: pick(patientProfile.biomarkers?.ca125, patientProfile.labs?.ca125_value),
+            ecog_status: pick(patientProfile.clinical?.ecog_status),
+            location_state: pick(patientProfile.demographics?.location_state, patientProfile.demographics?.location),
+            has_ascites: pick(patientProfile.biomarkers?.ascites, patientProfile.clinical?.has_ascites),
+            has_peritoneal_disease: pick(patientProfile.biomarkers?.peritoneal_disease, patientProfile.clinical?.has_peritoneal_disease),
+          },
           include_trials: true,
           include_soc: true,
           include_ca125: true,
@@ -179,10 +137,10 @@ export default function UniversalCompleteCare() {
           include_resistance: true,
           include_food: false,
           include_resistance_prediction: false,
-          max_trials: 10
+          max_trials: 10,
         };
 
-        const response = await fetch(`${API_ROOT}/api/ayesha/complete_care_v2`, {
+        const response = await fetch(`${API_ROOT}/api/complete_care/v2`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(requestBody),
@@ -492,7 +450,7 @@ export default function UniversalCompleteCare() {
               {getDrugRanking() && (
                 <DrugRankingCard 
                   drugRanking={getDrugRanking()}
-                  mechanismVector={result.mechanism_map?.vector || [0, 0, 0, 0, 0, 0, 0]}
+                  mechanismVector={result.mechanism_map?.vector || null}
                   loading={false}
                 />
               )}

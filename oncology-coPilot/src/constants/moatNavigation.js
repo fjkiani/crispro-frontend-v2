@@ -241,13 +241,33 @@ export const moatNavigationItems = [
   },
   {
     name: "medical-records",
-    label: "Patient Records",
-    shortLabel: "Records",
+    label: "Doctor EMR Roster",
+    shortLabel: "EMR Roster",
     imgUrl: records,
     link: '/medical-records',
-    description: 'Electronic Health Records',
+    description: 'Live patient roster, charts, trials and workflow',
     color: '#64748b', // Slate
-    personas: ['oncologist', 'researcher']
+    personas: ['oncologist', 'hospital', 'researcher']
+  },
+  {
+    name: "population-triage",
+    label: "Population Triage",
+    shortLabel: "Triage",
+    imgUrl: records,
+    link: '/dashboard',
+    description: 'Population-level triage queue and alerts',
+    color: '#ef4444', // Red
+    personas: ['oncologist', 'hospital', 'researcher']
+  },
+  {
+    name: "molecular-tumor-board",
+    label: "Molecular Tumor Board",
+    shortLabel: "Tumor Board",
+    imgUrl: records,
+    link: '/hospital/tumor-board',
+    description: 'Therapy Fit v4, trial matching and strategy per patient',
+    color: '#6366f1', // Indigo
+    personas: ['oncologist', 'hospital', 'researcher']
   },
   {
     name: "outreach",

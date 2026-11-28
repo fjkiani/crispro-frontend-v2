@@ -48,6 +48,7 @@ const PERSONA_ACCESS = {
       '/ayesha-trials',
       '/patient/tasks',
       '/medical-records',
+      '/hospital/tumor-board',
       '/research',
       '/research-intelligence',
       '/clinical-genomics',
@@ -233,6 +234,7 @@ export const PersonaProvider = ({ children }) => {
     getAccessibleFeatures,
     isPatient: persona === 'patient',
     isOncologist: persona === 'oncologist',
+    isHospital: persona === 'hospital',
     isResearcher: persona === 'researcher',
   };
 

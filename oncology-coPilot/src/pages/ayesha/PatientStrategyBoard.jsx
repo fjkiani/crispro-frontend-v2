@@ -1,6 +1,6 @@
 
-import React, { useMemo, useState } from 'react';
-import { Container, Grid, Box, Alert, CircularProgress, Typography, Tabs, Tab } from '@mui/material';
+import React, { useEffect, useMemo, useState } from 'react';
+import { Container, Grid, Box, Alert, CircularProgress, Typography, Tabs, Tab, TextField, MenuItem } from '@mui/material';
 import { useTumorBoardBundle } from '../../hooks/useTumorBoardBundle';
 import { useAyeshaScenarios } from '../../hooks/useAyeshaTherapyFitBundle';
 import DrugRankingPanel from '../../components/ayesha/DrugRankingPanel';
@@ -11,6 +11,12 @@ import IntelligencePanel from '../../components/ayesha/tumor-board/IntelligenceP
 import SimulationControl from '../../components/ayesha/tumor-board/SimulationControl';
 import OpportunityPanel from '../../components/ayesha/tumor-board/OpportunityPanel';
 import EvidenceVault from '../../components/ayesha/tumor-board/EvidenceVault';
+import TumorBoardTrials from '../../components/ayesha/tumor-board/TumorBoardTrials';
+import TherapyFitV4Section from '../../components/therapy-fit/TherapyFitV4Section';
+import { DEFAULT_PATIENT_ID, fetchPatientRoster } from '../../lib/patientApi';
+
+// The legacy bundle endpoint (/api/ayesha/therapy-fit/bundle) is the AK (PT-0041) dossier only.
+const LEGACY_BUNDLE_PATIENTS = new Set([DEFAULT_PATIENT_ID, 'AK', 'ayesha', 'ayesha_11_17_25']);
 
 function safeArray(v) { return Array.isArray(v) ? v : []; }
 function safeObj(v) { return v && typeof v === 'object' ? v : {}; }
@@ -23,23 +29,61 @@ function TabPanel({ children, value, index, ...other }) {
   );
 }
 
-export default function PatientStrategyBoard() {
+export default function PatientStrategyBoard({ patientId: patientIdProp, onPatientChange } = {}) {
   // State Management
   const [level, setLevel] = useState('l1');
   const [scenarioId, setScenarioId] = useState(null);
   const [l3ScenarioId, setL3ScenarioId] = useState(null);
   const [efficacyMode] = useState('comprehensive');
   const [activeTab, setActiveTab] = useState(0);
+  const [localPatientId, setLocalPatientId] = useState(patientIdProp || DEFAULT_PATIENT_ID);
+  const [roster, setRoster] = useState([]);
+  const [rosterError, setRosterError] = useState(null);
+  const [chart, setChart] = useState(null);
+
+  useEffect(() => {
+    if (patientIdProp) setLocalPatientId(patientIdProp);
+  }, [patientIdProp]);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetchPatientRoster()
+      .then((r) => {
+        if (cancelled) return;
+        setRoster(r.roster || []);
+        setRosterError(r.error || null);
+      })
+      .catch((e) => !cancelled && setRosterError(e.message));
+    return () => { cancelled = true; };
+  }, []);
+
+  const patientId = localPatientId;
+  const legacyBundleEnabled = LEGACY_BUNDLE_PATIENTS.has(patientId);
+  const handlePatientSelect = (id) => {
+    setLocalPatientId(id);
+    setChart(null);
+    onPatientChange?.(id);
+  };
+  const rosterOptions = useMemo(() => {
+    const opts = roster.map((p) => ({ id: p.id, label: `${p.name || p.id} (${p.id})` }));
+    if (!opts.some((o) => o.id === patientId)) opts.unshift({ id: patientId, label: patientId });
+    return opts;
+  }, [roster, patientId]);
 
   // Data Fetching
   const { data: scenariosData, isLoading: scenariosLoading, error: scenariosError } = useAyeshaScenarios();
-  const { data: bundle, isLoading: bundleLoading, error: bundleError } = useTumorBoardBundle({
-    level,
-    scenarioId,
-    l3ScenarioId,
-    includeSyntheticLethality: true,
-    efficacyMode,
-  });
+  const bundleQuery = useTumorBoardBundle(
+    {
+      level,
+      scenarioId,
+      l3ScenarioId,
+      includeSyntheticLethality: true,
+      efficacyMode,
+    },
+    { enabled: legacyBundleEnabled },
+  );
+  const { data: bundle, error: bundleError } = bundleQuery;
+  const bundleLoading = bundleQuery.isInitialLoading ?? bundleQuery.isLoading;
 
   // Data Transformation
   const levelsObj = safeObj(bundle?.levels);
@@ -71,7 +115,7 @@ export default function PatientStrategyBoard() {
   const handleRunL2 = (sid) => { setLevel('l2'); setScenarioId(sid); setL3ScenarioId(null); };
   const handleRunL3 = (l2BaseId, l3Id) => { setLevel('l3'); setScenarioId(l2BaseId); setL3ScenarioId(l3Id); };
 
-  if (bundleError || scenariosError) {
+  if (legacyBundleEnabled && (bundleError || scenariosError)) {
     return (
       <Container maxWidth="xl" sx={{ py: 6, bgcolor: '#020617', minHeight: '100vh', color: 'white' }}>
         <Typography variant="h4" sx={{ mb: 2, fontWeight: 700 }}>Strategy System Offline</Typography>
@@ -81,7 +125,7 @@ export default function PatientStrategyBoard() {
     )
   }
 
-  if (bundleLoading || scenariosLoading) {
+  if (legacyBundleEnabled && (bundleLoading || scenariosLoading)) {
     return (
       <Container maxWidth="xl" sx={{ py: 6, bgcolor: '#020617', minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
         <Box sx={{ textAlign: 'center' }}>
@@ -96,6 +140,36 @@ export default function PatientStrategyBoard() {
     <Box sx={{ bgcolor: '#020617', minHeight: '100vh', py: 4, px: { xs: 2, md: 4 } }}>
       <Container maxWidth="2xl">
 
+        {/* 0. Patient selector */}
+        <Box sx={{ mb: 3, display: 'flex', gap: 2, alignItems: 'center', flexWrap: 'wrap' }}>
+          <TextField
+            select
+            size="small"
+            label="Patient"
+            value={patientId}
+            onChange={(e) => handlePatientSelect(e.target.value)}
+            sx={{ minWidth: 280, '& .MuiInputBase-root': { color: '#e2e8f0' }, '& .MuiInputLabel-root': { color: '#94a3b8' } }}
+          >
+            {rosterOptions.map((o) => (
+              <MenuItem key={o.id} value={o.id}>{o.label}</MenuItem>
+            ))}
+          </TextField>
+          {rosterError && <Alert severity="warning" sx={{ py: 0 }}>Roster unavailable: {rosterError}</Alert>}
+        </Box>
+
+        {/* Therapy Fit v4 (live scorer) */}
+        <Box sx={{ mb: 3, p: 2, bgcolor: '#0f172a', borderRadius: 3, border: '1px solid #1e293b' }}>
+          <TherapyFitV4Section patientId={patientId} onChart={setChart} />
+        </Box>
+
+        {!legacyBundleEnabled && (
+          <Alert severity="info" sx={{ mb: 3 }}>
+            The legacy strategy bundle (L1/L2/L3 simulation, synthetic lethality, evidence vault) is only
+            available for PT-0041. Therapy Fit v4 and trial matching above and below are live for {patientId}.
+          </Alert>
+        )}
+
+        {legacyBundleEnabled && (<>
         {/* 1. Header */}
         <BoardHeader metadata={headerMeta} isPreview={isPreview} rawBundle={bundle} title="Zeta Strategy Board" />
 
@@ -192,6 +266,12 @@ export default function PatientStrategyBoard() {
               />
             </Box>
           </TabPanel>
+        </Box>
+        </>)}
+
+        {/* Trials */}
+        <Box sx={{ mt: 3, p: 2, bgcolor: '#0f172a', borderRadius: 3, border: '1px solid #1e293b' }}>
+          <TumorBoardTrials patientId={patientId} chart={chart} />
         </Box>
 
       </Container>

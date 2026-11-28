@@ -4,7 +4,6 @@ import {
     IconDna2, IconLayoutKanban, IconSearch, IconUsersGroup,
 } from '@tabler/icons-react';
 import {
-    buildTherapyFitV4Request,
     matchTrials,
     saveTrialToWorkflow,
     searchEvidence,
@@ -93,11 +92,11 @@ export default function PatientMolecularPanel({ patientId, patientData }) {
         setTrialBusy(true);
         setTrialError(null);
         try {
-            const request = buildTherapyFitV4Request(patientData, patientId);
             const result = await matchTrials({
                 patientId,
-                request,
-                query: patientData?.diagnosis?.primary || request.disease || '',
+                chart: patientData,
+                query: patientData?.diagnosis?.primary || patientData?.cancer_type || patientData?.disease || '',
+                topK: 10,
             });
             setTrials(result.trials);
             setTrialSource(result.source);
@@ -112,7 +111,10 @@ export default function PatientMolecularPanel({ patientId, patientData }) {
     const addToWorkflow = async (trial) => {
         const key = trial.nct_id || trial.nctId || trial.id;
         try {
-            await saveTrialToWorkflow({ ...trial, nct_id: trial.nct_id || trial.nctId || key }, 'review_required');
+            await saveTrialToWorkflow(
+                { ...trial, nct_id: trial.nct_id || trial.nctId || trial.trial_id || key },
+                { column: 'review_required' },
+            );
             setSavedIds((s) => ({ ...s, [key]: true }));
         } catch (e) {
             setTrialError(`Add to workflow failed: ${e.message}`);

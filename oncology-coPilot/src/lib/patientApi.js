@@ -3,10 +3,13 @@
  * All endpoints use `${API_ROOT}/api/...` so an empty API_ROOT goes through the Vite proxy.
  *
  * No values are fabricated: fields the backend does not return stay null/undefined.
+ * Null biomarkers are never coerced to 0.
  */
 import { API_ROOT } from './apiConfig';
 
 export const DEFAULT_PATIENT_ID = 'PT-0041';
+
+const MSI_ALLOWED = new Set(['MSS', 'MSI-H', 'MSI-L', 'Unknown']);
 
 async function readJson(res) {
   const text = await res.text();
@@ -34,6 +37,18 @@ export async function apiGet(path, init = {}) {
 export async function apiPost(path, payload, init = {}) {
   const res = await fetch(`${API_ROOT}${path}`, {
     method: 'POST',
+    ...init,
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json', ...(init.headers || {}) },
+    body: JSON.stringify(payload ?? {}),
+  });
+  const body = await readJson(res);
+  if (!res.ok) throw errorFromBody(res, body);
+  return body;
+}
+
+export async function apiPut(path, payload, init = {}) {
+  const res = await fetch(`${API_ROOT}${path}`, {
+    method: 'PUT',
     ...init,
     headers: { 'Content-Type': 'application/json', Accept: 'application/json', ...(init.headers || {}) },
     body: JSON.stringify(payload ?? {}),
@@ -153,52 +168,226 @@ export const PRIORITY_COLOR = (priority) => {
   return 'default';
 };
 
+/** Normalize disease labels to TherapyFitV4Request.cancer_type enums. */
+export function normalizeCancerType(raw) {
+  const s = String(raw || '').trim().toLowerCase().replace(/[\s-]+/g, '_');
+  if (!s) return 'hgsoc';
+  if (/(^hgsoc$|ovarian_cancer_hgs|ovarian_hgs|high_grade_serous|ovarian)/.test(s)) return 'hgsoc';
+  if (/(^crc$|colorectal|colon)/.test(s)) return 'crc';
+  if (/breast|tnbc|her2/.test(s)) return 'breast';
+  if (/lung|nsclc|sclc/.test(s)) return 'lung';
+  if (/melanoma/.test(s)) return 'melanoma';
+  if (/prostate/.test(s)) return 'prostate';
+  if (/pancrea/.test(s)) return 'pancreatic';
+  if (/myeloma|mm\b/.test(s)) return 'multiple_myeloma';
+  return s;
+}
+
+function mutationToken(m) {
+  if (!m) return null;
+  if (typeof m === 'string') {
+    const t = m.trim();
+    return t || null;
+  }
+  const gene = firstDefined(m.gene, m.hugo_gene_symbol, m.symbol);
+  if (!gene) return null;
+  const hgvs = firstDefined(m.hgvs_p, m.protein_change, m.hgvs_c, m.hgvs, m.variant);
+  return hgvs ? `${gene} ${hgvs}` : String(gene);
+}
+
+function collectMutationObjects(chart) {
+  const lists = [
+    chart?.mutations,
+    chart?.tumor_context?.somatic_mutations,
+    chart?.germline_variants,
+    chart?.germline?.mutations,
+    chart?.therapy_fit_v4_input?.tier1_dna?.mutations,
+  ];
+  const out = [];
+  for (const list of lists) {
+    if (!Array.isArray(list)) continue;
+    for (const m of list) {
+      if (m == null) continue;
+      if (typeof m === 'string') {
+        const gene = m.trim().split(/\s+/)[0];
+        if (gene) out.push({ gene, hgvs_p: m.trim().slice(gene.length).trim() || undefined, _token: m.trim() });
+        continue;
+      }
+      if (typeof m === 'object') out.push(m);
+    }
+  }
+  return out;
+}
+
+function geneFlagsFromMutations(mutations) {
+  const genes = new Set(
+    mutations
+      .map((m) => String(firstDefined(m.gene, m.hugo_gene_symbol, typeof m === 'string' ? m.split(/\s+/)[0] : '') || '').toUpperCase())
+      .filter(Boolean),
+  );
+  const has = (...names) => names.some((n) => genes.has(n));
+  const flags = {};
+  if (has('TP53')) flags.tp53_mut = true;
+  if (has('KRAS')) flags.kras_mut = true;
+  if (has('BRAF')) flags.braf_mut = true;
+  if (has('PIK3CA')) flags.pik3ca_mut = true;
+  if (has('BRCA1')) flags.brca1_mut = true;
+  if (has('BRCA2')) flags.brca2_mut = true;
+  if (!has('BRCA1', 'BRCA2') && genes.size > 0) flags.brca_wt = true;
+  return flags;
+}
+
+function normalizeMsi(raw) {
+  if (raw === null || raw === undefined || raw === '') return null;
+  const s = String(raw).trim();
+  const upper = s.toUpperCase().replace(/\s+/g, '-');
+  if (MSI_ALLOWED.has(s)) return s;
+  if (MSI_ALLOWED.has(upper)) return upper;
+  if (/^msi[_-]?h(igh)?$/i.test(s) || s.toLowerCase() === 'high') return 'MSI-H';
+  if (/^msi[_-]?l(ow)?$/i.test(s) || s.toLowerCase() === 'low') return 'MSI-L';
+  if (/^mss$/i.test(s) || s.toLowerCase() === 'stable') return 'MSS';
+  if (/unknown/i.test(s)) return 'Unknown';
+  return null;
+}
+
+function asNumberOrNull(v) {
+  if (v === null || v === undefined || v === '') return null;
+  const n = Number(v);
+  return Number.isFinite(n) ? n : null;
+}
+
+function stringifyBiomarkerValue(v) {
+  if (v === null || v === undefined || v === '') return null;
+  return String(v);
+}
+
 /**
- * Build a TherapyFitV4Request from a patient chart. If the chart carries a
- * `therapy_fit_v4_input` block it is used verbatim (with patient_id ensured).
- * Otherwise only fields actually present on the chart are mapped; nothing is invented
- * and null biomarkers stay null.
+ * Always returns a valid TherapyFitV4Request:
+ * { patient_id, cancer_type, stage, tier1_dna, tier2_rna, tier3_kinetics }
+ * Overlays chart.tumor_context / mutations / biomarkers onto any existing therapy_fit_v4_input.
+ * Never coerces null/undefined biomarkers to 0.
  */
 export function buildTherapyFitV4Request(chart, patientId) {
   const pid = firstDefined(patientId, chart?.patientId, chart?.patient_id, chart?.id);
-  if (chart?.therapy_fit_v4_input && typeof chart.therapy_fit_v4_input === 'object') {
-    return { patient_id: pid, ...chart.therapy_fit_v4_input };
-  }
+  const existing = chart?.therapy_fit_v4_input && typeof chart.therapy_fit_v4_input === 'object'
+    ? chart.therapy_fit_v4_input
+    : {};
   const tumor = chart?.tumor_context || {};
   const biomarkers = { ...(chart?.biomarkers || {}) };
-  const pick = (key, ...alts) => {
-    const v = firstDefined(biomarkers[key], ...alts.map((a) => tumor[a]));
-    return v;
-  };
-  const mutations = chart?.mutations || tumor.somatic_mutations || [];
-  const mapped = mutations
+  const mutationObjs = collectMutationObjects(chart);
+  const mutationTokens = [];
+  const seenTok = new Set();
+  for (const m of mutationObjs) {
+    const tok = m._token || mutationToken(m);
+    if (!tok || seenTok.has(tok)) continue;
+    seenTok.add(tok);
+    mutationTokens.push(tok);
+  }
+
+  const existingTier1 = existing.tier1_dna && typeof existing.tier1_dna === 'object' ? { ...existing.tier1_dna } : {};
+  const existingMuts = Array.isArray(existingTier1.mutations) ? existingTier1.mutations : [];
+  // Prefer structured objects when available; otherwise keep string tokens / existing
+  const structuredMuts = mutationObjs
+    .filter((m) => typeof m === 'object' && !m._token)
     .map((m) => ({
       gene: firstDefined(m.gene, m.hugo_gene_symbol),
-      hgvs_p: firstDefined(m.hgvs_p, m.protein_change),
-      variant_type: firstDefined(m.variant_type),
-      chrom: firstDefined(m.chrom, m.chromosome),
-      pos: firstDefined(m.pos, m.start_position),
-      ref: firstDefined(m.ref, m.reference_allele),
-      alt: firstDefined(m.alt, m.tumor_seq_allele2),
+      hgvs_p: firstDefined(m.hgvs_p, m.protein_change) || undefined,
+      hgvs_c: firstDefined(m.hgvs_c) || undefined,
+      variant_type: firstDefined(m.variant_type) || undefined,
+      chrom: firstDefined(m.chrom, m.chromosome) || undefined,
+      pos: firstDefined(m.pos, m.start_position) || undefined,
+      ref: firstDefined(m.ref, m.reference_allele) || undefined,
+      alt: firstDefined(m.alt, m.tumor_seq_allele2) || undefined,
     }))
     .filter((m) => m.gene);
+
+  let mutations;
+  if (structuredMuts.length > 0) {
+    mutations = structuredMuts;
+  } else if (mutationTokens.length > 0) {
+    mutations = mutationTokens;
+  } else {
+    mutations = existingMuts;
+  }
+
+  const flags = geneFlagsFromMutations(
+    structuredMuts.length > 0
+      ? structuredMuts
+      : mutationTokens.map((t) => ({ gene: String(t).split(/\s+/)[0] })),
+  );
+
+  const hrdScore = asNumberOrNull(
+    firstDefined(tumor.hrd_score, biomarkers.hrd_score, biomarkers.HRD, existingTier1.hrd_score),
+  );
+  const tmbScore = asNumberOrNull(
+    firstDefined(tumor.tmb_score, tumor.tmb, biomarkers.tmb_score, biomarkers.tmb, biomarkers.TMB, existingTier1.tmb_score),
+  );
+  const msiStatus = normalizeMsi(
+    firstDefined(tumor.msi_status, biomarkers.msi_status, biomarkers.MSI, biomarkers.msi, existingTier1.msi_status),
+  );
+
+  const pgxSrc = firstDefined(biomarkers.pgx, chart?.pgx, existingTier1.pgx) || {};
+  const dpyd = firstDefined(pgxSrc.dpyd, pgxSrc.DPYD, biomarkers.DPYD, biomarkers.dpyd);
+  const ugt1a1 = firstDefined(pgxSrc.ugt1a1, pgxSrc.UGT1A1, biomarkers.UGT1A1, biomarkers.ugt1a1);
+  const pgx = {};
+  if (dpyd !== null && dpyd !== undefined && dpyd !== '') pgx.dpyd = String(dpyd);
+  else if (Object.prototype.hasOwnProperty.call(pgxSrc, 'dpyd') && pgxSrc.dpyd == null) pgx.dpyd = null;
+  if (ugt1a1 !== null && ugt1a1 !== undefined && ugt1a1 !== '') pgx.ugt1a1 = String(ugt1a1);
+  else if (Object.prototype.hasOwnProperty.call(pgxSrc, 'ugt1a1') && pgxSrc.ugt1a1 == null) pgx.ugt1a1 = null;
+
+  const tier1_dna = {
+    ...existingTier1,
+    mutations,
+    hrd_score: hrdScore,
+    tmb_score: tmbScore,
+    msi_status: msiStatus || existingTier1.msi_status || 'Unknown',
+    ...flags,
+  };
+  if (Object.keys(pgx).length > 0 || existingTier1.pgx) {
+    tier1_dna.pgx = { ...(existingTier1.pgx || {}), ...pgx };
+  }
+
+  const existingTier2 = existing.tier2_rna && typeof existing.tier2_rna === 'object' ? { ...existing.tier2_rna } : {};
+  const rna = firstDefined(chart?.rna_expression, tumor.rna_expression, biomarkers.rna_expression);
+  const tier2_rna = { ...existingTier2 };
+  if (rna !== null && rna !== undefined) {
+    if (typeof rna === 'object') Object.assign(tier2_rna, rna);
+    else tier2_rna.expression = rna;
+  }
+
+  const existingTier3 = existing.tier3_kinetics && typeof existing.tier3_kinetics === 'object'
+    ? { ...existing.tier3_kinetics }
+    : {};
+  const kelim = asNumberOrNull(
+    firstDefined(biomarkers.kelim, biomarkers.KELIM, tumor.kelim, existingTier3.kelim_k),
+  );
+  const ca125Series = firstDefined(chart?.ca125_history, biomarkers.ca125_history, existingTier3.ca125_series);
+  const tier3_kinetics = { ...existingTier3 };
+  if (kelim !== null) tier3_kinetics.kelim_k = kelim;
+  else if (!Object.prototype.hasOwnProperty.call(tier3_kinetics, 'kelim_k')) tier3_kinetics.kelim_k = null;
+  if (Array.isArray(ca125Series)) tier3_kinetics.ca125_series = ca125Series;
+
+  const cancerType = normalizeCancerType(
+    firstDefined(
+      existing.cancer_type,
+      chart?.cancer_type,
+      chart?.therapy_fit_v4_input?.cancer_type,
+      chart?.diagnosis?.primary,
+      chart?.disease?.type,
+      chart?.disease,
+    ),
+  );
+  const stage = String(
+    firstDefined(existing.stage, chart?.stage, chart?.diagnosis?.stage, chart?.disease?.stage, 'unknown') || 'unknown',
+  );
+
   return {
     patient_id: pid,
-    disease: firstDefined(chart?.disease?.type, chart?.disease, chart?.cancer_type, chart?.diagnosis?.primary),
-    stage: firstDefined(chart?.stage, chart?.diagnosis?.stage, chart?.disease?.stage),
-    mutations: mapped,
-    germline_variants: chart?.germline_variants || chart?.germline?.mutations || [],
-    germline_status: firstDefined(chart?.germline_status, chart?.biomarkers?.germline_status),
-    tumor_context: Object.keys(tumor).length ? tumor : null,
-    biomarkers: {
-      hrd_score: pick('hrd_score', 'hrd_score'),
-      tmb: pick('tmb', 'tmb', 'tmb_score'),
-      msi_status: pick('msi_status', 'msi_status'),
-      kelim: pick('kelim', 'kelim'),
-      ca125: firstDefined(biomarkers.ca125, chart?.labs?.ca125_value, chart?.ca125_value),
-      pgx: firstDefined(biomarkers.pgx, chart?.pgx),
-      rna_expression: firstDefined(chart?.rna_expression, tumor.rna_expression),
-    },
+    cancer_type: cancerType,
+    stage,
+    tier1_dna,
+    tier2_rna,
+    tier3_kinetics,
   };
 }
 
@@ -206,26 +395,240 @@ export async function scoreTherapyFitV4(request) {
   return apiPost('/api/v1/therapy-fit/score', request);
 }
 
-/** Trial match: primary endpoint, then RAG vector-search fallback. */
-export async function matchTrials({ patientId, request, query }) {
-  const payload = { patient_id: patientId, ...(request ? { patient_profile: request } : {}) };
-  try {
-    const body = await apiPost('/api/v1/trials/match_patient', payload);
-    return { source: 'match_patient', trials: unwrapList(body, ['matches', 'trials', 'results', 'data']), raw: body };
-  } catch (primaryErr) {
-    const body = await apiPost('/api/rag/trials/vector-search', {
-      query: query || request?.disease || '',
-      patient_id: patientId,
-      top_k: 10,
-    }).catch((fallbackErr) => {
-      throw new Error(`Trial match failed (${primaryErr.message}); fallback failed (${fallbackErr.message})`);
-    });
-    return { source: 'vector-search', trials: unwrapList(body, ['results', 'trials', 'matches', 'data']), raw: body };
+/**
+ * Build MatchPatientRequest for POST /api/v1/trials/match_patient.
+ * mutations: string tokens like "GENE hgvs"; biomarkers: Record<string,string> (omit nulls).
+ */
+export function buildMatchPatientRequest(chart, { topK = 10 } = {}) {
+  const mutationObjs = collectMutationObjects(chart);
+  const mutations = [];
+  const seen = new Set();
+  for (const m of mutationObjs) {
+    const tok = m._token || mutationToken(m);
+    if (!tok || seen.has(tok)) continue;
+    seen.add(tok);
+    mutations.push(tok);
   }
+
+  const tumor = chart?.tumor_context || {};
+  const bio = chart?.biomarkers || {};
+  const tier1 = chart?.therapy_fit_v4_input?.tier1_dna || {};
+  const biomarkers = {};
+  const setBio = (key, ...vals) => {
+    const v = firstDefined(...vals);
+    const s = stringifyBiomarkerValue(v);
+    if (s !== null) biomarkers[key] = s;
+  };
+  setBio('MSI', bio.MSI, bio.msi_status, bio.msi, tumor.msi_status, tier1.msi_status);
+  setBio('HRD', bio.HRD, bio.hrd_score, tumor.hrd_score, tier1.hrd_score);
+  setBio('TMB', bio.TMB, bio.tmb, bio.tmb_score, tumor.tmb, tumor.tmb_score, tier1.tmb_score);
+  setBio('PD_L1', bio.PD_L1, bio.pd_l1, bio.pdl1, tumor.pd_l1?.cps, tumor.pd_l1);
+  setBio('DPYD', bio.DPYD, bio.dpyd, bio.pgx?.dpyd, chart?.pgx?.dpyd, tier1.pgx?.dpyd);
+  setBio('KELIM', bio.KELIM, bio.kelim, tumor.kelim);
+
+  const cancer_type = normalizeCancerType(
+    firstDefined(
+      chart?.cancer_type,
+      chart?.therapy_fit_v4_input?.cancer_type,
+      chart?.diagnosis?.primary,
+      chart?.disease?.type,
+      chart?.disease,
+    ),
+  );
+
+  return {
+    mutations,
+    biomarkers,
+    cancer_type: cancer_type || null,
+    top_k: topK,
+    enable_sl: true,
+  };
 }
 
-export async function saveTrialToWorkflow(trial, status = 'review_required') {
-  return apiPost('/api/workflow/save', { trial, status });
+/** Normalize a trial row from match_patient or vector-search into a common shape. */
+export function normalizeTrialMatch(row) {
+  if (!row || typeof row !== 'object') return null;
+  const nct_id = firstDefined(row.nct_id, row.trial_id, row.nctId, row.id);
+  if (!nct_id && !row.title && !row.brief_title) return null;
+  const match_score = row.match_score ?? null;
+  const fit_score = row.fit_score ?? null;
+  return {
+    ...row,
+    nct_id: nct_id || null,
+    trial_id: row.trial_id ?? (nct_id || null),
+    title: firstDefined(row.title, row.brief_title, nct_id) || null,
+    match_score: match_score !== null && match_score !== undefined ? match_score : (fit_score ?? null),
+    fit_score: fit_score ?? null,
+    base_dot: row.base_dot ?? null,
+    orthogonal_subgate_dot: row.orthogonal_subgate_dot ?? null,
+    sl_corroborated: typeof row.sl_corroborated === 'boolean' ? row.sl_corroborated : null,
+    status: firstDefined(row.status, row.overall_status),
+    primary_moa: row.primary_moa ?? null,
+    mechanism_rationale: row.mechanism_rationale ?? null,
+    door_category: row.door_category ?? null,
+  };
+}
+
+export function unwrapTrials(body) {
+  const list = unwrapList(body, ['trials', 'matches', 'ranked', 'results', 'hits']);
+  return list.map(normalizeTrialMatch).filter(Boolean);
+}
+
+/**
+ * Derive a 7D [ddr,mapk,pi3k,vegf,her2,io,efflux] array ONLY from a backend patient_vector.
+ * Returns null when the backend vector does not expose those axes — never invents heuristics.
+ */
+export function mechanismVector7dFromPatientVector(pv) {
+  if (!pv) return null;
+  if (Array.isArray(pv)) {
+    if (pv.length >= 7) return pv.slice(0, 7).map((v) => (v == null ? null : Number(v)));
+    return null;
+  }
+  if (typeof pv !== 'object') return null;
+  const keys = ['ddr', 'mapk', 'pi3k', 'vegf', 'her2', 'io', 'efflux'];
+  if (!keys.some((k) => Object.prototype.hasOwnProperty.call(pv, k))) return null;
+  return keys.map((k) => {
+    if (!Object.prototype.hasOwnProperty.call(pv, k) || pv[k] == null) return null;
+    const n = Number(pv[k]);
+    return Number.isFinite(n) ? n : null;
+  });
+}
+
+function mergeTrialLists(vectorRows, matchRows, topK) {
+  const byId = new Map();
+  for (const t of vectorRows || []) {
+    const id = t.nct_id || t.trial_id;
+    if (!id) continue;
+    byId.set(String(id), { ...t });
+  }
+  for (const t of matchRows || []) {
+    const id = t.nct_id || t.trial_id;
+    if (!id) continue;
+    const key = String(id);
+    const existing = byId.get(key);
+    if (!existing) {
+      byId.set(key, { ...t });
+      continue;
+    }
+    byId.set(key, {
+      ...existing,
+      ...t,
+      // Prefer vector-search numeric fields when present
+      match_score: existing.match_score ?? t.match_score ?? t.fit_score ?? null,
+      base_dot: existing.base_dot ?? t.base_dot ?? null,
+      orthogonal_subgate_dot: existing.orthogonal_subgate_dot ?? t.orthogonal_subgate_dot ?? null,
+      door_category: existing.door_category ?? t.door_category ?? null,
+      // Enrich with match_patient SL / MoA fields
+      sl_corroborated:
+        typeof t.sl_corroborated === 'boolean'
+          ? t.sl_corroborated
+          : existing.sl_corroborated,
+      fit_score: t.fit_score ?? existing.fit_score ?? null,
+      mechanism_rationale: t.mechanism_rationale ?? existing.mechanism_rationale ?? null,
+      primary_moa: t.primary_moa ?? existing.primary_moa ?? null,
+    });
+  }
+  return Array.from(byId.values()).slice(0, topK);
+}
+
+/**
+ * Trial match: POST /api/v1/trials/match_patient with MatchPatientRequest,
+ * and/or POST /api/rag/trials/vector-search with patient_8d + candidate_drugs.
+ * Returns { source, trials, raw, patient_vector }.
+ */
+export async function matchTrials({
+  patientId,
+  chart,
+  therapyFitResponse,
+  request, // legacy alias for chart-derived therapy-fit request (ignored for wire shape)
+  query,
+  topK = 10,
+} = {}) {
+  const sourceChart = chart || request || null;
+  const matchReq = buildMatchPatientRequest(sourceChart || {}, { topK });
+  if (!matchReq.cancer_type && query) {
+    matchReq.cancer_type = normalizeCancerType(query);
+  }
+
+  const patient_8d = therapyFitResponse?.patient_8d_vector || null;
+  const candidate_drugs = (therapyFitResponse?.ranked_drugs || [])
+    .slice(0, 5)
+    .map((d) => d?.drug_name || d?.drug || d?.name)
+    .filter(Boolean);
+
+  const canMatchPatient = matchReq.mutations.length > 0 || Object.keys(matchReq.biomarkers).length > 0;
+  const canVectorSearch = Boolean(patient_8d) || candidate_drugs.length > 0 || Boolean(query) || Boolean(matchReq.cancer_type);
+
+  let matchBody = null;
+  let matchErr = null;
+  let vectorBody = null;
+  let vectorErr = null;
+
+  if (canMatchPatient) {
+    try {
+      matchBody = await apiPost('/api/v1/trials/match_patient', matchReq);
+    } catch (e) {
+      matchErr = e;
+    }
+  }
+
+  const shouldVector =
+    canVectorSearch && (Boolean(patient_8d) || candidate_drugs.length > 0 || Boolean(query) || Boolean(matchErr) || !canMatchPatient);
+
+  if (shouldVector) {
+    const vectorPayload = {
+      query: query || matchReq.cancer_type || 'cancer',
+      top_k: topK,
+    };
+    if (patient_8d) vectorPayload.patient_8d = patient_8d;
+    if (candidate_drugs.length) vectorPayload.candidate_drugs = candidate_drugs;
+    if (matchReq.cancer_type) vectorPayload.disease = matchReq.cancer_type;
+    try {
+      vectorBody = await apiPost('/api/rag/trials/vector-search', vectorPayload);
+    } catch (e) {
+      vectorErr = e;
+    }
+  }
+
+  const matchTrialsList = matchBody ? unwrapTrials(matchBody) : [];
+  const vectorTrialsList = vectorBody ? unwrapTrials(vectorBody) : [];
+  const patient_vector = matchBody?.patient_vector || null;
+
+  if (matchBody && vectorBody) {
+    return {
+      source: 'match_patient+vector-search',
+      trials: mergeTrialLists(vectorTrialsList, matchTrialsList, topK),
+      raw: { match_patient: matchBody, vector_search: vectorBody },
+      patient_vector,
+    };
+  }
+  if (matchBody) {
+    return { source: 'match_patient', trials: matchTrialsList, raw: matchBody, patient_vector };
+  }
+  if (vectorBody) {
+    return { source: 'vector-search', trials: vectorTrialsList, raw: vectorBody, patient_vector: null };
+  }
+
+  const errMsg = [
+    matchErr ? `match_patient: ${matchErr.message}` : null,
+    vectorErr ? `vector-search: ${vectorErr.message}` : null,
+    !canMatchPatient && !canVectorSearch ? 'No mutations/biomarkers/patient_8d/query available for trial match' : null,
+  ]
+    .filter(Boolean)
+    .join('; ');
+  throw new Error(errMsg || 'Trial match failed');
+}
+
+/**
+ * POST /api/workflow/save with { trial: { nct_id, ... }, status }.
+ * Accepts options as `{ column, status }` or a legacy status string.
+ */
+export async function saveTrialToWorkflow(trial, options = {}) {
+  const opts = typeof options === 'string' ? { status: options } : (options || {});
+  const status = opts.status || opts.column || 'review_required';
+  const nct_id = firstDefined(trial?.nct_id, trial?.trial_id, trial?.nctId, trial?.id);
+  const payloadTrial = { ...(trial || {}), nct_id: nct_id || trial?.nct_id };
+  return apiPost('/api/workflow/save', { trial: payloadTrial, status });
 }
 
 export async function searchEvidence(query, patientId) {

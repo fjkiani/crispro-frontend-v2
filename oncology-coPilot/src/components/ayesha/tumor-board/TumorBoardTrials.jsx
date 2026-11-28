@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Alert, Box, Button, Chip, CircularProgress, Paper, Stack, Typography } from '@mui/material';
 import {
-  buildTherapyFitV4Request,
   matchTrials,
   saveTrialToWorkflow,
 } from '../../../lib/patientApi';
@@ -10,10 +9,11 @@ const isMissing = (v) => v === null || v === undefined || v === '';
 const fmt = (v) => (isMissing(v) ? '—' : typeof v === 'number' ? v.toFixed(3) : String(v));
 
 /**
- * Trial matches via POST /api/v1/trials/match_patient (fallback: RAG vector-search).
+ * Trial matches via POST /api/v1/trials/match_patient + POST /api/rag/trials/vector-search.
  * Shows match_score, base_dot, orthogonal_subgate_dot and sl_corroborated exactly as returned.
+ * Pass therapyFitResponse so vector-search can use patient_8d + candidate_drugs.
  */
-export default function TumorBoardTrials({ patientId, chart }) {
+export default function TumorBoardTrials({ patientId, chart, therapyFitResponse }) {
   const [state, setState] = useState({ loading: false, error: null, trials: null, source: null });
   const [saved, setSaved] = useState({});
   const [saveError, setSaveError] = useState(null);
@@ -22,27 +22,31 @@ export default function TumorBoardTrials({ patientId, chart }) {
     if (!patientId) return;
     setState({ loading: true, error: null, trials: null, source: null });
     try {
-      const request = chart ? buildTherapyFitV4Request(chart, patientId) : { patient_id: patientId };
       const result = await matchTrials({
         patientId,
-        request,
-        query: chart?.diagnosis?.primary || chart?.cancer_type || request.disease || '',
+        chart,
+        therapyFitResponse,
+        query: chart?.diagnosis?.primary || chart?.cancer_type || chart?.disease || '',
+        topK: 10,
       });
       setState({ loading: false, error: null, trials: result.trials, source: result.source });
     } catch (e) {
       setState({ loading: false, error: e.message, trials: null, source: null });
     }
-  }, [patientId, chart]);
+  }, [patientId, chart, therapyFitResponse]);
 
   useEffect(() => {
     run();
   }, [run]);
 
   const sendToKanban = async (trial) => {
-    const id = trial.nct_id || trial.nctId || trial.id;
+    const id = trial.nct_id || trial.nctId || trial.trial_id || trial.id;
     setSaveError(null);
     try {
-      await saveTrialToWorkflow({ ...trial, nct_id: trial.nct_id || trial.nctId || id }, 'review_required');
+      await saveTrialToWorkflow(
+        { ...trial, nct_id: trial.nct_id || trial.nctId || trial.trial_id || id },
+        { column: 'review_required' },
+      );
       setSaved((s) => ({ ...s, [id]: true }));
     } catch (e) {
       setSaveError(`Send to Kanban failed: ${e.message}`);

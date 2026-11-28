@@ -40,6 +40,7 @@ export default function PatientStrategyBoard({ patientId: patientIdProp, onPatie
   const [roster, setRoster] = useState([]);
   const [rosterError, setRosterError] = useState(null);
   const [chart, setChart] = useState(null);
+  const [therapyFitResponse, setTherapyFitResponse] = useState(null);
 
   useEffect(() => {
     if (patientIdProp) setLocalPatientId(patientIdProp);
@@ -62,6 +63,7 @@ export default function PatientStrategyBoard({ patientId: patientIdProp, onPatie
   const handlePatientSelect = (id) => {
     setLocalPatientId(id);
     setChart(null);
+    setTherapyFitResponse(null);
     onPatientChange?.(id);
   };
   const rosterOptions = useMemo(() => {
@@ -159,7 +161,11 @@ export default function PatientStrategyBoard({ patientId: patientIdProp, onPatie
 
         {/* Therapy Fit v4 (live scorer) */}
         <Box sx={{ mb: 3, p: 2, bgcolor: '#0f172a', borderRadius: 3, border: '1px solid #1e293b' }}>
-          <TherapyFitV4Section patientId={patientId} onChart={setChart} />
+          <TherapyFitV4Section
+            patientId={patientId}
+            onChart={setChart}
+            onResponse={setTherapyFitResponse}
+          />
         </Box>
 
         {!legacyBundleEnabled && (
@@ -271,7 +277,11 @@ export default function PatientStrategyBoard({ patientId: patientIdProp, onPatie
 
         {/* Trials */}
         <Box sx={{ mt: 3, p: 2, bgcolor: '#0f172a', borderRadius: 3, border: '1px solid #1e293b' }}>
-          <TumorBoardTrials patientId={patientId} chart={chart} />
+          <TumorBoardTrials
+            patientId={patientId}
+            chart={chart}
+            therapyFitResponse={therapyFitResponse}
+          />
         </Box>
 
       </Container>

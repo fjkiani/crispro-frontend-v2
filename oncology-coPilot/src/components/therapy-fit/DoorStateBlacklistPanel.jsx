@@ -30,7 +30,20 @@ import {
 
 export const UNMEASURED_RNA = 'UNMEASURED (RNA Required)';
 const UNMEASURED = 'UNMEASURED';
-const PATIENT_8D_KEYS = ['ddr', 'mapk', 'pi3k', 'vegf', 'her2', 'io', 'efflux', 'rss'];
+
+/** Canonical TherapyFitV4Response.patient_8d_vector keys (SIGNED_AXIS_ORDER). */
+export const SIGNED_AXIS_8D = [
+  ['d1_ddr_rs', 'D1 · DDR / Rep. Stress'],
+  ['d2_hibernation_sen', 'D2 · Hibernation / Senolysis'],
+  ['d3_parp1_s3_lock', 'D3 · PARP1 / S3 Lock'],
+  ['d4_ras_raf_oncogenic', 'D4 · RAS / RAF / RTK'],
+  ['d5_io_effector', 'D5 · IO / Effector'],
+  ['d6_stroma_myeloid_barrier', 'D6 · Stroma / Myeloid'],
+  ['d7_adc_surface_payload', 'D7 · ADC Surface / Payload'],
+  ['d8_kinetics_resistance', 'D8 · Kinetics / Resistance'],
+];
+export const LEGACY_AXIS_8D = ['ddr', 'mapk', 'pi3k', 'vegf', 'her2', 'io', 'efflux', 'rss'];
+const SIGNED_KEYS = SIGNED_AXIS_8D.map(([k]) => k);
 
 const isMissing = (v) => v === null || v === undefined || v === '';
 
@@ -167,21 +180,37 @@ function PillarCard({ name, pillar }) {
 
 function Patient8dVector({ vector }) {
   if (isMissing(vector)) return null;
-  const entries = Array.isArray(vector)
-    ? vector.map((v, i) => [PATIENT_8D_KEYS[i] || `dim_${i}`, v])
-    : PATIENT_8D_KEYS.map((k) => [k, vector[k]]).concat(
-        Object.entries(vector).filter(([k]) => !PATIENT_8D_KEYS.includes(k)),
-      );
+
+  let entries;
+  if (Array.isArray(vector)) {
+    // Prefer signed-axis labels when length matches 8; otherwise index labels.
+    entries = vector.map((v, i) => {
+      const signed = SIGNED_AXIS_8D[i];
+      const label = signed ? signed[1] : `dim_${i}`;
+      return [signed ? signed[0] : `dim_${i}`, label, v];
+    });
+  } else if (typeof vector === 'object') {
+    const hasSigned = SIGNED_KEYS.some((k) => Object.prototype.hasOwnProperty.call(vector, k));
+    if (hasSigned) {
+      // ONLY the 8 signed axes — never fabricate legacy ddr..rss phantoms alongside.
+      entries = SIGNED_AXIS_8D.map(([k, label]) => [k, label, vector[k]]);
+    } else {
+      entries = LEGACY_AXIS_8D.map((k) => [k, k, vector[k]]);
+    }
+  } else {
+    return null;
+  }
+
   return (
     <Box>
       <Typography variant="subtitle2" sx={{ mb: 1, fontWeight: 700 }}>patient_8d_vector</Typography>
       <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
-        {entries.map(([k, v]) => (
+        {entries.map(([k, label, v]) => (
           <Chip
             key={k}
             size="small"
             variant={isMissing(v) ? 'outlined' : 'filled'}
-            label={`${k}: ${isMissing(v) ? UNMEASURED : fmtScore(v)}`}
+            label={`${label}: ${isMissing(v) ? UNMEASURED : fmtScore(v)}`}
           />
         ))}
       </Stack>

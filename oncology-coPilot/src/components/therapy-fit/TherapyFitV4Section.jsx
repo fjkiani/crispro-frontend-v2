@@ -11,12 +11,14 @@ import {
  * Calls POST /api/v1/therapy-fit/score for the selected patient and renders the response
  * through DoorStateBlacklistPanel. No client-side scores are ever generated.
  * `onChart` lets the parent reuse the loaded chart (e.g. for trial matching).
+ * `onResponse` fires with the TherapyFitV4Response (or null on patient change / failure).
  */
-export default function TherapyFitV4Section({ patientId, onChart }) {
+export default function TherapyFitV4Section({ patientId, onChart, onResponse }) {
   const [state, setState] = useState({ loading: false, error: null, warning: null, response: null, request: null });
 
   const run = useCallback(async () => {
     if (!patientId) return;
+    onResponse?.(null);
     setState({ loading: true, error: null, warning: null, response: null, request: null });
     let chart = null;
     let warning = null;
@@ -27,14 +29,25 @@ export default function TherapyFitV4Section({ patientId, onChart }) {
       warning = `Chart unavailable (${e.message}); scoring by patient_id only.`;
       onChart?.(null);
     }
-    const request = chart ? buildTherapyFitV4Request(chart, patientId) : { patient_id: patientId };
+    const request = chart
+      ? buildTherapyFitV4Request(chart, patientId)
+      : {
+          patient_id: patientId,
+          cancer_type: 'hgsoc',
+          stage: 'unknown',
+          tier1_dna: { mutations: [], hrd_score: null, tmb_score: null, msi_status: 'Unknown' },
+          tier2_rna: {},
+          tier3_kinetics: { kelim_k: null },
+        };
     try {
       const response = await scoreTherapyFitV4(request);
+      onResponse?.(response);
       setState({ loading: false, error: null, warning, response, request });
     } catch (e) {
+      onResponse?.(null);
       setState({ loading: false, error: e.message, warning, response: null, request });
     }
-  }, [patientId, onChart]);
+  }, [patientId, onChart, onResponse]);
 
   useEffect(() => {
     run();

@@ -11,7 +11,7 @@ import {
   TextField,
   Typography,
 } from '@mui/material';
-import { apiPost } from '../../lib/patientApi';
+import { apiPost, apiPut } from '../../lib/patientApi';
 
 /**
  * Chart-level tumor quick intake. Posts to /api/tumor/quick_intake and persists the
@@ -52,16 +52,19 @@ export default function ChartQuickIntake({ patientId, defaultCancerType = '', de
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
 
   const persist = async (tumorContext) => {
+    const payload = {
+      patient_id: patientId,
+      cancer_type: form.cancer_type || undefined,
+      stage: form.stage || undefined,
+      tumor_context: tumorContext,
+    };
     try {
-      return await apiPost(`/api/patient/profile/${encodeURIComponent(patientId)}`, {
-        patient_id: patientId,
-        tumor_context: tumorContext,
-      });
-    } catch (profileErr) {
+      return await apiPut(`/api/patients/${encodeURIComponent(patientId)}`, payload);
+    } catch (putErr) {
       try {
-        return await apiPost('/api/patients', { patient_id: patientId, tumor_context: tumorContext });
-      } catch (patientsErr) {
-        throw new Error(`Could not save tumor context (${profileErr.message}; ${patientsErr.message})`);
+        return await apiPost('/api/patients', payload);
+      } catch (postErr) {
+        throw new Error(`Could not save tumor context (${putErr.message}; ${postErr.message})`);
       }
     }
   };

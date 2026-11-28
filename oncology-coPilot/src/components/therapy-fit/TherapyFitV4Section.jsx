@@ -53,7 +53,16 @@ function RankedDrugTable({ drugs }) {
         <TableBody>
           {drugs.map((d, i) => {
             const drugLabel = d.drug_name || d.drug || d.name || '—';
-            const receiptEntries = formatReceiptEntries(d.statistical_receipts);
+            const mergedReceipts = {
+              ...(d.statistical_receipts || {}),
+              ...(d.p_kill_v2 != null ? { p_kill_v2: d.p_kill_v2 } : {}),
+              ...(d.h_plus_v2 != null ? { h_plus_v2: d.h_plus_v2 } : {}),
+              ...(d.contradiction_score_v2 != null
+                ? { contradiction_score_v2: d.contradiction_score_v2 }
+                : {}),
+              ...(d.g_contra_v2 != null ? { g_contra_v2: d.g_contra_v2 } : {}),
+            };
+            const receiptEntries = formatReceiptEntries(mergedReceipts);
             const badgeChips = [];
             if (d.door) badgeChips.push(String(d.door));
             if (d.fda_approved) badgeChips.push('FDA Approved');

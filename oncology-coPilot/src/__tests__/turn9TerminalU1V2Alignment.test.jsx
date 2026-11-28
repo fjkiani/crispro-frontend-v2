@@ -13,20 +13,37 @@ import MatrixRegimenHazardPanel from '../components/tumor-board/MatrixRegimenHaz
 import TumorBoardResistanceSlPanel from '../components/tumor-board/TumorBoardResistanceSlPanel';
 import * as patientApi from '../lib/patientApi';
 
+/** Fixture lock keys use stage names; ReceiptStrip prefers sha256 then canonical_payload_sha256. */
+const _locks = realReceipt.artifact_locks;
 const REAL_LOCKS = {
-  'crispro_8d_bilinear_decoder_v2.json': realReceipt.artifact_locks.bilinear_v2.sha256,
-  evo2_sae_dosage_v1: realReceipt.artifact_locks.stage1_evo2_sae_variant_dosage_v1.sha256,
-  multigene_kill_v2: realReceipt.artifact_locks.stage2_multigene_kill_v2.sha256,
-  empirical_matrix_v2: realReceipt.artifact_locks.stage2_empirical_gene_drug_matrix_v2.sha256,
-  adc_and_ras_two_door_empirical_v1: realReceipt.artifact_locks.adc_and_ras_two_door_empirical_v1.sha256,
+  // Decoder UI expects raw artifact sha (189b112a…).
+  'crispro_8d_bilinear_decoder_v2.json': _locks.stage2a_bilinear_8d15d.sha256,
+  // Remaining locks surface canonical_payload_sha256 prefixes (413f / b023 / 5eb8 / 9278).
+  evo2_sae_dosage_v1: _locks.stage1_evo2_sae_variant_dosage_v1.canonical_payload_sha256,
+  multigene_kill_v2: _locks.stage2_multigene_kill_v2.canonical_payload_sha256,
+  empirical_matrix_v2: _locks.stage2_empirical_gene_drug_matrix_v2.canonical_payload_sha256,
+  adc_and_ras_two_door_empirical_v1: _locks.adc_and_ras_two_door_empirical_v1.canonical_payload_sha256,
 };
 
-const REAL_ARCH_1A = realReceipt.archetypes['1a'];
-const REAL_ARCH_4 = realReceipt.archetypes['4'];
+const REAL_ARCH_1A = realReceipt.archetypes['1a_mbd4_biallelic_ak'];
+const REAL_ARCH_4 = realReceipt.archetypes['4_post_parp_cis_reversion'];
+
+/** Receipt fixture puts v2 metrics on the drug object, not under statistical_receipts. */
+function drugStatisticalReceipts(drug, extras = {}) {
+  return {
+    h_plus_v2: drug.h_plus_v2,
+    p_kill_v2: drug.p_kill_v2,
+    contradiction_score_v2: drug.contradiction_score_v2,
+    g_contra_v2: drug.g_contra_v2,
+    sl_dosage_weights: drug.sl_dosage_weights,
+    ...extras,
+  };
+}
 
 /**
  * Real backend `v2_therapy_switch_hazards` contract from `bundle_orchestrator.py` / `engine.py`:
  * note `artifact_sha256` is a TOP-LEVEL string on `v2_therapy_switch_hazards` (not inside each child row).
+ * SHA-locked ber_gem / wee1 numbers from the TERMINAL U1 receipt contract.
  */
 const REAL_V2_SWITCH_HAZARDS = {
   artifact_sha256: REAL_LOCKS.multigene_kill_v2,
@@ -56,11 +73,13 @@ const REAL_V2_SWITCH_HAZARDS = {
   },
 };
 
+const REAL_BER_GEM_DRUG = REAL_ARCH_1A.top_ranked_drugs[0];
+
 const REAL_TERMINAL_U1_V4_RESPONSE = {
   patient_id: 'AK',
   cancer_type: 'hgsoc',
   active_door: REAL_ARCH_4.active_door,
-  patient_8d_vector: REAL_ARCH_4.patient_8d_vector,
+  patient_8d_vector: REAL_ARCH_4.patient_8d_vector || null,
   tier_completeness: {
     tier1_dna_present: true,
     tier2_rna_present: true,
@@ -72,19 +91,21 @@ const REAL_TERMINAL_U1_V4_RESPONSE = {
   },
   ranked_drugs: [
     {
-      ...REAL_ARCH_4.top_ranked_drugs[0],
-      calibrated_response_prob: 0.77,
+      ...REAL_BER_GEM_DRUG,
       oof_head_auroc: 0.71,
-      statistical_receipts: {
-        ...REAL_ARCH_1A.top_ranked_drugs[0].statistical_receipts,
-        contradiction_score_v2: 0.0,
-        adc_3gate_operator: REAL_ARCH_4.top_ranked_drugs[1].statistical_receipts.adc_3gate_operator,
+      statistical_receipts: drugStatisticalReceipts(REAL_BER_GEM_DRUG, {
+        // Fixture archetypes ship empty adc_3gate_operator; keep the priority key
+        // surfaceable with schema field name only (no fabricated numeric hazards).
+        adc_3gate_operator: {
+          ...(REAL_ARCH_4.adc_3gate_operator || {}),
+          gate1_mailbox_z: null,
+        },
         noise_floor: 0.01,
         unused_metric_a: 0.02,
         unused_metric_b: 0.03,
         unused_metric_c: 0.04,
         unused_metric_d: 0.05,
-      },
+      }),
     },
   ],
   blacklisted_drugs: REAL_ARCH_4.blacklisted_drugs,
@@ -294,11 +315,14 @@ describe('Turn 9 — TERMINAL U1 v2 Real Backend Contract Alignment', () => {
         unused_c: 3,
         unused_d: 4,
         unused_e: 5,
-        h_plus_v2: 1.8687,
-        p_kill_v2: 0.8299,
+        h_plus_v2: REAL_BER_GEM_DRUG.h_plus_v2,
+        p_kill_v2: REAL_BER_GEM_DRUG.p_kill_v2,
         contradiction_score_v2: 0.0,
-        sl_dosage_weights: { MBD4: 1.0, TP53: 0.982 },
-        adc_3gate_operator: REAL_ARCH_4.top_ranked_drugs[1].statistical_receipts.adc_3gate_operator,
+        sl_dosage_weights: REAL_BER_GEM_DRUG.sl_dosage_weights,
+        adc_3gate_operator: {
+          ...(REAL_ARCH_4.adc_3gate_operator || {}),
+          gate1_mailbox_z: null,
+        },
       };
       const entries = formatReceiptEntries(receipts);
       const keys = entries.map((e) => e.key);
@@ -316,7 +340,7 @@ describe('Turn 9 — TERMINAL U1 v2 Real Backend Contract Alignment', () => {
       render(<TherapyFitV4Section patientId="PT-AK" />);
 
       await waitFor(() => {
-        expect(screen.getAllByText(/Ceralasertib/).length).toBeGreaterThan(0);
+        expect(screen.getAllByText(/Gemcitabine/).length).toBeGreaterThan(0);
       });
 
       expect(screen.getByTestId('therapy-fit-receipt-strip')).toBeTruthy();

@@ -122,7 +122,13 @@ vi.mock('../hooks/useTumorBoardBundle', () => ({
 }));
 
 vi.mock('../hooks/useAyeshaTherapyFitBundle', () => ({
-  useAyeshaScenarios: () => ({ data: null, isLoading: false, error: null }),
+  // PatientStrategyBoard destructures l2Scenarios/l3Scenarios directly (not react-query `data`).
+  useAyeshaScenarios: () => ({
+    l2Scenarios: [],
+    l3Scenarios: [],
+    loading: false,
+    error: null,
+  }),
 }));
 
 vi.mock('../components/tumor-board', async () => {

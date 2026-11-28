@@ -26,6 +26,19 @@ import PatientProfile from '../pages/PatientProfile';
 import PatientSettings from '../pages/PatientSettings';
 import PatientOnboarding from '../pages/PatientOnboarding';
 import PatientKnowledgeBase from '../pages/PatientKnowledgeBase';
+import Phase1Profile from '../pages/ayesha/phases/Phase1Profile';
+import Phase2Tests from '../pages/ayesha/phases/Phase2Tests';
+import Phase3Treatment from '../pages/ayesha/phases/Phase3Treatment';
+import Phase4Monitoring from '../pages/ayesha/phases/Phase4Monitoring';
+import Phase5Resistance from '../pages/ayesha/phases/Phase5Resistance';
+import Phase6Board from '../pages/ayesha/phases/Phase6Board';
+import DrugDetailPage from '../pages/ayesha/phases/DrugDetailPage';
+import TestDetailPage from '../pages/ayesha/phases/TestDetailPage';
+import RepurposingArsenalPage from '../pages/ayesha/phases/RepurposingArsenalPage';
+import ArsenalDrugDetailPage from '../pages/ayesha/phases/ArsenalDrugDetailPage';
+import BiomarkerIntelligencePage from '../pages/ayesha/BiomarkerIntelligencePage';
+import PrognosisSentinel from '../pages/ayesha/PrognosisSentinel';
+import PostDebulkingMRD from '../pages/ayesha/PostDebulkingMRD';
 
 /**
  * Patient Routes - Patient Persona Access
@@ -230,4 +243,22 @@ export const patientRoutes = [
       </PatientRoute>
     }
   />
+  ,
+  // 6-phase patient journey
+  <Route key="journey-profile" path="/ayesha/journey/profile" element={<PatientRoute><Phase1Profile /></PatientRoute>} />,
+  <Route key="journey-tests" path="/ayesha/journey/tests" element={<PatientRoute><Phase2Tests /></PatientRoute>} />,
+  <Route key="journey-treatment" path="/ayesha/journey/treatment" element={<PatientRoute><Phase3Treatment /></PatientRoute>} />,
+  <Route key="journey-monitoring" path="/ayesha/journey/monitoring" element={<PatientRoute><Phase4Monitoring /></PatientRoute>} />,
+  <Route key="journey-resistance" path="/ayesha/journey/resistance" element={<PatientRoute><Phase5Resistance /></PatientRoute>} />,
+  <Route key="journey-board" path="/ayesha/journey/board" element={<PatientRoute><Phase6Board /></PatientRoute>} />,
+  <Route key="journey-drug-detail" path="/ayesha/journey/drug/:slug" element={<PatientRoute><DrugDetailPage /></PatientRoute>} />,
+  <Route key="journey-test-detail" path="/ayesha/journey/test/:slug" element={<PatientRoute><TestDetailPage /></PatientRoute>} />,
+  <Route key="journey-monitor-detail" path="/ayesha/journey/monitor/:slug" element={<PatientRoute><TestDetailPage /></PatientRoute>} />,
+  <Route key="journey-repurposing-arsenal" path="/ayesha/journey/repurposing-arsenal" element={<PatientRoute><RepurposingArsenalPage /></PatientRoute>} />,
+  <Route key="journey-arsenal-detail" path="/ayesha/journey/arsenal/:slug" element={<PatientRoute><ArsenalDrugDetailPage /></PatientRoute>} />,
+  <Route key="journey-biomarker" path="/ayesha/journey/biomarker" element={<PatientRoute><BiomarkerIntelligencePage /></PatientRoute>} />,
+  <Route key="journey-prognosis" path="/ayesha/journey/prognosis" element={<PatientRoute><PrognosisSentinel /></PatientRoute>} />,
+  <Route key="journey-post-debulking" path="/ayesha/journey/post-debulking" element={<PatientRoute><PostDebulkingMRD /></PatientRoute>} />,
+  <Route key="post-debulking-legacy" path="/ayesha/post-debulking" element={<PatientRoute><PostDebulkingMRD /></PatientRoute>} />,
+  <Route key="journey-root" path="/ayesha/journey" element={<Navigate to="/ayesha/journey/profile" replace />} />,
 ];

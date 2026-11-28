@@ -1,8 +1,9 @@
 /**
  * Route Aggregator - Central route configuration
- * 
- * Imports all route modules and exports them for use in App.jsx
- * This provides a scalable, modular approach to route management.
+ *
+ * Imports all route modules and exports them for use in App.jsx.
+ * hospitalRoutes + pharmaRoutes are registered so Render deploys of
+ * oncology-coPilot/ expose /hospital/* and /pharma/*.
  */
 
 import { authRoutes } from './authRoutes';
@@ -10,53 +11,54 @@ import { coreRoutes } from './coreRoutes';
 import { moatRoutes } from './moatRoutes';
 import { patientRoutes } from './patientRoutes';
 import { oncologistRoutes } from './oncologistRoutes';
+import { hospitalRoutes } from './hospitalRoutes';
+import { pharmaRoutes } from './pharmaRoutes';
 import { researchRoutes } from './researchRoutes';
 import { legacyRoutes } from './legacyRoutes';
 import { devRoutes } from './devRoutes';
 import { getExperimentalRoutes } from './experimentalRoutes';
 
 /**
- * Get all routes organized by category
- * Routes are rendered in order, so specific routes should come before wildcard routes
- * 
- * @param {boolean} includeDev - Whether to include DEV-only routes
- * @param {boolean} includeExperimental - Whether to include experimental routes (DEV-gated)
+ * @param {boolean} includeDev
+ * @param {boolean} includeExperimental
  */
-export const getAllRoutes = (includeDev = import.meta.env.DEV, includeExperimental = import.meta.env.DEV) => {
+export const getAllRoutes = (
+  includeDev = import.meta.env.DEV,
+  includeExperimental = import.meta.env.DEV,
+) => {
   const routes = [
     ...authRoutes,
     ...coreRoutes,
-    ...moatRoutes,        // MOAT Core - Primary focus
+    ...moatRoutes,
     ...patientRoutes,
-    ...oncologistRoutes,  // Oncologist persona routes
+    ...oncologistRoutes,
+    ...hospitalRoutes,
+    ...pharmaRoutes,
     ...researchRoutes,
-    ...legacyRoutes,      // Legacy/Unclear routes - kept for backward compatibility
+    ...legacyRoutes,
   ];
-  
+
   if (includeExperimental) {
-    const experimental = getExperimentalRoutes();
-    routes.push(...experimental);
+    routes.push(...getExperimentalRoutes());
   }
-  
+
   if (includeDev) {
     routes.push(...devRoutes);
   }
-  
+
   return routes;
 };
 
-// Default export for backward compatibility (includes DEV routes in DEV mode)
 export const allRoutes = getAllRoutes();
 
-/**
- * Route categories for documentation and debugging
- */
 export const routeCategories = {
   auth: authRoutes,
   core: coreRoutes,
   moat: moatRoutes,
   patient: patientRoutes,
   oncologist: oncologistRoutes,
+  hospital: hospitalRoutes,
+  pharma: pharmaRoutes,
   research: researchRoutes,
   legacy: legacyRoutes,
   experimental: getExperimentalRoutes,

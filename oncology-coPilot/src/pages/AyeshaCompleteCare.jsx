@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { API_ROOT } from '../lib/apiConfig';
+import { buildSlMutationsFromProfile, postSyntheticLethality } from '../hooks/useSyntheticLethality';
 import {
   Box,
   Typography,
@@ -196,48 +197,16 @@ export default function AyeshaCompleteCare() {
       // PLUMBER 3: Call Synthetic Lethality endpoint
       let syntheticLethalityResult = null;
       try {
-        const slMutations = [];
-        // Add MBD4 from germline
-        const mbd4Mutation = patientProfile.germline?.mutations?.find(m => m.gene === "MBD4");
-        if (mbd4Mutation) {
-          slMutations.push({
-            gene: mbd4Mutation.gene,
-            hgvs_p: mbd4Mutation.protein_change || null
-          });
-        }
-        // Add TP53 from somatic (IHC evidence — carry full hotspot proxy so SL engine can score)
-        const tp53Mutation = patientProfile.tumor_context?.somatic_mutations?.find(m => m.gene === "TP53");
-        if (tp53Mutation) {
-          slMutations.push({
-            gene: tp53Mutation.gene,
-            hgvs_p: tp53Mutation.hgvs_p || null,
-            hgvs_c: tp53Mutation.hgvs_c || null,
-            consequence: tp53Mutation.consequence || null,
-            chrom: tp53Mutation.chrom || null,
-            pos: tp53Mutation.pos || null,
-            ref: tp53Mutation.ref || null,
-            alt: tp53Mutation.alt || null,
-            build: tp53Mutation.build || "GRCh38",
-          });
-        }
+        // Full germline + somatic mutation list (not limited to MBD4/TP53).
+        const slMutations = buildSlMutationsFromProfile(patientProfile);
 
         if (slMutations.length > 0) {
-          const slResponse = await fetch(`${API_ROOT}/api/guidance/synthetic_lethality`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              disease: patientProfile.disease?.type || 'ovarian_cancer_hgs',
-              mutations: slMutations,
-              api_base: API_ROOT
-            })
+          syntheticLethalityResult = await postSyntheticLethality({
+            disease: patientProfile.disease?.type || 'ovarian_cancer_hgs',
+            mutations: slMutations,
+            options: { include_explanations: true, resolve_hgvs_to_grch38: true }
           });
-
-          if (slResponse.ok) {
-            syntheticLethalityResult = await slResponse.json();
-            console.log('[AyeshaCompleteCare] Synthetic Lethality result:', syntheticLethalityResult);
-          } else {
-            console.warn('[AyeshaCompleteCare] Synthetic Lethality API error:', slResponse.status);
-          }
+          console.log('[AyeshaCompleteCare] Synthetic Lethality result:', syntheticLethalityResult);
         }
       } catch (err) {
         console.error('[AyeshaCompleteCare] Synthetic Lethality call failed:', err);

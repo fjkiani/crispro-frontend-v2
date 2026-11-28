@@ -94,13 +94,12 @@ const SyntheticLethalityDetective = () => {
       }
 
       // Call actual synthetic lethality endpoint
-      const response = await fetch(`${API_ROOT}/api/guidance/synthetic_lethality`, {
+      const response = await fetch(`${API_ROOT}/api/agents/synthetic_lethality`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           disease: 'Ovarian Cancer',
-          mutations: [TEST_MUTATION],
-          api_base: API_ROOT
+          mutations: [TEST_MUTATION]
         })
       });
 

@@ -184,6 +184,7 @@ const TherapyRecommendationList = ({
                         </Typography>
 
                         {/* Sensitivity Badge */}
+                        {rec.sensitivity && (
                         <Chip
                           icon={<TrendingUp />}
                           label={`Sensitivity: ${rec.sensitivity}`}
@@ -191,6 +192,7 @@ const TherapyRecommendationList = ({
                           color={getSensitivityColor(rec.sensitivity)}
                           variant="filled"
                         />
+                        )}
                       </Box>
                     }
                   />

@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useMemo } from 'react';
+import React, { createContext, useCallback, useContext, useMemo, useState } from 'react';
 import { useAuth } from './AuthContext';
 
 const PersonaContext = createContext({});
@@ -112,11 +112,36 @@ const ROLE_TO_PERSONA = {
   enterprise: 'researcher',
 };
 
+export const PERSONA_OVERRIDE_STORAGE_KEY = 'crispro.personaOverride';
+export const SWITCHABLE_PERSONAS = Object.keys(PERSONA_ACCESS);
+
+const readStoredOverride = () => {
+  try {
+    const v = typeof window !== 'undefined' ? window.localStorage.getItem(PERSONA_OVERRIDE_STORAGE_KEY) : null;
+    return v && PERSONA_ACCESS[v] ? v : null;
+  } catch (e) {
+    return null;
+  }
+};
+
 export const PersonaProvider = ({ children }) => {
   const { profile, user } = useAuth();
+  const [personaOverride, setPersonaOverride] = useState(readStoredOverride);
 
-  // Determine persona from profile
-  const persona = useMemo(() => {
+  // View-only persona switch (UI navigation filter); backend authorization is unaffected.
+  const setPersona = useCallback((next) => {
+    const valid = next && PERSONA_ACCESS[next] ? next : null;
+    setPersonaOverride(valid);
+    try {
+      if (valid) window.localStorage.setItem(PERSONA_OVERRIDE_STORAGE_KEY, valid);
+      else window.localStorage.removeItem(PERSONA_OVERRIDE_STORAGE_KEY);
+    } catch (e) {
+      // storage unavailable; override stays in memory only
+    }
+  }, []);
+
+  // Persona derived from the signed-in profile (before any manual override)
+  const derivedPersona = useMemo(() => {
     if (!profile && !user) {
       return null;
     }
@@ -130,6 +155,8 @@ export const PersonaProvider = ({ children }) => {
     const role = profile?.role || user?.role || 'researcher';
     return ROLE_TO_PERSONA[role] || 'researcher';
   }, [profile, user]);
+
+  const persona = derivedPersona ? (personaOverride || derivedPersona) : null;
 
   // Check if persona has access to a page
   const hasPageAccess = (pagePath) => {
@@ -197,6 +224,9 @@ export const PersonaProvider = ({ children }) => {
 
   const value = {
     persona,
+    derivedPersona,
+    personaOverride,
+    setPersona,
     hasPageAccess,
     hasFeatureAccess,
     getAccessiblePages,

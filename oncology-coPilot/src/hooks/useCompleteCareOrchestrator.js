@@ -13,6 +13,7 @@
 
 import { useState, useCallback } from 'react';
 import { API_ROOT } from '../lib/apiConfig';
+import { buildSlMutationsFromProfile, postSyntheticLethality } from './useSyntheticLethality';
 
 
 // ----------------------------
@@ -160,30 +161,8 @@ const buildRequestFromProfile = (profile) => {
  */
 const fetchSyntheticLethality = async (patientProfile) => {
   try {
-    const slMutations = [];
-    // Add MBD4 from germline
-    const mbd4Mutation = patientProfile.germline?.mutations?.find(m => m.gene === "MBD4");
-    if (mbd4Mutation) {
-      slMutations.push({
-        gene: mbd4Mutation.gene,
-        hgvs_p: mbd4Mutation.protein_change || null
-      });
-    }
-    // Add TP53 from somatic (IHC evidence — carry full hotspot proxy so SL engine can score)
-    const tp53Mutation = patientProfile.tumor_context?.somatic_mutations?.find(m => m.gene === "TP53");
-    if (tp53Mutation) {
-      slMutations.push({
-        gene: tp53Mutation.gene,
-        hgvs_p: tp53Mutation.hgvs_p || null,
-        hgvs_c: tp53Mutation.hgvs_c || null,
-        consequence: tp53Mutation.consequence || null,
-        chrom: tp53Mutation.chrom || null,
-        pos: tp53Mutation.pos || null,
-        ref: tp53Mutation.ref || null,
-        alt: tp53Mutation.alt || null,
-        build: tp53Mutation.build || "GRCh38",
-      });
-    }
+    // Full germline + somatic mutation list (not limited to MBD4/TP53).
+    const slMutations = buildSlMutationsFromProfile(patientProfile);
 
     if (slMutations.length === 0) {
       return null;
@@ -197,24 +176,13 @@ const fetchSyntheticLethality = async (patientProfile) => {
       return { ...cached, provenance: { ...(cached.provenance || {}), client_cache_hit: true } };
     }
 
-    const slResponse = await fetch(`${API_ROOT}/api/guidance/synthetic_lethality`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        disease: diseaseKey,
-        mutations: slMutations,
-        api_base: API_ROOT
-      })
+    const data = await postSyntheticLethality({
+      disease: diseaseKey,
+      mutations: slMutations,
+      options: { include_explanations: true, resolve_hgvs_to_grch38: true }
     });
-
-    if (slResponse.ok) {
-      const data = await slResponse.json();
-      slCache.set(cacheKey, data);
-      return data;
-    } else {
-      console.warn('[useCompleteCareOrchestrator] Synthetic Lethality API error:', slResponse.status);
-      return null;
-    }
+    slCache.set(cacheKey, data);
+    return data;
   } catch (err) {
     console.error('[useCompleteCareOrchestrator] Synthetic Lethality call failed:', err);
     return null;

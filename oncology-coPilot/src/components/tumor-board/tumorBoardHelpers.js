@@ -58,6 +58,13 @@ export function buildMtbPacket(fields) {
   return buildClinicalMtbPacketMarkdown(fields);
 }
 
+function fmtHazardNum(v) {
+  if (v == null || v === '') return '—';
+  const n = Number(v);
+  if (!Number.isFinite(n)) return String(v);
+  return n.toFixed(4);
+}
+
 /**
  * Deterministic Clinical MTB Packet — ONLY live backend-verified fields.
  * Used by Copy / Download in Tab 5 Sign-Off.
@@ -80,24 +87,55 @@ export function buildClinicalMtbPacketMarkdown(fields = {}) {
     pathATrials,
     selectedTrialsForMtb,
     decisions,
+    decision,
   } = fields;
+
+  // Accept snake_case decision object in addition to top-level args.
+  const decisionObj = decision && typeof decision === 'object' ? decision : {};
+  const attendingResolved = attending
+    || decisionObj.attending_physician
+    || decisionObj.attending
+    || '';
+  const therapyResolved = therapy
+    || decisionObj.selected_therapy
+    || decisionObj.therapy
+    || '';
+  const trialNctResolved = trialNct
+    || decisionObj.selected_trial_nct
+    || decisionObj.trial_nct
+    || decisionObj.trialNct
+    || '';
+  const rationaleResolved = rationale
+    || decisionObj.rationale
+    || '';
+  const statusResolved = status
+    || decisionObj.consensus_status
+    || decisionObj.status
+    || '';
+  const doorResolved = door
+    || decisionObj.door_state
+    || decisionObj.door
+    || '';
 
   const diagnosis = extractDiagnosisLabel(patientChart) || '—';
   const mrn = patientChart?.mrn || patientChart?.MRN || '—';
   const name = patientChart?.name || patientChart?.full_name || patientChart?.initials || '—';
   const stage = patientChart?.stage || patientChart?.stage_info?.stage || patientChart?.diagnosis?.stage || '—';
 
-  const somatic = []
-    .concat(patientChart?.somatic_mutations || [])
-    .concat(patientChart?.tumor_context?.somatic_mutations || [])
-    .concat(patientChart?.mutations || []);
-  const germline = patientChart?.germline_variants || [];
   const fmtMut = (m) => {
     if (typeof m === 'string') return m;
     const g = m?.gene || '';
     const h = m?.hgvs_p || m?.variant || m?.protein_change || '';
     return [g, h].filter(Boolean).join(' ') || JSON.stringify(m);
   };
+
+  const somaticRaw = []
+    .concat(patientChart?.somatic_mutations || [])
+    .concat(patientChart?.tumor_context?.somatic_mutations || [])
+    .concat(patientChart?.mutations || []);
+  const germlineRaw = patientChart?.germline_variants || [];
+  const somatic = [...new Set(somaticRaw.map(fmtMut).filter(Boolean))];
+  const germline = [...new Set(germlineRaw.map(fmtMut).filter(Boolean))];
 
   const vec = v4Data?.patient_8d_vector || {};
   const axisLines = [
@@ -115,10 +153,13 @@ export function buildClinicalMtbPacketMarkdown(fields = {}) {
   const blocked = Array.isArray(v4Data?.blacklisted_drugs)
     ? v4Data.blacklisted_drugs
     : (Array.isArray(v4Data?.contraindicated_blacklist) ? v4Data.contraindicated_blacklist : []);
-  const activeDoor = doorStateFromV4(v4Data) || door || '—';
+  const activeDoor = doorStateFromV4(v4Data) || doorResolved || '—';
   const parpGate = v4Data?.parp_falsification_gate;
-  const decoderSha = v4Data?.decoder_sha
+  const decoderSha = v4Data?.decoder_artifact_sha256
+    || v4Data?.decoder_sha
+    || v4Data?.provenance?.decoder_artifact_sha256
     || v4Data?.provenance?.decoder_sha
+    || v4Data?.engine_version
     || v4Data?.scoring_engine_source
     || '—';
 
@@ -151,10 +192,10 @@ export function buildClinicalMtbPacketMarkdown(fields = {}) {
     `- Stage: ${stage}`,
     '',
     '## Somatic variants',
-    ...(somatic.length ? somatic.slice(0, 40).map((m) => `- ${fmtMut(m)}`) : ['- (none recorded)']),
+    ...(somatic.length ? somatic.slice(0, 40).map((m) => `- ${m}`) : ['- (none recorded)']),
     '',
     '## Germline variants',
-    ...(germline.length ? germline.slice(0, 20).map((m) => `- ${fmtMut(m)}`) : ['- (none recorded)']),
+    ...(germline.length ? germline.slice(0, 20).map((m) => `- ${m}`) : ['- (none recorded)']),
     '',
     '## Two-Door / PARP gate',
     `- active_door: ${typeof activeDoor === 'object' ? (activeDoor?.door || JSON.stringify(activeDoor)) : activeDoor}`,
@@ -178,10 +219,10 @@ export function buildClinicalMtbPacketMarkdown(fields = {}) {
     '',
     '## Bilateral Noisy-OR regimen hazard',
     `- assessed: ${hazard.assessed ?? '—'}`,
-    `- p_kill: ${hazard.p_kill ?? '—'}`,
-    `- h_plus: ${hazard.h_plus ?? '—'}`,
-    `- h_minus: ${hazard.h_minus ?? '—'}`,
-    `- g_contra: ${hazard.g_contra ?? '—'}`,
+    `- p_kill: ${fmtHazardNum(hazard.p_kill)}`,
+    `- h_plus: ${fmtHazardNum(hazard.h_plus)}`,
+    `- h_minus: ${fmtHazardNum(hazard.h_minus)}`,
+    `- g_contra: ${fmtHazardNum(hazard.g_contra)}`,
     `- drugs: ${(regimenHazardResult?.drug_names || hazard.selected_drugs || []).join(', ') || '—'}`,
     '',
     '## Ranked moa_609 bilinear trials',
@@ -205,14 +246,14 @@ export function buildClinicalMtbPacketMarkdown(fields = {}) {
     `- NCTs: ${evidenceNcts.length ? [...new Set(evidenceNcts)].slice(0, 20).join(', ') : '—'}`,
     '',
     '## Sign-off draft',
-    `- Attending: ${attending || '—'}`,
-    `- Consensus: ${status || '—'}`,
-    `- Selected therapy: ${therapy || '—'}`,
-    `- Selected trial NCT: ${trialNct || '—'}`,
-    `- Door state: ${door || activeDoor || '—'}`,
+    `- Attending: ${attendingResolved || '—'}`,
+    `- Consensus: ${statusResolved || '—'}`,
+    `- Selected therapy: ${therapyResolved || '—'}`,
+    `- Selected trial NCT: ${trialNctResolved || '—'}`,
+    `- Door state: ${doorResolved || activeDoor || '—'}`,
     '',
     '## Rationale',
-    rationale || '—',
+    rationaleResolved || '—',
     '',
     '## Ordered tests',
     ...(orderedTests?.length ? orderedTests.map((t) => `- ${t}`) : ['- (none)']),

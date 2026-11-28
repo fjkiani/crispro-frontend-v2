@@ -142,7 +142,17 @@ export default function PatientStrategyBoard({ patientId: patientIdProp, onPatie
   useEffect(() => {
     let cancelled = false;
     fetchPatientRoster()
-      .then((rows) => { if (!cancelled) setRoster(Array.isArray(rows) ? rows : []); })
+      .then((res) => {
+        if (cancelled) return;
+        // Live API returns { roster, triage, error } — not a bare array.
+        const list = Array.isArray(res)
+          ? res
+          : (Array.isArray(res?.roster) ? res.roster : []);
+        setRoster(list);
+        if (res?.error && list.length === 0) {
+          setRosterError(res.error?.message || String(res.error));
+        }
+      })
       .catch((e) => { if (!cancelled) setRosterError(e.message); });
     return () => { cancelled = true; };
   }, []);

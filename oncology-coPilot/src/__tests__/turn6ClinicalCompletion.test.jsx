@@ -44,14 +44,15 @@ const LIVE_V4 = {
   ranked_drugs: [
     {
       rank: 1,
-      drug_name: 'Gemcitabine + Carboplatin',
+      drug_name: 'Gemcitabine + Carboplatin (Bevacizumab Gate: NOT_ASSESSABLE_MISSING_INPUT)',
       calibrated_response_prob: 0.81,
     },
   ],
   blacklisted_drugs: [{ drug_name: 'Olaparib' }],
   door_state: 'Door-1',
   parp_falsification_gate: false,
-  decoder_sha: 'abc123',
+  decoder_artifact_sha256: 'abc123',
+  engine_version: 'v4.2.1',
 };
 
 const REGIMEN_HAZARD = {
@@ -138,12 +139,17 @@ vi.mock('../lib/patientApi', async () => {
       cancer_type: 'ovarian_cancer_hgs',
       active_door: 'Door-1',
       ranked_drugs: [
-        { rank: 1, drug_name: 'Gemcitabine + Carboplatin', calibrated_response_prob: 0.81 },
+        {
+          rank: 1,
+          drug_name: 'Gemcitabine + Carboplatin (Bevacizumab Gate: NOT_ASSESSABLE_MISSING_INPUT)',
+          calibrated_response_prob: 0.81,
+        },
       ],
       blacklisted_drugs: [{ drug_name: 'Olaparib' }],
       door_state: 'Door-1',
       parp_falsification_gate: false,
-      decoder_sha: 'abc123',
+      decoder_artifact_sha256: 'abc123',
+      engine_version: 'v4.2.1',
     })),
     evaluatePatientRegimenHazard: vi.fn(async () => ({
       success: true,
@@ -314,6 +320,13 @@ describe('Turn 6 D1 — MatrixRegimenHazardPanel', () => {
       'Gemcitabine',
       'Carboplatin',
     ]);
+    // Live v4 labels include parenthetical gate/code annotations — strip before split.
+    expect(
+      patientApi.splitRegimenDrugTokens(
+        'Gemcitabine + Carboplatin (Bevacizumab Gate: NOT_ASSESSABLE_MISSING_INPUT)',
+      ),
+    ).toEqual(['Gemcitabine', 'Carboplatin']);
+    expect(patientApi.splitRegimenDrugTokens('Ceralasertib (AZD6738)')).toEqual(['Ceralasertib']);
     expect(patientApi.deriveDefaultRegimenDrugNames(LIVE_V4)).toEqual([
       'Gemcitabine',
       'Carboplatin',
@@ -511,13 +524,16 @@ describe('Turn 6 D5 — Clinical MTB packet markdown', () => {
   it('buildClinicalMtbPacketMarkdown includes live backend-verified fields only', () => {
     const md = buildClinicalMtbPacketMarkdown({
       patientId: 'PT-0041',
-      attending: 'Dr. Test',
       patientChart: {
         mrn: 'MRN-41',
         name: 'AK',
         cancer_type: 'ovarian',
         stage: 'IVB',
+        // Duplicate TP53 across chart + tumor_context — packet must dedup.
         somatic_mutations: [{ gene: 'TP53', hgvs_p: 'p.R175H' }],
+        tumor_context: {
+          somatic_mutations: [{ gene: 'TP53', hgvs_p: 'p.R175H' }],
+        },
         germline_variants: [{ gene: 'MBD4', hgvs_p: 'p.K431Nfs*54' }],
       },
       v4Data: LIVE_V4,
@@ -530,17 +546,31 @@ describe('Turn 6 D5 — Clinical MTB packet markdown', () => {
       },
       selectedTrialsForMtb: ['NCT09999999'],
       decisions: [{ status: 'approved', therapy: 'Gemcitabine + Carboplatin' }],
+      // Snake-case decision object (live sign-off payload shape).
+      decision: {
+        attending_physician: 'Dr. Test',
+        selected_therapy: 'Gemcitabine + Carboplatin',
+        selected_trial_nct: 'NCT09999999',
+        rationale: 'Bilateral Noisy-OR supports combination',
+        consensus_status: 'approved',
+        door_state: 'Door-1',
+      },
     });
     expect(md).toContain('# Clinical Molecular Tumor Board Packet (RUO)');
     expect(md).toContain('PT-0041');
     expect(md).toContain('MRN-41');
     expect(md).toContain('d1_ddr_rs');
     expect(md).toContain('p_kill');
-    expect(md).toContain('0.82988');
+    expect(md).toContain('0.8299'); // toFixed(4) of live 0.82988
+    expect(md).toContain('decoder / engine: abc123');
+    expect(md).toContain('Dr. Test');
     expect(md).toContain('NCT09999999');
     expect(md).toContain('NCT08888888');
     expect(md).toContain('Research Use Only');
     expect(md).not.toContain('undefined');
+    // Dedup: TP53 p.R175H appears once in somatic section.
+    const somaticSection = md.split('## Germline variants')[0];
+    expect((somaticSection.match(/TP53 p\.R175H/g) || []).length).toBe(1);
   });
 });
 
@@ -563,5 +593,26 @@ describe('Turn 6 — PatientStrategyBoard 6-tab workbench', () => {
       '5 · Evidence & MTB Sign-Off',
       '6 · IO & CAR-T Arbiter',
     ]);
+  });
+
+  it('unwraps fetchPatientRoster { roster } object and populates Quick-switch options', async () => {
+    // Mock already returns REAL shape { roster, error } — not a bare array.
+    await act(async () => {
+      renderWithProviders(<PatientStrategyBoard patientId="PT-0112" />);
+    });
+    await waitFor(() => {
+      expect(patientApi.fetchPatientRoster).toHaveBeenCalled();
+    });
+    const switcher = await screen.findByLabelText(/Quick-switch patient/i);
+    expect(switcher).toBeInTheDocument();
+    // Open the select to assert roster-derived MenuItems.
+    await act(async () => {
+      fireEvent.mouseDown(switcher);
+    });
+    await waitFor(() => {
+      expect(screen.getByRole('option', { name: /PT-0041/ })).toBeInTheDocument();
+      expect(screen.getByRole('option', { name: /PT-0112/ })).toBeInTheDocument();
+      expect(screen.getByRole('option', { name: /PT-0055/ })).toBeInTheDocument();
+    });
   });
 });

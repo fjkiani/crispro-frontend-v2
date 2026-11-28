@@ -11,7 +11,7 @@
  *   VITE_WS_ROOT, else derived from API_ROOT (http→ws), else /ws in DEV.
  */
 
-const PRODUCTION_API_ROOT = 'https://crispro-backend-v2-1.onrender.com';
+const PRODUCTION_API_ROOT = 'https://crispro-backend-v2.onrender.com';
 
 function resolveApiRoot() {
   const fromEnv =

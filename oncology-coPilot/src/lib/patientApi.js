@@ -1146,9 +1146,11 @@ export async function scoreImmunotherapyArbiter(payload = {}) {
   return apiPost('/api/immunotherapy/arbiter/score', payload);
 }
 
-/** Split combination labels ("Gemcitabine + Carboplatin") into atomic drug tokens. */
+/** Split combination labels into atomic drug tokens (strip parenthetical gate/code annotations). */
 export function splitRegimenDrugTokens(label) {
+  // Live v4 labels: "Gemcitabine + Carboplatin (Bevacizumab Gate: …)", "Ceralasertib (AZD6738)"
   return String(label || '')
+    .replace(/\s*\([^)]*\)/g, '')
     .split(/\s*[+/]\s*/)
     .map((s) => s.trim())
     .filter(Boolean);

@@ -33,14 +33,14 @@ const UNMEASURED = 'UNMEASURED';
 
 /** Canonical TherapyFitV4Response.patient_8d_vector keys (SIGNED_AXIS_ORDER). */
 export const SIGNED_AXIS_8D = [
-  ['d1_ddr_rs', 'D1 · DDR / Rep. Stress'],
-  ['d2_hibernation_sen', 'D2 · Hibernation / Senolysis'],
-  ['d3_parp1_s3_lock', 'D3 · PARP1 / S3 Lock'],
-  ['d4_ras_raf_oncogenic', 'D4 · RAS / RAF / RTK'],
-  ['d5_io_effector', 'D5 · IO / Effector'],
-  ['d6_stroma_myeloid_barrier', 'D6 · Stroma / Myeloid'],
-  ['d7_adc_surface_payload', 'D7 · ADC Surface / Payload'],
-  ['d8_kinetics_resistance', 'D8 · Kinetics / Resistance'],
+  ['d1_ddr_rs', 'D1 · DDR / Replication Stress'],
+  ['d2_hibernation_sen', 'D2 · Hibernation / Senescence (Door-2)'],
+  ['d3_rtk_egfr_addiction', 'D3 · RTK / EGFR / HER2 Addiction'],
+  ['d4_ras_raf_oncogenic', 'D4 · RAS / RAF / MAPK Oncogenic'],
+  ['d5_io_effector', 'D5 · IO Effector / Antigen Presentation'],
+  ['d6_stroma_myeloid_barrier', 'D6 · Stroma / Myeloid / TGF-beta Barrier'],
+  ['d7_surface_adc_payload', 'D7 · Surface ADC Target & Payload'],
+  ['d8_angio_metabolic_safety', 'D8 · Angiogenesis / Metabolic / Safety'],
 ];
 export const LEGACY_AXIS_8D = ['ddr', 'mapk', 'pi3k', 'vegf', 'her2', 'io', 'efflux', 'rss'];
 const SIGNED_KEYS = SIGNED_AXIS_8D.map(([k]) => k);

@@ -1,11 +1,29 @@
-
 import React, { useEffect, useMemo, useState } from 'react';
-import { Container, Grid, Box, Alert, CircularProgress, Typography, Tabs, Tab, TextField, MenuItem } from '@mui/material';
+import { Link as RouterLink } from 'react-router-dom';
+import {
+  Accordion,
+  AccordionDetails,
+  AccordionSummary,
+  Alert,
+  Box,
+  Button,
+  Checkbox,
+  Chip,
+  CircularProgress,
+  Container,
+  FormControlLabel,
+  Grid,
+  Stack,
+  Tab,
+  Tabs,
+  TextField,
+  Typography,
+  MenuItem,
+} from '@mui/material';
+import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import { useTumorBoardBundle } from '../../hooks/useTumorBoardBundle';
 import { useAyeshaScenarios } from '../../hooks/useAyeshaTherapyFitBundle';
 import DrugRankingPanel from '../../components/ayesha/DrugRankingPanel';
-
-// Tumor Board Components
 import BoardHeader from '../../components/ayesha/tumor-board/BoardHeader';
 import IntelligencePanel from '../../components/ayesha/tumor-board/IntelligencePanel';
 import SimulationControl from '../../components/ayesha/tumor-board/SimulationControl';
@@ -13,9 +31,20 @@ import OpportunityPanel from '../../components/ayesha/tumor-board/OpportunityPan
 import EvidenceVault from '../../components/ayesha/tumor-board/EvidenceVault';
 import TumorBoardTrials from '../../components/ayesha/tumor-board/TumorBoardTrials';
 import TherapyFitV4Section from '../../components/therapy-fit/TherapyFitV4Section';
-import { DEFAULT_PATIENT_ID, fetchPatientRoster } from '../../lib/patientApi';
+import {
+  TumorBoardEvidencePanel,
+  TumorBoardPgxPanel,
+  TumorBoardResistanceSlPanel,
+  TumorBoardSignOffPanel,
+} from '../../components/tumor-board';
+import {
+  DEFAULT_PATIENT_ID,
+  deriveDoctor8dVectorFromV4,
+  fetchDoctorCaseResolution,
+  fetchPatientRoster,
+} from '../../lib/patientApi';
+import { defaultTherapy, drugName } from '../../components/tumor-board/tumorBoardHelpers';
 
-// The legacy bundle endpoint (/api/ayesha/therapy-fit/bundle) is the AK (PT-0041) dossier only.
 const LEGACY_BUNDLE_PATIENTS = new Set([DEFAULT_PATIENT_ID, 'AK', 'ayesha', 'ayesha_11_17_25']);
 
 function safeArray(v) { return Array.isArray(v) ? v : []; }
@@ -29,8 +58,39 @@ function TabPanel({ children, value, index, ...other }) {
   );
 }
 
+function deriveUnlockAssays({ chart, v4Data }) {
+  const assays = [];
+  const tc = v4Data?.tier_completeness || {};
+  const tumor = chart?.tumor_context || {};
+  const biomarkers = chart?.biomarkers || {};
+  const hrd = biomarkers.hrd_score ?? tumor.hrd_score ?? tumor.hrd?.score;
+  const tmb = biomarkers.tmb ?? tumor.tmb ?? tumor.tmb_score;
+  const ca125Series = chart?.therapy_fit_v4_input?.tier3_kinetics?.ca125_series
+    || tumor.ca125_history
+    || chart?.ca125_history
+    || [];
+  const disease = String(chart?.cancer_type || chart?.disease || chart?.diagnosis?.primary || '').toLowerCase();
+  const ovarian = /ovar|hgsoc|hgs/.test(disease);
+
+  if (tc.tier2_rna === false || (tc.tier2_rna == null && !tumor.expression && !chart?.therapy_fit_v4_input?.tier2_rna)) {
+    assays.push({
+      id: 'rna_seq',
+      label: 'Tumor RNA-seq Expression Panel (unlocks Door-2 dormancy & D2/D6/D7 axes)',
+    });
+  }
+  if (hrd === null || hrd === undefined || hrd === '') {
+    assays.push({ id: 'hrd', label: 'Somatic HRD / GIS Assay' });
+  }
+  if (tmb === null || tmb === undefined || tmb === '') {
+    assays.push({ id: 'tmb', label: 'CGP TMB / MSI Panel' });
+  }
+  if (ovarian && (!Array.isArray(ca125Series) || ca125Series.length < 3)) {
+    assays.push({ id: 'ca125', label: 'Serial CA-125 (>=3 cycles for KELIM)' });
+  }
+  return assays;
+}
+
 export default function PatientStrategyBoard({ patientId: patientIdProp, onPatientChange } = {}) {
-  // State Management
   const [level, setLevel] = useState('l1');
   const [scenarioId, setScenarioId] = useState(null);
   const [l3ScenarioId, setL3ScenarioId] = useState(null);
@@ -40,7 +100,12 @@ export default function PatientStrategyBoard({ patientId: patientIdProp, onPatie
   const [roster, setRoster] = useState([]);
   const [rosterError, setRosterError] = useState(null);
   const [chart, setChart] = useState(null);
-  const [therapyFitResponse, setTherapyFitResponse] = useState(null);
+  const [v4Data, setV4Data] = useState(null);
+  const [trialsPayload, setTrialsPayload] = useState(null);
+  const [orderedTests, setOrderedTests] = useState([]);
+  const [caseResolution, setCaseResolution] = useState(null);
+  const [caseError, setCaseError] = useState(null);
+  const [caseLoading, setCaseLoading] = useState(false);
 
   useEffect(() => {
     if (patientIdProp) setLocalPatientId(patientIdProp);
@@ -60,20 +125,27 @@ export default function PatientStrategyBoard({ patientId: patientIdProp, onPatie
 
   const patientId = localPatientId;
   const legacyBundleEnabled = LEGACY_BUNDLE_PATIENTS.has(patientId);
+
   const handlePatientSelect = (id) => {
     setLocalPatientId(id);
     setChart(null);
-    setTherapyFitResponse(null);
+    setV4Data(null);
+    setTrialsPayload(null);
+    setOrderedTests([]);
+    setCaseResolution(null);
+    setActiveTab(0);
     onPatientChange?.(id);
   };
+
   const rosterOptions = useMemo(() => {
     const opts = roster.map((p) => ({ id: p.id, label: `${p.name || p.id} (${p.id})` }));
     if (!opts.some((o) => o.id === patientId)) opts.unshift({ id: patientId, label: patientId });
     return opts;
   }, [roster, patientId]);
 
-  // Data Fetching
-  const { data: scenariosData, isLoading: scenariosLoading, error: scenariosError } = useAyeshaScenarios();
+  const { data: scenariosData, isLoading: scenariosLoading, error: scenariosError } = useAyeshaScenarios({
+    enabled: legacyBundleEnabled,
+  });
   const bundleQuery = useTumorBoardBundle(
     {
       level,
@@ -87,11 +159,9 @@ export default function PatientStrategyBoard({ patientId: patientIdProp, onPatie
   const { data: bundle, error: bundleError } = bundleQuery;
   const bundleLoading = bundleQuery.isInitialLoading ?? bundleQuery.isLoading;
 
-  // Data Transformation
   const levelsObj = safeObj(bundle?.levels);
   const activeKey = String(level || 'l1').toUpperCase();
   const activeLevelData = safeObj(levelsObj?.[activeKey]);
-
   const completeness = safeObj(activeLevelData?.completeness);
   const missing = safeArray(completeness?.missing);
   const drugs = safeArray(activeLevelData?.efficacy?.drugs);
@@ -99,191 +169,375 @@ export default function PatientStrategyBoard({ patientId: patientIdProp, onPatie
   const resistanceGate = activeLevelData?.resistance_gate;
   const testsNeeded = useMemo(() => safeArray(bundle?.tests_needed), [bundle]);
   const isPreview = Boolean(activeLevelData?.is_preview);
-
   const l2Scenarios = useMemo(() => safeArray(scenariosData?.l2_scenarios), [scenariosData]);
   const l3Scenarios = useMemo(() => safeArray(scenariosData?.l3_scenarios), [scenariosData]);
 
   const headerMeta = useMemo(() => ({
-    patient_id: bundle?.patient_id || '—',
-    contract_version: bundle?.contract_version || bundle?.contractVersion || '—',
-    generated_at: bundle?.generated_at || bundle?.generatedAt,
+    patient_id: chart?.patient_id || chart?.patientId || patientId,
+    contract_version: bundle?.contract_version || bundle?.contractVersion || 'therapy-fit-v4',
+    generated_at: bundle?.generated_at || bundle?.generatedAt || v4Data?.provenance?.scored_at,
     requested_levels: safeArray(bundle?.requested_levels),
-    run_id: activeLevelData?.efficacy?.provenance?.run_id,
+    run_id: activeLevelData?.efficacy?.provenance?.run_id || v4Data?.provenance?.run_id,
     efficacy_mode: efficacyMode,
-  }), [bundle, activeLevelData, efficacyMode]);
+  }), [bundle, activeLevelData, efficacyMode, chart, patientId, v4Data]);
 
-  // Handlers
+  const topV4DrugNames = useMemo(() => {
+    const ranked = safeArray(v4Data?.ranked_drugs);
+    return ranked.map(drugName).filter(Boolean).slice(0, 8);
+  }, [v4Data]);
+
+  const unlockAssays = useMemo(() => deriveUnlockAssays({ chart, v4Data }), [chart, v4Data]);
+
+  const evidenceSeedQuery = useMemo(() => {
+    const dx = chart?.diagnosis?.primary || chart?.cancer_type || chart?.disease || '';
+    const genes = []
+      .concat(chart?.tumor_context?.somatic_mutations || [])
+      .concat(chart?.mutations || [])
+      .map((m) => (typeof m === 'string' ? m.split(/\s+/)[0] : m?.gene))
+      .filter(Boolean)
+      .slice(0, 4);
+    const drug = defaultTherapy(v4Data) || topV4DrugNames[0] || '';
+    return [dx, genes.join(' '), drug, 'synthetic lethality'].filter(Boolean).join(' ').trim();
+  }, [chart, v4Data, topV4DrugNames]);
+
+  const defaultTrialNct = useMemo(() => {
+    const t = trialsPayload?.trials?.[0];
+    return t?.nct_id || t?.nctId || null;
+  }, [trialsPayload]);
+
+  useEffect(() => {
+    let cancelled = false;
+    if (!v4Data || !chart) {
+      setCaseResolution(null);
+      return undefined;
+    }
+    setCaseLoading(true);
+    setCaseError(null);
+    const derived = deriveDoctor8dVectorFromV4(v4Data, chart);
+    fetchDoctorCaseResolution({
+      disease: derived.disease,
+      mechanismVector: derived.mechanismVector,
+      testedAxes: derived.testedAxes,
+      germlineVariants: derived.germlineVariants,
+    })
+      .then((body) => {
+        if (!cancelled) setCaseResolution(body);
+      })
+      .catch((e) => {
+        if (!cancelled) {
+          setCaseError(e.message);
+          setCaseResolution(null);
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setCaseLoading(false);
+      });
+    return () => { cancelled = true; };
+  }, [v4Data, chart]);
+
   const handleSelectL1 = () => { setLevel('l1'); setScenarioId(null); setL3ScenarioId(null); };
   const handleRunL2 = (sid) => { setLevel('l2'); setScenarioId(sid); setL3ScenarioId(null); };
   const handleRunL3 = (l2BaseId, l3Id) => { setLevel('l3'); setScenarioId(l2BaseId); setL3ScenarioId(l3Id); };
 
-  if (legacyBundleEnabled && (bundleError || scenariosError)) {
-    return (
-      <Container maxWidth="xl" sx={{ py: 6, bgcolor: '#020617', minHeight: '100vh', color: 'white' }}>
-        <Typography variant="h4" sx={{ mb: 2, fontWeight: 700 }}>Strategy System Offline</Typography>
-        {bundleError && <Alert severity="error" sx={{ mb: 2 }}>Bundle Error: {bundleError.message}</Alert>}
-        {scenariosError && <Alert severity="warning">Scenario Error: {scenariosError.message}</Alert>}
-      </Container>
-    )
-  }
+  const toggleOrderedTest = (label) => {
+    setOrderedTests((prev) => (
+      prev.includes(label) ? prev.filter((x) => x !== label) : [...prev, label]
+    ));
+  };
 
-  if (legacyBundleEnabled && (bundleLoading || scenariosLoading)) {
-    return (
-      <Container maxWidth="xl" sx={{ py: 6, bgcolor: '#020617', minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-        <Box sx={{ textAlign: 'center' }}>
-          <CircularProgress size={60} sx={{ color: '#6366f1', mb: 4 }} />
-          <Typography variant="h5" sx={{ color: '#94a3b8', fontWeight: 600 }}>Loading Strategic Intel...</Typography>
-        </Box>
-      </Container>
-    )
-  }
+  const diagnosis = chart?.diagnosis?.primary || chart?.cancer_type || chart?.disease || '—';
+  const stage = chart?.stage || chart?.stage_info?.stage || chart?.diagnosis?.stage || '—';
+  const germlineStatus = chart?.germline_status || (safeArray(chart?.germline_variants).length ? 'recorded' : 'unknown');
+  const histotype = chart?.histotype || chart?.tumor_context?.histotype || '—';
+  const completenessScore = chart?.completeness_score
+    ?? chart?.tumor_context?.completeness
+    ?? v4Data?.tier_completeness;
 
   return (
     <Box sx={{ bgcolor: '#020617', minHeight: '100vh', py: 4, px: { xs: 2, md: 4 } }}>
       <Container maxWidth="2xl">
-
-        {/* 0. Patient selector */}
-        <Box sx={{ mb: 3, display: 'flex', gap: 2, alignItems: 'center', flexWrap: 'wrap' }}>
-          <TextField
-            select
-            size="small"
-            label="Patient"
-            value={patientId}
-            onChange={(e) => handlePatientSelect(e.target.value)}
-            sx={{ minWidth: 280, '& .MuiInputBase-root': { color: '#e2e8f0' }, '& .MuiInputLabel-root': { color: '#94a3b8' } }}
-          >
-            {rosterOptions.map((o) => (
-              <MenuItem key={o.id} value={o.id}>{o.label}</MenuItem>
-            ))}
-          </TextField>
-          {rosterError && <Alert severity="warning" sx={{ py: 0 }}>Roster unavailable: {rosterError}</Alert>}
+        {/* Clinical header — all patients */}
+        <Box
+          sx={{
+            mb: 3,
+            p: 2,
+            bgcolor: '#0f172a',
+            borderRadius: 3,
+            border: '1px solid #1e293b',
+          }}
+        >
+          <Stack direction={{ xs: 'column', md: 'row' }} spacing={2} justifyContent="space-between" alignItems={{ md: 'center' }}>
+            <Box>
+              <Typography variant="h5" sx={{ color: '#e2e8f0', fontWeight: 800 }}>
+                Molecular Tumor Board Workbench
+              </Typography>
+              <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap sx={{ mt: 1 }}>
+                <Chip size="small" label={patientId} color="primary" />
+                <Chip size="small" label={chart?.name || chart?.full_name || chart?.initials || patientId} />
+                <Chip size="small" label={`Dx: ${diagnosis}`} variant="outlined" />
+                <Chip size="small" label={`Stage: ${stage}`} variant="outlined" />
+                <Chip size="small" label={`Germline: ${germlineStatus}`} variant="outlined" />
+                <Chip size="small" label={`Histotype: ${histotype}`} variant="outlined" />
+                {completenessScore != null && typeof completenessScore !== 'object' && (
+                  <Chip size="small" label={`Completeness: ${completenessScore}`} color="success" variant="outlined" />
+                )}
+                <Chip size="small" label="RUO" color="warning" />
+              </Stack>
+            </Box>
+            <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap" useFlexGap>
+              <TextField
+                select
+                size="small"
+                label="Quick-switch patient"
+                value={patientId}
+                onChange={(e) => handlePatientSelect(e.target.value)}
+                sx={{ minWidth: 260, '& .MuiInputBase-root': { color: '#e2e8f0' }, '& .MuiInputLabel-root': { color: '#94a3b8' } }}
+              >
+                {rosterOptions.map((o) => (
+                  <MenuItem key={o.id} value={o.id}>{o.label}</MenuItem>
+                ))}
+              </TextField>
+              <Button
+                component={RouterLink}
+                to={`/medical-records/${encodeURIComponent(patientId)}`}
+                variant="outlined"
+                size="small"
+              >
+                Open EMR chart
+              </Button>
+            </Stack>
+          </Stack>
+          {rosterError && <Alert severity="warning" sx={{ mt: 1.5 }}>Roster unavailable: {String(rosterError)}</Alert>}
         </Box>
 
-        {/* Therapy Fit v4 (live scorer) */}
-        <Box sx={{ mb: 3, p: 2, bgcolor: '#0f172a', borderRadius: 3, border: '1px solid #1e293b' }}>
-          <TherapyFitV4Section
-            patientId={patientId}
-            onChart={setChart}
-            onResponse={setTherapyFitResponse}
-          />
-        </Box>
-
-        {!legacyBundleEnabled && (
-          <Alert severity="info" sx={{ mb: 3 }}>
-            The legacy strategy bundle (L1/L2/L3 simulation, synthetic lethality, evidence vault) is only
-            available for PT-0041. Therapy Fit v4 and trial matching above and below are live for {patientId}.
-          </Alert>
-        )}
-
-        {legacyBundleEnabled && (<>
-        {/* 1. Header */}
-        <BoardHeader metadata={headerMeta} isPreview={isPreview} rawBundle={bundle} title="Zeta Strategy Board" />
-
-        {/* 2. Top Controls */}
-        <Grid container spacing={3} sx={{ mb: 3 }}>
-          <Grid item xs={12} md={6}>
-            <IntelligencePanel completeness={completeness} missing={missing} />
-          </Grid>
-          <Grid item xs={12} md={6}>
-            <SimulationControl
-              level={level}
-              onSelectL1={handleSelectL1}
-              onSelectL2={handleRunL2}
-              onSelectL3={handleRunL3}
-              scenarioId={scenarioId}
-              l3ScenarioId={l3ScenarioId}
-            />
-          </Grid>
-        </Grid>
-
-        {/* 3. Tabbed Content */}
-        <Box sx={{
-          bgcolor: '#0f172a',
-          borderRadius: 3,
-          border: '1px solid #1e293b',
-          overflow: 'hidden',
-        }}>
+        {/* Universal 5-tab workbench */}
+        <Box sx={{ bgcolor: '#0f172a', borderRadius: 3, border: '1px solid #1e293b', overflow: 'hidden' }}>
           <Tabs
             value={activeTab}
             onChange={(_, v) => setActiveTab(v)}
+            variant="scrollable"
+            scrollButtons="auto"
             sx={{
-              bgcolor: '#0f172a',
               borderBottom: '1px solid #1e293b',
-              px: 2, pt: 1,
+              px: 2,
+              pt: 1,
               '& .MuiTab-root': {
                 color: '#64748b',
                 fontWeight: 700,
                 textTransform: 'none',
-                fontSize: '0.95rem',
+                fontSize: '0.9rem',
                 minHeight: 48,
                 '&.Mui-selected': { color: '#c7d2fe' },
               },
               '& .MuiTabs-indicator': { bgcolor: '#6366f1', height: 3 },
             }}
           >
-            <Tab label={`Strategy (${drugs.length} drugs)`} />
-            <Tab label="Opportunity" />
-            <Tab label="Evidence" />
+            <Tab label="1 · Therapy Fit v4 & Door/Gate" />
+            <Tab label="2 · Resistance / KELIM / SL" />
+            <Tab label="3 · PGx Safety & CPIC" />
+            <Tab label="4 · Trials & Missingness" />
+            <Tab label="5 · Evidence & MTB Sign-Off" />
           </Tabs>
 
-          {/* Tab 1: Strategy — Drug Rankings */}
           <TabPanel value={activeTab} index={0}>
             <Box sx={{ px: 2, pb: 3 }}>
-              <DrugRankingPanel
-                drugs={drugs}
-                context={{
-                  level: activeKey,
-                  scenario: level !== 'l1' ? `${scenarioId || '—'}${l3ScenarioId ? `/${l3ScenarioId}` : ''}` : 'Baseline',
-                  inputs: activeLevelData?.inputs_used,
-                  provenance: activeLevelData?.efficacy?.provenance,
-                }}
-                title="ARSENAL (DRUG RANKING)"
+              <TherapyFitV4Section
+                patientId={patientId}
+                onChart={setChart}
+                onV4Loaded={setV4Data}
+                onResponse={setV4Data}
               />
+              {legacyBundleEnabled && (
+                <Accordion
+                  disableGutters
+                  sx={{
+                    mt: 2,
+                    bgcolor: '#0b1220',
+                    color: '#cbd5e1',
+                    border: '1px solid #1e293b',
+                    '&:before': { display: 'none' },
+                  }}
+                >
+                  <AccordionSummary expandIcon={<ExpandMoreIcon sx={{ color: '#94a3b8' }} />}>
+                    <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>
+                      Historical L1/L2/L3 Bundle Comparison (AK Reference)
+                    </Typography>
+                  </AccordionSummary>
+                  <AccordionDetails>
+                    {(bundleError || scenariosError) && (
+                      <Alert severity="warning" sx={{ mb: 2 }}>
+                        Legacy bundle unavailable: {bundleError?.message || scenariosError?.message}
+                      </Alert>
+                    )}
+                    {(bundleLoading || scenariosLoading) && (
+                      <Box sx={{ textAlign: 'center', py: 3 }}>
+                        <CircularProgress size={36} />
+                      </Box>
+                    )}
+                    {!bundleLoading && !scenariosLoading && bundle && (
+                      <>
+                        <BoardHeader metadata={headerMeta} isPreview={isPreview} rawBundle={bundle} title="AK Legacy Bundle" />
+                        <Grid container spacing={3} sx={{ mb: 2 }}>
+                          <Grid item xs={12} md={6}>
+                            <IntelligencePanel completeness={completeness} missing={missing} />
+                          </Grid>
+                          <Grid item xs={12} md={6}>
+                            <SimulationControl
+                              level={level}
+                              onSelectL1={handleSelectL1}
+                              onSelectL2={handleRunL2}
+                              onSelectL3={handleRunL3}
+                              scenarioId={scenarioId}
+                              l3ScenarioId={l3ScenarioId}
+                            />
+                          </Grid>
+                        </Grid>
+                        <DrugRankingPanel
+                          drugs={drugs}
+                          context={{
+                            level: activeKey,
+                            scenario: level !== 'l1' ? `${scenarioId || '—'}${l3ScenarioId ? `/${l3ScenarioId}` : ''}` : 'Baseline',
+                            inputs: activeLevelData?.inputs_used,
+                            provenance: activeLevelData?.efficacy?.provenance,
+                          }}
+                          title="ARSENAL (LEGACY DRUG RANKING)"
+                        />
+                        <Box sx={{ mt: 2 }}>
+                          <OpportunityPanel
+                            slPayload={slPayload}
+                            resistanceGate={resistanceGate}
+                            levelKey={activeKey}
+                            testsNeeded={testsNeeded}
+                            missing={missing}
+                          />
+                        </Box>
+                        <Box sx={{ mt: 2 }}>
+                          <EvidenceVault
+                            levelData={activeLevelData}
+                            activeKey={activeKey}
+                            level={level}
+                            drugsCount={drugs.length}
+                            l2Scenarios={l2Scenarios}
+                            l3Scenarios={l3Scenarios}
+                            onRunL2={handleRunL2}
+                            onRunL3={handleRunL3}
+                            isPreview={isPreview}
+                            rawBundle={bundle}
+                          />
+                        </Box>
+                      </>
+                    )}
+                  </AccordionDetails>
+                </Accordion>
+              )}
             </Box>
           </TabPanel>
 
-          {/* Tab 2: Opportunity — SL + Resistance + Tests */}
           <TabPanel value={activeTab} index={1}>
             <Box sx={{ px: 2, pb: 3 }}>
-              <OpportunityPanel
-                slPayload={slPayload}
-                resistanceGate={resistanceGate}
-                levelKey={activeKey}
-                testsNeeded={testsNeeded}
-                missing={missing}
-              />
+              <TumorBoardResistanceSlPanel patientChart={chart} trialsPayload={trialsPayload} />
             </Box>
           </TabPanel>
 
-          {/* Tab 3: Evidence — Inputs, Scenarios, Provenance */}
           <TabPanel value={activeTab} index={2}>
             <Box sx={{ px: 2, pb: 3 }}>
-              <EvidenceVault
-                levelData={activeLevelData}
-                activeKey={activeKey}
-                level={level}
-                drugsCount={drugs.length}
-                l2Scenarios={l2Scenarios}
-                l3Scenarios={l3Scenarios}
-                onRunL2={handleRunL2}
-                onRunL3={handleRunL3}
-                isPreview={isPreview}
-                rawBundle={bundle}
+              <TumorBoardPgxPanel patientChart={chart} topV4DrugNames={topV4DrugNames} />
+            </Box>
+          </TabPanel>
+
+          <TabPanel value={activeTab} index={3}>
+            <Box sx={{ px: 2, pb: 3 }}>
+              <TumorBoardTrials
+                patientId={patientId}
+                chart={chart}
+                therapyFitResponse={v4Data}
+                onResult={setTrialsPayload}
               />
+
+              <Box sx={{ mt: 3, p: 2, border: '1px solid #1e293b', borderRadius: 2 }}>
+                <Typography variant="h6" sx={{ color: '#e2e8f0', fontWeight: 700, mb: 1 }}>
+                  Doctor case-resolution (missingness-aware)
+                </Typography>
+                {caseLoading && <CircularProgress size={28} />}
+                {caseError && <Alert severity="warning" sx={{ mb: 1 }}>Case resolution: {caseError}</Alert>}
+                {caseResolution?.missingness_warning && (
+                  <Alert severity="info" sx={{ mb: 1 }}>{caseResolution.missingness_warning}</Alert>
+                )}
+                <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap sx={{ mb: 1 }}>
+                  {safeArray(caseResolution?.vector_inputs_observed).map((x) => (
+                    <Chip key={`obs-${x}`} size="small" color="success" label={x} />
+                  ))}
+                  {safeArray(caseResolution?.vector_inputs_missing).map((x) => (
+                    <Chip key={`miss-${x}`} size="small" color="warning" label={`missing: ${x}`} />
+                  ))}
+                </Stack>
+                {safeArray(caseResolution?.ranked_options).length > 0 && (
+                  <Box sx={{ overflowX: 'auto' }}>
+                    <Typography variant="subtitle2" sx={{ color: '#cbd5e1', mb: 1 }}>Holistic score options</Typography>
+                    {caseResolution.ranked_options.slice(0, 12).map((opt, i) => (
+                      <Box key={opt.nct_id || opt.trial_id || i} sx={{ mb: 1, p: 1.5, bgcolor: '#020617', borderRadius: 1 }}>
+                        <Typography variant="body2" sx={{ color: '#e2e8f0', fontWeight: 700 }}>
+                          {opt.title || opt.nct_id || opt.name || `Option ${i + 1}`}
+                        </Typography>
+                        <Typography variant="caption" sx={{ color: '#94a3b8' }}>
+                          holistic={opt.holistic_score ?? '—'} · mechanism={opt.mechanism_fit_score ?? '—'} · eligibility={opt.eligibility_score ?? '—'} · pgx={opt.pgx_safety_score ?? '—'} · resistance={opt.resistance_risk_score ?? '—'}
+                        </Typography>
+                      </Box>
+                    ))}
+                  </Box>
+                )}
+              </Box>
+
+              <Box sx={{ mt: 3, p: 2, border: '1px solid #1e293b', borderRadius: 2 }}>
+                <Typography variant="h6" sx={{ color: '#e2e8f0', fontWeight: 700, mb: 1 }}>
+                  Recommended unlocking assays
+                </Typography>
+                {unlockAssays.length === 0 ? (
+                  <Alert severity="success">No missingness-driven assay unlocks detected from current chart fields.</Alert>
+                ) : (
+                  unlockAssays.map((a) => (
+                    <FormControlLabel
+                      key={a.id}
+                      control={(
+                        <Checkbox
+                          checked={orderedTests.includes(a.label)}
+                          onChange={() => toggleOrderedTest(a.label)}
+                        />
+                      )}
+                      label={<Typography variant="body2" sx={{ color: '#cbd5e1' }}>{a.label}</Typography>}
+                    />
+                  ))
+                )}
+                <Typography variant="caption" sx={{ color: '#64748b', display: 'block', mt: 1 }}>
+                  Checked assays are added to Tab 5 MTB Sign-Off ordered_tests.
+                </Typography>
+              </Box>
+            </Box>
+          </TabPanel>
+
+          <TabPanel value={activeTab} index={4}>
+            <Box sx={{ px: 2, pb: 3 }}>
+              <TumorBoardEvidencePanel
+                patientChart={chart}
+                v4Data={v4Data}
+                defaultQuery={evidenceSeedQuery}
+              />
+              <Box sx={{ mt: 3 }}>
+                <TumorBoardSignOffPanel
+                  patientId={patientId}
+                  patientChart={chart}
+                  v4Data={v4Data}
+                  orderedTests={orderedTests}
+                  onOrderedTestsChange={setOrderedTests}
+                  pgxClearance={safeArray(chart?.germline_variants).length
+                    ? `${safeArray(chart.germline_variants).length} germline variant(s) on chart — review Tab 3`
+                    : 'No actionable CPIC pharmacogene variants recorded'}
+                  defaultTrialNct={defaultTrialNct}
+                />
+              </Box>
             </Box>
           </TabPanel>
         </Box>
-        </>)}
-
-        {/* Trials */}
-        <Box sx={{ mt: 3, p: 2, bgcolor: '#0f172a', borderRadius: 3, border: '1px solid #1e293b' }}>
-          <TumorBoardTrials
-            patientId={patientId}
-            chart={chart}
-            therapyFitResponse={therapyFitResponse}
-          />
-        </Box>
-
       </Container>
     </Box>
   );

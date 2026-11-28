@@ -1,9 +1,11 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
     IconDna2, IconLayoutKanban, IconSearch, IconUsersGroup,
 } from '@tabler/icons-react';
+import TherapyFitV4Section from '../../therapy-fit/TherapyFitV4Section';
 import {
+    fetchTumorBoardDecisions,
     matchTrials,
     saveTrialToWorkflow,
     searchEvidence,
@@ -52,6 +54,10 @@ function trialScoreBits(trial) {
     ].filter(([, v]) => !isMissing(v));
 }
 
+function evidenceTitle(item) {
+    return item?.title || item?.doc_id || item?.talk_id || item?.slug || 'Evidence Unit';
+}
+
 export default function PatientMolecularPanel({ patientId, patientData }) {
     const [trials, setTrials] = useState(null);
     const [trialSource, setTrialSource] = useState(null);
@@ -60,9 +66,13 @@ export default function PatientMolecularPanel({ patientId, patientData }) {
     const [savedIds, setSavedIds] = useState({});
 
     const [evidenceQuery, setEvidenceQuery] = useState('');
+    const [evidenceCollection, setEvidenceCollection] = useState('aacr_2026_units');
     const [evidence, setEvidence] = useState(null);
     const [evidenceError, setEvidenceError] = useState(null);
     const [evidenceBusy, setEvidenceBusy] = useState(false);
+
+    const [decisions, setDecisions] = useState([]);
+    const [decisionsError, setDecisionsError] = useState(null);
 
     const tumor = patientData?.tumor_context || {};
     const biomarkers = patientData?.biomarkers || {};
@@ -87,6 +97,25 @@ export default function PatientMolecularPanel({ patientId, patientData }) {
         tumor.ca125,
     );
     const ca125Trend = patientData?.ca125_history || patientData?.biomarkers?.ca125_history;
+
+    useEffect(() => {
+        let cancelled = false;
+        if (!patientId) return undefined;
+        fetchTumorBoardDecisions(patientId)
+            .then((body) => {
+                if (cancelled) return;
+                const list = Array.isArray(body?.decisions) ? body.decisions : Array.isArray(body) ? body : [];
+                setDecisions(list);
+                setDecisionsError(null);
+            })
+            .catch((e) => {
+                if (!cancelled) {
+                    setDecisions([]);
+                    setDecisionsError(e.message);
+                }
+            });
+        return () => { cancelled = true; };
+    }, [patientId, patientData]);
 
     const runTrialMatch = async () => {
         setTrialBusy(true);
@@ -127,9 +156,12 @@ export default function PatientMolecularPanel({ patientId, patientData }) {
         setEvidenceBusy(true);
         setEvidenceError(null);
         try {
-            const body = await searchEvidence(evidenceQuery.trim(), patientId);
-            const list = Array.isArray(body) ? body : body?.results || body?.hits || body?.documents || [];
-            setEvidence({ list, answer: body?.answer || body?.summary || null });
+            const body = await searchEvidence(evidenceQuery.trim(), {
+                collection: evidenceCollection,
+                top_k: 5,
+            });
+            const list = body?.items || body?.results || [];
+            setEvidence({ list, answer: null, collection: body?.collection || evidenceCollection });
         } catch (err) {
             setEvidenceError(err.message);
             setEvidence(null);
@@ -147,9 +179,14 @@ export default function PatientMolecularPanel({ patientId, patientData }) {
                 <Link
                     to={`/hospital/tumor-board/${encodeURIComponent(patientId || '')}`}
                     className="px-4 py-2 rounded-md text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700"
+                    data-testid="open-full-mtb"
                 >
-                    Launch Molecular Tumor Board
+                    Open Full 5-Tab Molecular Tumor Board →
                 </Link>
+            </div>
+
+            <div className="rounded-lg border border-slate-800 bg-slate-950 p-3">
+                <TherapyFitV4Section patientId={patientId} />
             </div>
 
             <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
@@ -191,6 +228,32 @@ export default function PatientMolecularPanel({ patientId, patientData }) {
                         </div>
                     )}
                 </div>
+            </div>
+
+            <div className="border-t pt-4">
+                <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+                    <h4 className="font-semibold text-gray-700">
+                        Recorded MTB consensus sign-offs ({decisions.length})
+                    </h4>
+                    {decisionsError && <p className="text-xs text-amber-600">{decisionsError}</p>}
+                </div>
+                {decisions.length === 0 ? (
+                    <p className="text-sm text-gray-500">No tumor-board decisions recorded yet.</p>
+                ) : (
+                    <ul className="space-y-2">
+                        {decisions.slice(0, 8).map((d) => (
+                            <li key={d.decision_id || d.id || d.timestamp} className="border rounded p-2 text-sm bg-gray-50">
+                                <p className="font-semibold text-gray-800">{d.decision_id || d.id || 'Decision'}</p>
+                                <p className="text-xs text-gray-600">
+                                    {d.timestamp || d.created_at || '—'} · {d.selected_therapy || '—'} · {d.consensus_status || '—'}
+                                </p>
+                                {d.attending_physician && (
+                                    <p className="text-xs text-gray-500">Attending: {d.attending_physician}</p>
+                                )}
+                            </li>
+                        ))}
+                    </ul>
+                )}
             </div>
 
             <div className="border-t pt-4">
@@ -238,13 +301,21 @@ export default function PatientMolecularPanel({ patientId, patientData }) {
             </div>
 
             <div className="border-t pt-4">
-                <h4 className="font-semibold text-gray-700 mb-2 flex items-center gap-2"><IconSearch size={18} /> Evidence search</h4>
-                <form onSubmit={runEvidence} className="flex gap-2">
+                <h4 className="font-semibold text-gray-700 mb-2 flex items-center gap-2"><IconSearch size={18} /> Qdrant AACR / SL evidence</h4>
+                <form onSubmit={runEvidence} className="flex flex-wrap gap-2">
+                    <select
+                        value={evidenceCollection}
+                        onChange={(e) => setEvidenceCollection(e.target.value)}
+                        className="border rounded px-2 py-1 text-sm"
+                    >
+                        <option value="aacr_2026_units">aacr_2026_units</option>
+                        <option value="crispro_sl_pathway_units_v1">crispro_sl_pathway_units_v1</option>
+                    </select>
                     <input
                         value={evidenceQuery}
                         onChange={(e) => setEvidenceQuery(e.target.value)}
                         placeholder="e.g. PARP inhibitor resistance reversion mutation"
-                        className="flex-grow border rounded px-2 py-1 text-sm"
+                        className="flex-grow border rounded px-2 py-1 text-sm min-w-[200px]"
                     />
                     <button
                         type="submit"
@@ -255,26 +326,20 @@ export default function PatientMolecularPanel({ patientId, patientData }) {
                     </button>
                 </form>
                 {evidenceError && <p className="text-sm text-red-600 mt-2">{evidenceError}</p>}
-                {evidence?.answer && <p className="text-sm text-gray-800 mt-2 whitespace-pre-wrap">{evidence.answer}</p>}
-                {evidence && evidence.list.length === 0 && !evidence.answer && (
+                {evidence && evidence.list.length === 0 && (
                     <p className="text-sm text-gray-500 mt-2">No evidence returned.</p>
                 )}
                 <ul className="mt-2 space-y-2">
                     {(evidence?.list || []).map((h, i) => (
-                        <li key={h.id || h.pmid || i} className="text-sm border rounded p-2 bg-gray-50">
-                            <p className="font-medium">{h.title || h.source || h.pmid || `Result ${i + 1}`}</p>
-                            {(h.snippet || h.abstract || h.text) && (
-                                <p className="text-xs text-gray-600 mt-1">{String(h.snippet || h.abstract || h.text).slice(0, 400)}</p>
-                            )}
-                            {(h.url || h.pmid) && (
-                                <a
-                                    className="text-xs text-indigo-600 underline"
-                                    target="_blank"
-                                    rel="noreferrer"
-                                    href={h.url || `https://pubmed.ncbi.nlm.nih.gov/${h.pmid}/`}
-                                >
-                                    {h.url || `PMID ${h.pmid}`}
-                                </a>
+                        <li key={h.doc_id || h.talk_id || h.slug || i} className="text-sm border rounded p-2 bg-gray-50">
+                            <p className="font-medium">{evidenceTitle(h)}</p>
+                            <p className="text-xs text-gray-500">
+                                score: {h.score != null ? Number(h.score).toFixed(3) : '—'}
+                                {h.ingest_tier ? ` · ingest_tier: ${h.ingest_tier}` : ''}
+                                {Array.isArray(h.targets) && h.targets.length ? ` · targets: ${h.targets.join(', ')}` : ''}
+                            </p>
+                            {h.text && (
+                                <p className="text-xs text-gray-600 mt-1">{String(h.text).slice(0, 400)}</p>
                             )}
                         </li>
                     ))}

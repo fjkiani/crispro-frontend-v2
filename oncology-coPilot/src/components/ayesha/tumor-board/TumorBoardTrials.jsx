@@ -13,7 +13,7 @@ const fmt = (v) => (isMissing(v) ? '—' : typeof v === 'number' ? v.toFixed(3) 
  * Shows match_score, base_dot, orthogonal_subgate_dot and sl_corroborated exactly as returned.
  * Pass therapyFitResponse so vector-search can use patient_8d + candidate_drugs.
  */
-export default function TumorBoardTrials({ patientId, chart, therapyFitResponse }) {
+export default function TumorBoardTrials({ patientId, chart, therapyFitResponse, onResult }) {
   const [state, setState] = useState({ loading: false, error: null, trials: null, source: null });
   const [saved, setSaved] = useState({});
   const [saveError, setSaveError] = useState(null);
@@ -30,10 +30,12 @@ export default function TumorBoardTrials({ patientId, chart, therapyFitResponse 
         topK: 10,
       });
       setState({ loading: false, error: null, trials: result.trials, source: result.source });
+      onResult?.(result);
     } catch (e) {
       setState({ loading: false, error: e.message, trials: null, source: null });
+      onResult?.(null);
     }
-  }, [patientId, chart, therapyFitResponse]);
+  }, [patientId, chart, therapyFitResponse, onResult]);
 
   useEffect(() => {
     run();

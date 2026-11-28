@@ -161,6 +161,7 @@ const SingleRecordDetails = () => {
           defaultCancerType={patientData?.diagnosis?.primary || ''}
           defaultStage={patientData?.diagnosis?.stage || ''}
           onSaved={loadChart}
+          onProfileUpdated={() => loadChart()}
         />
       )}
 

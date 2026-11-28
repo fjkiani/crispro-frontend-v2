@@ -631,6 +631,341 @@ export async function saveTrialToWorkflow(trial, options = {}) {
   return apiPost('/api/workflow/save', { trial: payloadTrial, status });
 }
 
-export async function searchEvidence(query, patientId) {
-  return apiPost('/api/rag/search', { query, patient_id: patientId, top_k: 8 });
+/** Alias used by workbench UI — same roster as fetchPatientRoster(). */
+export async function fetchPatients() {
+  const { roster, error } = await fetchPatientRoster();
+  if (error && (!roster || roster.length === 0)) throw error;
+  return roster;
+}
+
+/** Persist chart fields via PUT /api/patients/:id. */
+export async function updatePatientProfile(patientId, payload) {
+  return apiPut(`/api/patients/${encodeURIComponent(patientId)}`, {
+    patient_id: patientId,
+    ...(payload || {}),
+  });
+}
+
+/**
+ * Live Qdrant Cloud AACR / SL / trials evidence search.
+ * Collection rules:
+ * - aacr_2026_units → ingest_tier: "ALLOW"
+ * - crispro_sl_pathway_units_v1 | crispro_trials_multivec_v2 → ingest_tier: null
+ */
+export async function searchAacrEvidence(payload = {}) {
+  const query = String(payload.query || '').trim();
+  if (!query) throw new Error('Evidence search requires a non-empty query.');
+  const collection = payload.collection || 'aacr_2026_units';
+  const top_k = payload.top_k ?? payload.topK ?? 5;
+  let ingest_tier;
+  if (
+    Object.prototype.hasOwnProperty.call(payload, 'ingest_tier')
+    && payload.ingest_tier !== undefined
+  ) {
+    ingest_tier = payload.ingest_tier;
+  } else if (collection === 'aacr_2026_units') {
+    ingest_tier = 'ALLOW';
+  } else if (
+    collection === 'crispro_sl_pathway_units_v1' ||
+    collection === 'crispro_trials_multivec_v2'
+  ) {
+    ingest_tier = null;
+  } else {
+    ingest_tier = 'ALLOW';
+  }
+  return apiPost('/api/aacr_rag/search', {
+    query,
+    top_k,
+    collection,
+    ingest_tier,
+  });
+}
+
+/**
+ * Backward-compatible evidence search.
+ * Options may be a patientId string (legacy) or `{ collection, top_k, patient_id }`.
+ * Returns { status: 'live', items, collection, query, ruo: true }.
+ */
+export async function searchEvidence(query, options = {}) {
+  const opts = typeof options === 'string' ? { patient_id: options } : (options || {});
+  const body = await searchAacrEvidence({
+    query,
+    collection: opts.collection || 'aacr_2026_units',
+    top_k: opts.top_k ?? opts.topK ?? 5,
+    ingest_tier: opts.ingest_tier,
+  });
+  const results = Array.isArray(body?.results) ? body.results : Array.isArray(body) ? body : [];
+  return {
+    status: 'live',
+    items: results,
+    results,
+    collection: body?.collection || opts.collection || 'aacr_2026_units',
+    query: body?.query || query,
+    ruo: body?.ruo !== false,
+    raw: body,
+  };
+}
+
+/** POST /api/tumor/ingest_ngs → { tumor_context, provenance } */
+export async function ingestTumorNgsReport(reportPayload = {}) {
+  const payload = {
+    report_json: reportPayload.report_json || reportPayload,
+    report_text: reportPayload.report_text || null,
+    platform: reportPayload.platform || 'FoundationOne_CDx',
+  };
+  if (reportPayload.report_json) {
+    payload.report_json = reportPayload.report_json;
+  }
+  return apiPost('/api/tumor/ingest_ngs', payload);
+}
+
+function collectResistanceMutations(chart) {
+  const out = [];
+  const seen = new Set();
+  const push = (m) => {
+    if (!m) return;
+    if (typeof m === 'string') {
+      const gene = m.trim().split(/\s+/)[0];
+      if (!gene) return;
+      const key = m.trim().toLowerCase();
+      if (seen.has(key)) return;
+      seen.add(key);
+      out.push({ gene, hgvs_p: m.trim().slice(gene.length).trim() || undefined });
+      return;
+    }
+    const gene = firstDefined(m.gene, m.hugo_gene_symbol, m.symbol);
+    if (!gene) return;
+    const hgvs_p = firstDefined(m.hgvs_p, m.protein_change, m.variant, m.hgvs);
+    const key = `${gene}|${hgvs_p || ''}`.toLowerCase();
+    if (seen.has(key)) return;
+    seen.add(key);
+    out.push({
+      gene,
+      hgvs_p: hgvs_p || undefined,
+      consequence: firstDefined(m.consequence, m.variant_type, m.classification) || undefined,
+    });
+  };
+  const somatic = chart?.tumor_context?.somatic_mutations || chart?.mutations || [];
+  const germline = (chart?.germline_variants || []).filter((v) => {
+    const cls = String(firstDefined(v.classification, v.significance, v.clinvar_significance) || '').toLowerCase();
+    // Include when classification missing or pathogenic / likely pathogenic.
+    return !cls || /pathogenic|likely/.test(cls);
+  });
+  (Array.isArray(somatic) ? somatic : []).forEach(push);
+  (Array.isArray(germline) ? germline : []).forEach(push);
+  return out;
+}
+
+/** POST /api/resistance/predict */
+export async function predictPatientResistance(patientChart) {
+  const patient_id = firstDefined(patientChart?.patientId, patientChart?.patient_id, patientChart?.id);
+  const disease = firstDefined(
+    patientChart?.cancer_type,
+    patientChart?.disease?.type,
+    patientChart?.disease,
+    patientChart?.diagnosis?.primary,
+    'unknown',
+  );
+  const treatment_line = Number(
+    firstDefined(
+      patientChart?.stage_info?.treatment_line,
+      patientChart?.treatment_line,
+      1,
+    ),
+  ) || 1;
+  const prior_therapies = [];
+  const hist = patientChart?.treatment_history;
+  if (Array.isArray(hist)) {
+    hist.forEach((t) => {
+      const label = firstDefined(t?.drug, t?.regimen, t?.name, typeof t === 'string' ? t : null);
+      if (label) prior_therapies.push(String(label));
+    });
+  }
+  return apiPost('/api/resistance/predict', {
+    patient_id,
+    disease: typeof disease === 'string' ? disease : String(disease),
+    mutations: collectResistanceMutations(patientChart),
+    current_drug_class: patientChart?.current_drug_class || null,
+    current_regimen: patientChart?.current_regimen || null,
+    treatment_line,
+    prior_therapies,
+  });
+}
+
+/** POST /api/care/monitoring_plan */
+export async function fetchPatientMonitoringPlan(patientChart) {
+  const ca125_series = firstDefined(
+    patientChart?.therapy_fit_v4_input?.tier3_kinetics?.ca125_series,
+    patientChart?.tumor_context?.ca125_history,
+    patientChart?.ca125_history,
+    patientChart?.biomarkers?.ca125_history,
+    [],
+  );
+  const ca125_value = firstDefined(
+    patientChart?.biomarkers?.ca125,
+    patientChart?.ca125_value,
+    patientChart?.labs?.ca125_value,
+    null,
+  );
+  return apiPost('/api/care/monitoring_plan', {
+    ca125_value: ca125_value == null ? null : Number(ca125_value),
+    ca125_series: Array.isArray(ca125_series) ? ca125_series : [],
+    treatment_ongoing: true,
+    histotype: firstDefined(patientChart?.histotype, patientChart?.tumor_context?.histotype, 'HGSOC'),
+  });
+}
+
+const DEFAULT_PGX_DRUGS = ['5-fluorouracil', 'capecitabine', 'irinotecan', 'carboplatin', 'olaparib'];
+
+/** POST /api/care/pharmacogene_detect */
+export async function screenPatientPharmacogenes(patientChart, candidateDrugs = []) {
+  const germline_variants = (patientChart?.germline_variants || [])
+    .map((v) => ({
+      gene: firstDefined(v.gene, v.hugo_gene_symbol),
+      variant: firstDefined(v.variant, v.hgvs_p, v.hgvs_c, v.protein_change, '') || '',
+    }))
+    .filter((v) => v.gene);
+  const drugs = [];
+  const seen = new Set();
+  [...(candidateDrugs || []), ...DEFAULT_PGX_DRUGS].forEach((d) => {
+    const name = String(d || '').trim();
+    if (!name) return;
+    const key = name.toLowerCase();
+    if (seen.has(key)) return;
+    seen.add(key);
+    drugs.push(name);
+  });
+  return apiPost('/api/care/pharmacogene_detect', { germline_variants, drugs });
+}
+
+/** POST /api/dosing/guidance */
+export async function fetchDosingGuidance({
+  gene,
+  variant,
+  drug,
+  treatment_line = 1,
+  prior_therapies = [],
+} = {}) {
+  return apiPost('/api/dosing/guidance', {
+    gene,
+    variant,
+    drug,
+    treatment_line: treatment_line || 1,
+    prior_therapies: prior_therapies || [],
+  });
+}
+
+/**
+ * Map TherapyFit V4 patient_8d_vector → doctor-portal mechanism_vector keys only.
+ * testedAxes includes ONLY axes whose source d1..d8 value is non-null.
+ */
+export function deriveDoctor8dVectorFromV4(v4Response, patientChart) {
+  const vec = v4Response?.patient_8d_vector || {};
+  const clamp = (v) => {
+    if (v === null || v === undefined || v === '') return null;
+    const n = Number(v);
+    if (!Number.isFinite(n)) return null;
+    return Math.max(0, n);
+  };
+  const d1 = clamp(vec.d1_ddr_rs);
+  const d2 = clamp(vec.d2_hibernation_sen);
+  const d3 = clamp(vec.d3_rtk_egfr_addiction);
+  const d4 = clamp(vec.d4_ras_raf_oncogenic);
+  const d5 = clamp(vec.d5_io_effector);
+  const d8 = clamp(vec.d8_angio_metabolic_safety);
+
+  const mechanismVector = {};
+  const testedAxes = [];
+  if (d1 !== null) {
+    mechanismVector.ddr = d1;
+    mechanismVector.rss = d1;
+    testedAxes.push('ddr', 'rss');
+  }
+  if (d2 !== null) {
+    mechanismVector.efflux = d2;
+    testedAxes.push('efflux');
+  }
+  if (d3 !== null) {
+    mechanismVector.her2 = d3;
+    testedAxes.push('her2');
+  }
+  if (d4 !== null) {
+    mechanismVector.mapk = d4;
+    mechanismVector.pi3k = d4;
+    testedAxes.push('mapk', 'pi3k');
+  }
+  if (d5 !== null) {
+    mechanismVector.io = d5;
+    testedAxes.push('io');
+  }
+  if (d8 !== null) {
+    mechanismVector.vegf = d8;
+    testedAxes.push('vegf');
+  }
+
+  const germlineVariants = (patientChart?.germline_variants || [])
+    .map((v) => ({
+      gene: firstDefined(v.gene, v.hugo_gene_symbol),
+      variant: firstDefined(v.variant, v.hgvs_p, v.hgvs_c, '') || '',
+    }))
+    .filter((v) => v.gene);
+
+  return {
+    mechanismVector,
+    testedAxes: [...new Set(testedAxes)],
+    germlineVariants,
+    disease: firstDefined(
+      patientChart?.cancer_type,
+      patientChart?.disease?.type,
+      patientChart?.disease,
+      v4Response?.cancer_type,
+      'hgsoc',
+    ),
+  };
+}
+
+/** POST /api/doctor/case-resolution */
+export async function fetchDoctorCaseResolution({
+  disease,
+  mechanismVector,
+  testedAxes,
+  germlineVariants,
+  locationState,
+  counterfactualPatches,
+} = {}) {
+  const allowed = new Set(['ddr', 'mapk', 'pi3k', 'vegf', 'her2', 'io', 'efflux', 'rss']);
+  const mechanism_vector = {};
+  Object.entries(mechanismVector || {}).forEach(([k, v]) => {
+    if (!allowed.has(k)) return;
+    const n = Number(v);
+    if (!Number.isFinite(n)) return;
+    mechanism_vector[k] = n;
+  });
+  return apiPost('/api/doctor/case-resolution', {
+    disease: disease || 'hgsoc',
+    mechanism_vector,
+    tested_axes: Array.isArray(testedAxes) ? testedAxes.filter((a) => allowed.has(a)) : [],
+    germline_variants: germlineVariants || [],
+    location_state: locationState || null,
+    counterfactual_patches: counterfactualPatches || null,
+  });
+}
+
+/** POST /api/patients/:id/tumor-board-decision */
+export async function submitTumorBoardDecision(patientId, decisionPayload = {}) {
+  return apiPost(`/api/patients/${encodeURIComponent(patientId)}/tumor-board-decision`, {
+    attending_physician: decisionPayload.attending_physician,
+    selected_therapy: decisionPayload.selected_therapy,
+    selected_trial_nct: decisionPayload.selected_trial_nct ?? null,
+    door_state: decisionPayload.door_state ?? null,
+    rationale: decisionPayload.rationale || '',
+    ordered_tests: Array.isArray(decisionPayload.ordered_tests) ? decisionPayload.ordered_tests : [],
+    pgx_clearance: decisionPayload.pgx_clearance || '',
+    consensus_status: decisionPayload.consensus_status || 'APPROVED_RUO',
+  });
+}
+
+/** GET /api/patients/:id/tumor-board-decisions */
+export async function fetchTumorBoardDecisions(patientId) {
+  return apiGet(`/api/patients/${encodeURIComponent(patientId)}/tumor-board-decisions`);
 }

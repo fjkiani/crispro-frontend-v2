@@ -5,6 +5,10 @@ import {
   matchTrials,
   normalizeTrialMatch,
   saveTrialToWorkflow,
+  screenPatientPharmacogenes,
+  searchAacrEvidence,
+  searchEvidence,
+  submitTumorBoardDecision,
   unwrapTrials,
 } from './patientApi';
 
@@ -244,5 +248,86 @@ describe('saveTrialToWorkflow', () => {
       trial: { trial_id: 'NCT05000001', nct_id: 'NCT05000001', title: 'Trial A' },
       status: 'review_required',
     });
+  });
+});
+
+describe('AACR RAG + PGx + MTB helpers (Turn 3)', () => {
+  beforeEach(() => {
+    global.fetch = vi.fn();
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('searchAacrEvidence hits /api/aacr_rag/search with ALLOW for aacr_2026_units', async () => {
+    global.fetch.mockResolvedValueOnce({
+      ok: true,
+      text: async () => JSON.stringify({
+        query: 'HGSOC',
+        collection: 'aacr_2026_units',
+        top_k: 5,
+        results: [{ score: 0.9, doc_id: 'd1', title: null, text: 'snippet' }],
+        ruo: true,
+      }),
+    });
+    const out = await searchAacrEvidence({ query: 'HGSOC', collection: 'aacr_2026_units', top_k: 5 });
+    expect(String(global.fetch.mock.calls[0][0])).toContain('/api/aacr_rag/search');
+    const body = JSON.parse(global.fetch.mock.calls[0][1].body);
+    expect(body.ingest_tier).toBe('ALLOW');
+    expect(body.collection).toBe('aacr_2026_units');
+    expect(out.results).toHaveLength(1);
+  });
+
+  it('searchEvidence uses null ingest_tier for crispro_sl_pathway_units_v1', async () => {
+    global.fetch.mockResolvedValueOnce({
+      ok: true,
+      text: async () => JSON.stringify({
+        query: 'BRCA1',
+        collection: 'crispro_sl_pathway_units_v1',
+        top_k: 5,
+        results: [],
+        ruo: true,
+      }),
+    });
+    await searchEvidence('BRCA1', { collection: 'crispro_sl_pathway_units_v1' });
+    const body = JSON.parse(global.fetch.mock.calls[0][1].body);
+    expect(body.ingest_tier).toBeNull();
+    expect(String(global.fetch.mock.calls[0][0])).toContain('/api/aacr_rag/search');
+  });
+
+  it('screenPatientPharmacogenes POSTs /api/care/pharmacogene_detect', async () => {
+    global.fetch.mockResolvedValueOnce({
+      ok: true,
+      text: async () => JSON.stringify({
+        status: 'ok',
+        germline_variants_supplied: 1,
+        drugs_screened: ['olaparib'],
+        pgx_results: [],
+        provenance: {},
+      }),
+    });
+    await screenPatientPharmacogenes({
+      patient_id: 'PT-0055',
+      germline_variants: [{ gene: 'DPYD', variant: '*2A' }],
+    }, ['olaparib']);
+    expect(String(global.fetch.mock.calls[0][0])).toContain('/api/care/pharmacogene_detect');
+  });
+
+  it('submitTumorBoardDecision POSTs /api/patients/:id/tumor-board-decision', async () => {
+    global.fetch.mockResolvedValueOnce({
+      ok: true,
+      text: async () => JSON.stringify({
+        status: 'recorded',
+        decision: { decision_id: 'MTB-PT-0055-1', timestamp: '2026-01-01T00:00:00Z' },
+        patient: {},
+      }),
+    });
+    await submitTumorBoardDecision('PT-0055', {
+      attending_physician: 'Dr. Test',
+      selected_therapy: 'FOLFOX',
+      rationale: 'RUO',
+      consensus_status: 'APPROVED_RUO',
+    });
+    expect(String(global.fetch.mock.calls[0][0])).toContain('/api/patients/PT-0055/tumor-board-decision');
   });
 });

@@ -72,26 +72,30 @@ describe('DoorStateBlacklistPanel', () => {
           patient_8d_vector: {
             d1_ddr_rs: 0.88,
             d2_hibernation_sen: -0.12,
-            d3_parp1_s3_lock: 0.65,
+            d3_rtk_egfr_addiction: 0.65,
             d4_ras_raf_oncogenic: 0,
             d5_io_effector: 0.2,
             d6_stroma_myeloid_barrier: 0.1,
-            d7_adc_surface_payload: 0.4,
-            d8_kinetics_resistance: -0.3,
+            d7_surface_adc_payload: 0.4,
+            d8_angio_metabolic_safety: -0.3,
           },
         }}
       />,
     );
 
-    expect(screen.getByText(/D1 · DDR \/ Rep\. Stress: 0\.880/)).toBeInTheDocument();
-    expect(screen.getByText(/D2 · Hibernation \/ Senolysis: -0\.120/)).toBeInTheDocument();
-    expect(screen.getByText(/D3 · PARP1 \/ S3 Lock: 0\.650/)).toBeInTheDocument();
-    expect(screen.getByText(/D4 · RAS \/ RAF \/ RTK: 0\.000/)).toBeInTheDocument();
-    expect(screen.getByText(/D5 · IO \/ Effector: 0\.200/)).toBeInTheDocument();
-    expect(screen.getByText(/D6 · Stroma \/ Myeloid: 0\.100/)).toBeInTheDocument();
-    expect(screen.getByText(/D7 · ADC Surface \/ Payload: 0\.400/)).toBeInTheDocument();
-    expect(screen.getByText(/D8 · Kinetics \/ Resistance: -0\.300/)).toBeInTheDocument();
+    expect(screen.getByText(/D1 · DDR \/ Replication Stress: 0\.880/)).toBeInTheDocument();
+    expect(screen.getByText(/D2 · Hibernation \/ Senescence \(Door-2\): -0\.120/)).toBeInTheDocument();
+    expect(screen.getByText(/D3 · RTK \/ EGFR \/ HER2 Addiction: 0\.650/)).toBeInTheDocument();
+    expect(screen.getByText(/D4 · RAS \/ RAF \/ MAPK Oncogenic: 0\.000/)).toBeInTheDocument();
+    expect(screen.getByText(/D5 · IO Effector \/ Antigen Presentation: 0\.200/)).toBeInTheDocument();
+    expect(screen.getByText(/D6 · Stroma \/ Myeloid \/ TGF-beta Barrier: 0\.100/)).toBeInTheDocument();
+    expect(screen.getByText(/D7 · Surface ADC Target & Payload: 0\.400/)).toBeInTheDocument();
+    expect(screen.getByText(/D8 · Angiogenesis \/ Metabolic \/ Safety: -0\.300/)).toBeInTheDocument();
 
+    // Hallucinated keys from prior wire bug must never appear as UNMEASURED chips.
+    expect(screen.queryByText(/d3_parp1_s3_lock/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/d7_adc_surface_payload/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/d8_kinetics_resistance/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/ddr: UNMEASURED/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/mapk: UNMEASURED/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/pi3k: UNMEASURED/i)).not.toBeInTheDocument();

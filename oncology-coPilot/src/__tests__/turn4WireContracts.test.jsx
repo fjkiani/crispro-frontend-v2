@@ -301,7 +301,7 @@ describe('Turn 4 wire contracts — live FastAPI shapes', () => {
     expect(screen.getByText('CCNE1')).toBeTruthy();
   });
 
-  it('fetchDoctorCaseResolution posts counterfactual_vector_patches (actual helper)', async () => {
+  it('fetchDoctorCaseResolution posts list|null counterfactual_vector_patches (never {})', async () => {
     const actual = await vi.importActual('../lib/patientApi');
     const prevFetch = global.fetch;
     global.fetch = vi.fn(async () => ({
@@ -310,21 +310,53 @@ describe('Turn 4 wire contracts — live FastAPI shapes', () => {
       text: async () => '',
     }));
     try {
+      // No patches → null (PatientProfileContract Optional[List[Dict]] — never {})
+      await actual.fetchDoctorCaseResolution({
+        disease: 'hgsoc',
+        mechanismVector: { ddr: 0.7 },
+        testedAxes: ['ddr'],
+      });
+      expect(global.fetch).toHaveBeenCalled();
+      let [, init] = global.fetch.mock.calls[0];
+      let body = JSON.parse(init.body);
+      expect(body.counterfactual_vector_patches).toBeNull();
+      expect(body.counterfactual_vector_patches).not.toEqual({});
+      expect(body).not.toHaveProperty('counterfactual_patches');
+
+      // Named scenario map → List[Dict]
+      global.fetch.mockClear();
+      await actual.fetchDoctorCaseResolution({
+        disease: 'hgsoc',
+        mechanismVector: { ddr: 0.7 },
+        testedAxes: ['ddr'],
+        counterfactualPatches: { if_tmb_high_io: { io: 0.85 } },
+      });
+      [, init] = global.fetch.mock.calls[0];
+      body = JSON.parse(init.body);
+      expect(body.counterfactual_vector_patches).toEqual([{ io: 0.85 }]);
+
+      // Flat vector patch → wrapped as single-element list
+      global.fetch.mockClear();
       await actual.fetchDoctorCaseResolution({
         disease: 'hgsoc',
         mechanismVector: { ddr: 0.8 },
         testedAxes: ['ddr'],
         counterfactualPatches: { ddr: 0.2 },
       });
-      expect(global.fetch).toHaveBeenCalled();
-      const [, init] = global.fetch.mock.calls[0];
-      const body = JSON.parse(init.body);
-      expect(body).toHaveProperty('counterfactual_vector_patches');
-      expect(body.counterfactual_vector_patches).toEqual({ ddr: 0.2 });
-      expect(body).not.toHaveProperty('counterfactual_patches');
+      [, init] = global.fetch.mock.calls[0];
+      body = JSON.parse(init.body);
+      expect(body.counterfactual_vector_patches).toEqual([{ ddr: 0.2 }]);
     } finally {
       global.fetch = prevFetch;
     }
+  });
+
+  it('NGS_FIXTURES.ccne1_mesenchymal expression clears GSE165897 Door-2 cutoffs', async () => {
+    const { NGS_FIXTURES } = await import('../components/ehr/ChartQuickIntake');
+    const expr = NGS_FIXTURES.ccne1_mesenchymal.report.expression;
+    expect(expr.post_H_clean).toBeGreaterThan(1.0);
+    expect(expr.post_S_sen).toBeGreaterThan(1.5);
+    expect(expr.door2_dormancy_score).toBeGreaterThanOrEqual(1.5);
   });
 
   it('TumorBoardResistanceSlPanel reads top-level synthetic_lethality partners', () => {

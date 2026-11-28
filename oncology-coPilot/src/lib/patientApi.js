@@ -948,20 +948,42 @@ export async function fetchDoctorCaseResolution({
     if (!Number.isFinite(n)) return;
     mechanism_vector[k] = n;
   });
-  const patches =
-    counterfactual_vector_patches ||
-    options.counterfactual_vector_patches ||
-    counterfactualPatches ||
-    counterfactual_patches ||
-    options.counterfactual_patches ||
-    {};
+  // PatientProfileContract: Optional[List[Dict[str, float]]] — never send {}.
+  const rawPatches =
+    counterfactual_vector_patches ??
+    options.counterfactual_vector_patches ??
+    counterfactualPatches ??
+    counterfactual_patches ??
+    options.counterfactual_patches ??
+    null;
+
+  let normalizedPatches = null;
+  if (rawPatches == null) {
+    normalizedPatches = null;
+  } else if (Array.isArray(rawPatches)) {
+    normalizedPatches = rawPatches;
+  } else if (typeof rawPatches === 'object') {
+    const entries = Object.entries(rawPatches);
+    if (entries.length === 0) {
+      normalizedPatches = null;
+    } else if (
+      entries.every(([, v]) => v && typeof v === 'object' && !Array.isArray(v))
+    ) {
+      // Named scenario map: { if_tmb_high_io: { io: 0.85 } } → [{ io: 0.85 }]
+      normalizedPatches = entries.map(([, v]) => v);
+    } else {
+      // Flat vector patch: { io: 0.85 } → [{ io: 0.85 }]
+      normalizedPatches = [rawPatches];
+    }
+  }
+
   return apiPost('/api/doctor/case-resolution', {
     disease: disease || 'hgsoc',
     mechanism_vector,
     tested_axes: Array.isArray(testedAxes) ? testedAxes.filter((a) => allowed.has(a)) : [],
     germline_variants: germlineVariants || [],
     location_state: locationState || null,
-    counterfactual_vector_patches: patches,
+    counterfactual_vector_patches: normalizedPatches,
   });
 }
 

@@ -175,10 +175,28 @@ describe('Turn 9 — TERMINAL U1 v2 FE alignment', () => {
   describe('buildTherapyFitV4Request preserves v2 fields across archetypes', () => {
     const ARCHETYPE_IDS = ['1a', '1b', '2a', '2b', '3', '4'];
 
-    it('exports all 6 TERMINAL_U1_ARCHETYPE_PRESETS', () => {
+    it('exports all 6 TERMINAL_U1_ARCHETYPE_PRESETS with canonical TP53 + tier2_rna + purity fidelity', () => {
       expect(Object.keys(TERMINAL_U1_ARCHETYPE_PRESETS).sort()).toEqual(
         ARCHETYPE_IDS,
       );
+      expect(TERMINAL_U1_ARCHETYPE_PRESETS['1a'].tier2_rna).toMatchObject({
+        z_FOLR1: 2.1,
+        z_TOP1: 1.4,
+      });
+      expect(TERMINAL_U1_ARCHETYPE_PRESETS['1a'].tier3_kinetics.kelim_k).toBe(0.87);
+      expect(TERMINAL_U1_ARCHETYPE_PRESETS['1b'].tier1_dna.tumor_purity).toBe(0.75);
+      expect(TERMINAL_U1_ARCHETYPE_PRESETS['3'].tier2_rna).toMatchObject({
+        z_CCNE1: 2.4,
+        z_E2F1: 1.8,
+      });
+      expect(TERMINAL_U1_ARCHETYPE_PRESETS['4'].tier2_rna).toMatchObject({
+        z_CDH6: 2.2,
+        z_TOP1: 1.3,
+      });
+      for (const id of ARCHETYPE_IDS) {
+        const muts = TERMINAL_U1_ARCHETYPE_PRESETS[id].tier1_dna.mutations;
+        expect(muts.some((m) => m.gene === 'TP53')).toBe(true);
+      }
     });
 
     it.each(ARCHETYPE_IDS)(
@@ -368,6 +386,27 @@ describe('Turn 9 — TERMINAL U1 v2 FE alignment', () => {
       expect(screen.getByTestId('v2-hazard-reversion_atr_ceralasertib')).toBeTruthy();
       expect(screen.getByTestId('v2-hazard-ber_gem_carbo_combo')).toBeTruthy();
       expect(screen.getByText('reversion_wee1_adavosertib')).toBeTruthy();
+    });
+  });
+
+  describe('Modular anti-monolith line-budget enforcement', () => {
+    it('enforces strict modular file budgets across patientApi, terminalU1Archetypes, tumorBoardApi, and TherapyFitV4Section', async () => {
+      const fs = await import('node:fs');
+      const path = await import('node:path');
+      const srcRoot = path.resolve(__dirname, '..');
+      const budgets = [
+        ['lib/terminalU1Archetypes.js', 320],
+        ['lib/tumorBoardApi.js', 360],
+        ['lib/patientApi.js', 960],
+        ['components/therapy-fit/TherapyFitV4ReceiptStrip.jsx', 260],
+        ['components/therapy-fit/TherapyFitV4Section.jsx', 300],
+      ];
+      for (const [relPath, maxLines] of budgets) {
+        const full = path.join(srcRoot, relPath);
+        expect(fs.existsSync(full), `missing modular file ${relPath}`).toBe(true);
+        const lineCount = fs.readFileSync(full, 'utf8').split('\n').length;
+        expect(lineCount, `${relPath} (${lineCount} lines) exceeds ${maxLines}`).toBeLessThanOrEqual(maxLines);
+      }
     });
   });
 });

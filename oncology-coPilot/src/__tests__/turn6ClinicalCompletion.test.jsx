@@ -572,6 +572,19 @@ describe('Turn 6 D5 — Clinical MTB packet markdown', () => {
     const somaticSection = md.split('## Germline variants')[0];
     expect((somaticSection.match(/TP53 p\.R175H/g) || []).length).toBe(1);
   });
+
+  it('reads decoder SHA from artifact_locks[crispro_8d_bilinear_decoder_v2.json]', () => {
+    const md = buildClinicalMtbPacketMarkdown({
+      patientId: 'PT-0041',
+      v4Data: {
+        artifact_locks: {
+          'crispro_8d_bilinear_decoder_v2.json':
+            '189b112a546c70e0d0c07a6983d41329323ebd57b9ae23e164f563b27139a571',
+        },
+      },
+    });
+    expect(md).toContain('189b112a546c70e0');
+  });
 });
 
 describe('Turn 6 — PatientStrategyBoard 6-tab workbench', () => {

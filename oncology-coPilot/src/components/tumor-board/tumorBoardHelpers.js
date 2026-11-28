@@ -155,7 +155,15 @@ export function buildClinicalMtbPacketMarkdown(fields = {}) {
     : (Array.isArray(v4Data?.contraindicated_blacklist) ? v4Data.contraindicated_blacklist : []);
   const activeDoor = doorStateFromV4(v4Data) || doorResolved || '—';
   const parpGate = v4Data?.parp_falsification_gate;
-  const decoderSha = v4Data?.decoder_artifact_sha256
+  const locks = v4Data?.artifact_locks || {};
+  const receipt = v4Data?.bilinear_decoder_receipt || {};
+  const decoderSha =
+    locks['crispro_8d_bilinear_decoder_v2.json']
+    || locks.decoder_artifact_sha256
+    || locks.decoder_sha256
+    || receipt.decoder_sha256
+    || receipt.artifact_sha256
+    || v4Data?.decoder_artifact_sha256
     || v4Data?.decoder_sha
     || v4Data?.provenance?.decoder_artifact_sha256
     || v4Data?.provenance?.decoder_sha

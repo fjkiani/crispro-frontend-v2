@@ -112,6 +112,9 @@ export default function MatrixRegimenHazardPanel({
   const hazard = result?.regimen_hazard || {};
   const matrix = result?.per_drug_empirical_matrix || {};
   const bins = hazard?.genomic_bin_contributions || {};
+  const classifiedAlterations = Array.isArray(result?.classified_alterations)
+    ? result.classified_alterations
+    : (Array.isArray(hazard?.classified_alterations) ? hazard.classified_alterations : []);
 
   return (
     <Box
@@ -262,7 +265,7 @@ export default function MatrixRegimenHazardPanel({
       )}
 
       {Object.keys(bins).length > 0 && (
-        <Box sx={{ overflowX: 'auto' }}>
+        <Box sx={{ overflowX: 'auto', mb: 2 }}>
           <Typography variant="subtitle2" sx={{ mb: 1, color: '#cbd5e1' }}>
             2 Mb Genomic-Bin Pooling Trace
           </Typography>
@@ -288,6 +291,53 @@ export default function MatrixRegimenHazardPanel({
                   </TableRow>
                 )),
               )}
+            </TableBody>
+          </Table>
+        </Box>
+      )}
+
+      {classifiedAlterations.length > 0 && (
+        <Box data-testid="classified-alterations" sx={{ overflowX: 'auto', mb: 2 }}>
+          <Typography variant="subtitle2" sx={{ mb: 1, color: '#cbd5e1' }}>
+            Classified alterations (TERMINAL U1 dosage / zygosity)
+          </Typography>
+          <Table size="small" sx={{ '& td, & th': { color: '#e2e8f0', borderColor: '#1e293b' } }}>
+            <TableHead>
+              <TableRow>
+                <TableCell>Gene</TableCell>
+                <TableCell>HGVS</TableCell>
+                <TableCell>dosage_weight</TableCell>
+                <TableCell>zygosity_weight</TableCell>
+                <TableCell>verdict</TableCell>
+              </TableRow>
+            </TableHead>
+            <TableBody>
+              {classifiedAlterations.map((alt, i) => (
+                <TableRow key={`${alt?.gene || 'g'}-${alt?.hgvs_p || i}`}>
+                  <TableCell>{alt?.gene || '—'}</TableCell>
+                  <TableCell>{alt?.hgvs_p || alt?.hgvs || '—'}</TableCell>
+                  <TableCell>{fmt(alt?.dosage_weight)}</TableCell>
+                  <TableCell>{fmt(alt?.zygosity_weight)}</TableCell>
+                  <TableCell>
+                    {alt?.verdict ? (
+                      <Chip
+                        size="small"
+                        data-testid={`alteration-verdict-${alt.verdict}`}
+                        color={
+                          String(alt.verdict).includes('REVERSION') ||
+                          String(alt.verdict).includes('EXCLUDED')
+                            ? 'warning'
+                            : 'default'
+                        }
+                        label={alt.verdict}
+                        sx={{ maxWidth: 360 }}
+                      />
+                    ) : (
+                      '—'
+                    )}
+                  </TableCell>
+                </TableRow>
+              ))}
             </TableBody>
           </Table>
         </Box>

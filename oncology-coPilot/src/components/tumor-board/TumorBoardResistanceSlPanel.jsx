@@ -34,7 +34,26 @@ function unwrapResistance(body) {
   return body.resistance_prediction || body.prediction || body;
 }
 
-export default function TumorBoardResistanceSlPanel({ patientChart, trialsPayload }) {
+function pickV2TherapySwitchHazards(v4Result, resistanceBody) {
+  const fromV4 =
+    v4Result?.sae_next_hit_trajectory?.v2_therapy_switch_hazards ||
+    v4Result?.therapy_fit_v4?.sae_next_hit_trajectory?.v2_therapy_switch_hazards ||
+    null;
+  const fromRes =
+    resistanceBody?.sae_next_hit_trajectory?.v2_therapy_switch_hazards ||
+    resistanceBody?.v2_therapy_switch_hazards ||
+    null;
+  const raw = fromV4 || fromRes;
+  if (!raw || typeof raw !== 'object') return null;
+  return raw;
+}
+
+export default function TumorBoardResistanceSlPanel({
+  patientChart,
+  trialsPayload,
+  v4Result = null,
+  bundle = null,
+}) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const [resistance, setResistance] = useState(null);
@@ -83,9 +102,13 @@ export default function TumorBoardResistanceSlPanel({ patientChart, trialsPayloa
   const triggers = Array.isArray(resistance?.escalation_triggers) ? resistance.escalation_triggers : [];
   const alternatives = Array.isArray(resistance?.alternatives) ? resistance.alternatives : [];
   const monitoringChanges = resistance?.monitoring_changes;
+  const v2Hazards = pickV2TherapySwitchHazards(v4Result || bundle, resistance);
+  const v2HazardEntries = v2Hazards
+    ? Object.entries(v2Hazards).filter(([, v]) => v && typeof v === 'object')
+    : [];
 
   return (
-    <Card sx={PANEL_CARD_SX}>
+    <Card sx={PANEL_CARD_SX} data-testid="tumor-board-resistance-sl-panel">
       <CardContent>
         <Typography variant="overline" sx={{ color: PANEL_MUTED, letterSpacing: 1.2 }}>
           Resistance &amp; synthetic lethality (RUO)
@@ -216,6 +239,38 @@ export default function TumorBoardResistanceSlPanel({ patientChart, trialsPayloa
                 </Box>
               </>
             )}
+          </Box>
+        )}
+
+        {v2HazardEntries.length > 0 && (
+          <Box data-testid="v2-therapy-switch-hazards" sx={{ mt: 2, mb: 2 }}>
+            <Typography variant="subtitle2" sx={{ mb: 1 }}>
+              v2 therapy switch hazards (TERMINAL U1)
+            </Typography>
+            <Table size="small" sx={{ '& td, & th': { color: '#e2e8f0', borderColor: '#1e293b' } }}>
+              <TableHead>
+                <TableRow>
+                  <TableCell>Switch</TableCell>
+                  <TableCell>h+</TableCell>
+                  <TableCell>p_kill</TableCell>
+                  <TableCell>artifact_sha256</TableCell>
+                </TableRow>
+              </TableHead>
+              <TableBody>
+                {v2HazardEntries.map(([key, row]) => (
+                  <TableRow key={key} data-testid={`v2-hazard-${key}`}>
+                    <TableCell>{key}</TableCell>
+                    <TableCell>{fmtNum(row.h_plus ?? row.h_plus_v2)}</TableCell>
+                    <TableCell>{fmtNum(row.p_kill ?? row.p_kill_v2)}</TableCell>
+                    <TableCell sx={{ fontFamily: 'monospace', fontSize: '0.7rem' }}>
+                      {row.artifact_sha256
+                        ? `${String(row.artifact_sha256).slice(0, 16)}…`
+                        : '—'}
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
           </Box>
         )}
 

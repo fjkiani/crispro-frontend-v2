@@ -14,6 +14,8 @@ import {
   TableCell,
   TableHead,
   TableRow,
+  ToggleButton,
+  ToggleButtonGroup,
   Typography,
 } from '@mui/material';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
@@ -22,12 +24,60 @@ import {
   buildTherapyFitV4Request,
   fetchPatientChart,
   scoreTherapyFitV4,
+  TERMINAL_U1_ARCHETYPE_PRESETS,
 } from '../../lib/patientApi';
 
 function fmtNum(v, digits = 3) {
   if (v === null || v === undefined || v === '') return '—';
   const n = Number(v);
   return Number.isFinite(n) ? n.toFixed(digits) : String(v);
+}
+
+/** Artifact lock keys ReceiptStrip must surface when present (TERMINAL U1 v2). */
+const ARTIFACT_LOCK_DISPLAY = [
+  { keys: ['crispro_8d_bilinear_decoder_v2.json', 'crispro_8d_bilinear_decoder_v2'], label: '8D decoder v2' },
+  { keys: ['evo2_sae_dosage_v1', 'stage1_evo2_sae_variant_dosage_v1', 'evo2_sae_variant_dosage_v1.json'], label: 'Evo2 SAE dosage v1' },
+  { keys: ['multigene_kill_v2', 'stage2_multigene_kill_v2', 'crispro_multigene_kill_v2.json'], label: 'Multigene kill v2' },
+  { keys: ['empirical_matrix_v2', 'stage2_empirical_gene_drug_matrix_v2', 'empirical_gene_drug_matrix_v2.json'], label: 'Empirical matrix v2' },
+  { keys: ['adc_and_ras_two_door_empirical_v1', 'adc_and_ras_two_door_empirical_v1.json'], label: 'ADC+RAS two-door v1' },
+];
+
+/** Priority statistical receipt keys — never truncated away by .slice(0, 4). */
+const PRIORITY_RECEIPT_KEYS = [
+  'h_plus_v2',
+  'p_kill_v2',
+  'contradiction_score_v2',
+  'g_contra_v2',
+  'sl_dosage_weights',
+  'adc_3gate_operator',
+];
+
+function pickArtifactLockEntry(locks, keys) {
+  if (!locks || typeof locks !== 'object') return null;
+  for (const k of keys) {
+    const v = locks[k];
+    if (v == null || v === '') continue;
+    if (typeof v === 'string') return { key: k, sha: v };
+    if (typeof v === 'object') {
+      const sha = v.sha256 || v.canonical_payload_sha256 || v.raw_sha256 || v.hash || null;
+      if (sha) return { key: k, sha: String(sha), extra: v };
+    }
+  }
+  return null;
+}
+
+function formatReceiptValue(v) {
+  if (v == null) return '—';
+  if (typeof v === 'number' && Number.isFinite(v)) return Number(v.toFixed(4)).toString();
+  if (typeof v === 'boolean') return v ? 'true' : 'false';
+  if (typeof v === 'object') {
+    try {
+      return JSON.stringify(v);
+    } catch {
+      return String(v);
+    }
+  }
+  return String(v);
 }
 
 function TierCompletenessChips({ tierCompleteness }) {
@@ -68,15 +118,29 @@ function ReceiptStrip({ response }) {
   const twoDoor = response?.two_door_arbiter_receipt;
   const bilinear = response?.bilinear_decoder_receipt;
   const locks = response?.artifact_locks || {};
-  const sha =
-    locks['crispro_8d_bilinear_decoder_v2.json'] ||
-    locks.decoder_artifact_sha256 ||
-    locks.decoder_sha256 ||
-    null;
-  if (!twoDoor && !bilinear && !sha) return null;
+  const parpGate = response?.parp_falsification_gate;
+  const lockRows = ARTIFACT_LOCK_DISPLAY.map(({ keys, label }) => {
+    const hit = pickArtifactLockEntry(locks, keys);
+    return hit ? { label, ...hit } : null;
+  }).filter(Boolean);
+  // Fallback legacy decoder SHA if named lock missing
+  if (!lockRows.some((r) => r.label === '8D decoder v2')) {
+    const legacy =
+      locks.decoder_artifact_sha256 || locks.decoder_sha256 || null;
+    if (legacy) {
+      lockRows.unshift({
+        label: '8D decoder v2',
+        key: 'decoder_artifact_sha256',
+        sha: String(legacy),
+      });
+    }
+  }
+  const hasParp = parpGate && typeof parpGate === 'object';
+  if (!twoDoor && !bilinear && lockRows.length === 0 && !hasParp) return null;
   return (
     <Accordion
       disableGutters
+      data-testid="therapy-fit-receipt-strip"
       sx={{
         mb: 1.5,
         bgcolor: '#0b1220',
@@ -87,7 +151,7 @@ function ReceiptStrip({ response }) {
     >
       <AccordionSummary expandIcon={<ExpandMoreIcon sx={{ color: '#94a3b8' }} />}>
         <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
-          Clinical audit receipts (arbiter / decoder / artifact locks)
+          Clinical audit receipts (arbiter / decoder / artifact locks / PARP gate)
         </Typography>
       </AccordionSummary>
       <AccordionDetails>
@@ -102,10 +166,53 @@ function ReceiptStrip({ response }) {
               bilinear_decoder_receipt: {typeof bilinear === 'string' ? bilinear : JSON.stringify(bilinear, null, 2)}
             </Typography>
           )}
-          {sha && (
-            <Typography variant="caption" sx={{ fontFamily: 'monospace' }}>
-              decoder_artifact_sha256: {String(sha).slice(0, 16)}…
+          {lockRows.map((row) => (
+            <Typography
+              key={row.key}
+              variant="caption"
+              data-testid={`artifact-lock-${row.key}`}
+              sx={{ fontFamily: 'monospace', display: 'block' }}
+            >
+              {row.label} ({row.key}): {String(row.sha).slice(0, 16)}…
             </Typography>
+          ))}
+          {hasParp && (
+            <Box data-testid="parp-falsification-gate" sx={{ mt: 0.5 }}>
+              <Typography variant="caption" sx={{ fontWeight: 700, display: 'block' }}>
+                parp_falsification_gate
+              </Typography>
+              <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap sx={{ my: 0.5 }}>
+                {parpGate.status != null && (
+                  <Chip size="small" label={`status: ${parpGate.status}`} />
+                )}
+                {parpGate.falsified != null && (
+                  <Chip
+                    size="small"
+                    color={parpGate.falsified ? 'error' : 'default'}
+                    label={`falsified: ${String(parpGate.falsified)}`}
+                  />
+                )}
+                {parpGate.reason != null && (
+                  <Chip
+                    size="small"
+                    variant="outlined"
+                    color={
+                      String(parpGate.reason).includes('REVERSION') ||
+                      String(parpGate.reason).includes('FALSIFIED')
+                        ? 'warning'
+                        : 'default'
+                    }
+                    label={`reason: ${parpGate.reason}`}
+                  />
+                )}
+              </Stack>
+              {(parpGate.reason === 'EVO2_READING_FRAME_REVERSION_DETECTED' ||
+                parpGate.reason === 'GENOTYPE_FALSIFIED') && (
+                <Typography variant="caption" sx={{ color: '#fbbf24', display: 'block' }}>
+                  TERMINAL U1 reversion / genotype falsification active — PARP claims gated.
+                </Typography>
+              )}
+            </Box>
           )}
         </Stack>
       </AccordionDetails>
@@ -113,9 +220,13 @@ function ReceiptStrip({ response }) {
   );
 }
 
-function formatReceiptEntries(statisticalReceipts) {
+/**
+ * Surface TERMINAL U1 v2 receipts first; never let .slice(0, 4) hide
+ * h_plus_v2 / p_kill_v2 / contradiction_score_v2 / adc_3gate_operator / sl_dosage_weights.
+ */
+export function formatReceiptEntries(statisticalReceipts) {
   if (Array.isArray(statisticalReceipts)) {
-    return statisticalReceipts.slice(0, 4).map((r, ri) => ({
+    return statisticalReceipts.map((r, ri) => ({
       key: ri,
       text:
         typeof r === 'string'
@@ -126,20 +237,27 @@ function formatReceiptEntries(statisticalReceipts) {
     }));
   }
   if (statisticalReceipts && typeof statisticalReceipts === 'object') {
-    return Object.entries(statisticalReceipts)
-      .filter(([, v]) => v !== null && v !== undefined)
-      .slice(0, 4)
-      .map(([k, v]) => {
-        let text;
-        if (typeof v === 'number' || typeof v === 'boolean' || typeof v === 'string') {
-          text = `${k}: ${typeof v === 'number' ? fmtNum(v) : String(v)}`;
-        } else if (v && typeof v === 'object') {
-          text = `${k}: {${Object.keys(v).slice(0, 3).join(', ')}}`;
-        } else {
-          text = `${k}: ${String(v)}`;
-        }
-        return { key: k, text };
-      });
+    const entries = Object.entries(statisticalReceipts).filter(
+      ([, v]) => v !== null && v !== undefined,
+    );
+    const priority = [];
+    const rest = [];
+    for (const [k, v] of entries) {
+      const row = {
+        key: k,
+        text:
+          typeof v === 'number' || typeof v === 'boolean' || typeof v === 'string'
+            ? `${k}: ${typeof v === 'number' ? fmtNum(v) : String(v)}`
+            : v && typeof v === 'object'
+              ? `${k}: ${formatReceiptValue(v)}`
+              : `${k}: ${String(v)}`,
+      };
+      if (PRIORITY_RECEIPT_KEYS.includes(k)) priority.push(row);
+      else rest.push(row);
+    }
+    // Always keep all priority keys; cap non-priority to keep UI readable
+    const cappedRest = rest.slice(0, Math.max(0, 8 - priority.length));
+    return [...priority, ...cappedRest];
   }
   return [];
 }
@@ -206,12 +324,18 @@ function RankedDrugTable({ drugs }) {
                     ))}
                   </Stack>
                 </TableCell>
-                <TableCell sx={{ maxWidth: 260 }}>
+                <TableCell sx={{ maxWidth: 320 }} data-testid="drug-statistical-receipts">
                   {receiptEntries.length === 0 ? (
                     <Typography variant="caption">—</Typography>
                   ) : (
                     receiptEntries.map((r) => (
-                      <Typography key={r.key} variant="caption" display="block">
+                      <Typography
+                        key={r.key}
+                        variant="caption"
+                        display="block"
+                        data-testid={`receipt-${r.key}`}
+                        sx={{ wordBreak: 'break-word' }}
+                      >
                         {r.text}
                       </Typography>
                     ))
@@ -234,6 +358,7 @@ function RankedDrugTable({ drugs }) {
  */
 export default function TherapyFitV4Section({ patientId, onChart, onResponse, onV4Loaded }) {
   const [state, setState] = useState({ loading: false, error: null, warning: null, response: null, request: null });
+  const [archetypeId, setArchetypeId] = useState(null);
   // Keep parent callbacks out of the score effect deps to avoid re-fetch loops.
   const onChartRef = useRef(onChart);
   const onResponseRef = useRef(onResponse);
@@ -247,8 +372,20 @@ export default function TherapyFitV4Section({ patientId, onChart, onResponse, on
     onV4LoadedRef.current?.(data);
   }, []);
 
+  const scoreRequest = useCallback(async (request, warning = null) => {
+    try {
+      const response = await scoreTherapyFitV4(request);
+      emit(response);
+      setState({ loading: false, error: null, warning, response, request });
+    } catch (e) {
+      emit(null);
+      setState({ loading: false, error: e.message, warning, response: null, request });
+    }
+  }, [emit]);
+
   const run = useCallback(async () => {
     if (!patientId) return;
+    setArchetypeId(null);
     emit(null);
     setState({ loading: true, error: null, warning: null, response: null, request: null });
     let chart = null;
@@ -270,21 +407,34 @@ export default function TherapyFitV4Section({ patientId, onChart, onResponse, on
           tier2_rna: {},
           tier3_kinetics: { kelim_k: null },
         };
-    try {
-      const response = await scoreTherapyFitV4(request);
-      emit(response);
-      setState({ loading: false, error: null, warning, response, request });
-    } catch (e) {
-      emit(null);
-      setState({ loading: false, error: e.message, warning, response: null, request });
-    }
-  }, [patientId, emit]);
+    await scoreRequest(request, warning);
+  }, [patientId, emit, scoreRequest]);
+
+  const runArchetype = useCallback(async (id) => {
+    const preset = TERMINAL_U1_ARCHETYPE_PRESETS[id];
+    if (!preset) return;
+    setArchetypeId(id);
+    emit(null);
+    setState({ loading: true, error: null, warning: null, response: null, request: null });
+    const request = {
+      patient_id: patientId || `archetype-${id}`,
+      cancer_type: preset.cancer_type,
+      stage: preset.stage,
+      tier1_dna: { ...(preset.tier1_dna || {}) },
+      tier2_rna: { ...(preset.tier2_rna || {}) },
+      tier3_kinetics: { ...(preset.tier3_kinetics || { kelim_k: null }) },
+    };
+    await scoreRequest(request, `Archetype simulation: ${preset.label}`);
+  }, [patientId, emit, scoreRequest]);
 
   useEffect(() => {
     run();
   }, [run]);
 
   const { loading, error, warning, response } = state;
+  const archetypeKeys = ['1a', '1b', '2a', '2b', '3', '4'].filter(
+    (id) => TERMINAL_U1_ARCHETYPE_PRESETS[id],
+  );
 
   return (
     <Box>
@@ -296,6 +446,46 @@ export default function TherapyFitV4Section({ patientId, onChart, onResponse, on
           {loading ? 'Scoring…' : 'Re-run'}
         </Button>
       </Stack>
+
+      <Box data-testid="terminal-u1-archetype-selector" sx={{ mb: 1.5 }}>
+        <Typography variant="caption" sx={{ color: '#94a3b8', display: 'block', mb: 0.75 }}>
+          TERMINAL U1 archetype simulation (optional)
+        </Typography>
+        <ToggleButtonGroup
+          exclusive
+          size="small"
+          value={archetypeId}
+          onChange={(_, v) => {
+            if (v == null) {
+              run();
+              return;
+            }
+            runArchetype(v);
+          }}
+          aria-label="TERMINAL U1 archetype"
+          sx={{
+            flexWrap: 'wrap',
+            '& .MuiToggleButton-root': {
+              color: '#cbd5e1',
+              borderColor: '#334155',
+              textTransform: 'none',
+              px: 1.25,
+            },
+          }}
+        >
+          {archetypeKeys.map((id) => (
+            <ToggleButton key={id} value={id} aria-label={TERMINAL_U1_ARCHETYPE_PRESETS[id].label}>
+              {id}
+            </ToggleButton>
+          ))}
+        </ToggleButtonGroup>
+        {archetypeId && TERMINAL_U1_ARCHETYPE_PRESETS[archetypeId] && (
+          <Typography variant="caption" sx={{ color: '#94a3b8', display: 'block', mt: 0.75 }}>
+            {TERMINAL_U1_ARCHETYPE_PRESETS[archetypeId].label}
+          </Typography>
+        )}
+      </Box>
+
       {warning && <Alert severity="warning" sx={{ mb: 1.5 }}>{warning}</Alert>}
       {loading && (
         <Box sx={{ display: 'flex', justifyContent: 'center', p: 3 }}>

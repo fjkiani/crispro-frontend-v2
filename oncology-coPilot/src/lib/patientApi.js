@@ -261,11 +261,245 @@ function stringifyBiomarkerValue(v) {
   return String(v);
 }
 
+/** TERMINAL U1 v2 mutation fields — copy only when present (never invent defaults). */
+const TERMINAL_U1_MUTATION_OPTIONAL_KEYS = [
+  'consequence',
+  'classification',
+  'clinical_significance',
+  'zygosity',
+  'loh',
+  'vaf',
+  'copy_number',
+  'cna_type',
+  'reversion',
+  'is_reversion',
+  'restores_reading_frame',
+  'evo2_delta_nats',
+  'total_delta_nats',
+  'sae_layer26_focal_peak',
+  'peak_sae',
+  'calibrated_seq_percentile',
+  'live_evo2',
+  'delta_ll_rev_to_wt_nats',
+];
+
+function copyPresentFields(src, keys) {
+  const out = {};
+  if (!src || typeof src !== 'object') return out;
+  for (const k of keys) {
+    if (Object.prototype.hasOwnProperty.call(src, k) && src[k] !== undefined) {
+      out[k] = src[k];
+    }
+  }
+  return out;
+}
+
+/**
+ * Six canonical TERMINAL U1 clinical archetypes for Tumor Board simulation.
+ * Payloads preserve v2 dosage / zygosity / co-amplicon / reversion fields.
+ */
+export const TERMINAL_U1_ARCHETYPE_PRESETS = {
+  '1a': {
+    id: '1a',
+    label: '1a · Biallelic MBD4 + TP53 + PDGFRA VUS (Patient AK)',
+    cancer_type: 'hgsoc',
+    stage: 'IVB',
+    tier1_dna: {
+      mutations: [
+        {
+          gene: 'MBD4',
+          hgvs_p: 'p.K431Nfs*54',
+          consequence: 'frameshift',
+          classification: 'pathogenic',
+          zygosity: 'homozygous',
+          loh: true,
+          vaf: 0.92,
+        },
+        {
+          gene: 'TP53',
+          hgvs_p: 'p.R175H',
+          consequence: 'missense',
+          classification: 'pathogenic',
+          zygosity: 'heterozygous',
+          loh: true,
+          vaf: 0.68,
+        },
+        {
+          gene: 'PDGFRA',
+          hgvs_p: 'p.S755P',
+          consequence: 'missense',
+          classification: 'VUS',
+          clinical_significance: 'uncertain_significance',
+          zygosity: 'heterozygous',
+          loh: false,
+          vaf: 0.41,
+          evo2_delta_nats: -0.12,
+          sae_layer26_focal_peak: 0.08,
+        },
+      ],
+      mbd4_lof: true,
+      tumor_purity: 0.78,
+      hrd_score: null,
+      tmb_score: null,
+      msi_status: 'MSS',
+    },
+    tier2_rna: {},
+    tier3_kinetics: { kelim_k: null },
+  },
+  '1b': {
+    id: '1b',
+    label: '1b · Monoallelic MBD4 heterozygous carrier',
+    cancer_type: 'hgsoc',
+    stage: 'unknown',
+    tier1_dna: {
+      mutations: [
+        {
+          gene: 'MBD4',
+          hgvs_p: 'p.K431Nfs*54',
+          consequence: 'frameshift',
+          classification: 'pathogenic',
+          zygosity: 'heterozygous',
+          loh: false,
+          vaf: 0.47,
+        },
+      ],
+      mbd4_lof: false,
+      tumor_purity: 0.55,
+      msi_status: 'Unknown',
+    },
+    tier2_rna: {},
+    tier3_kinetics: { kelim_k: null },
+  },
+  '2a': {
+    id: '2a',
+    label: '2a · Biallelic BRCA1 p.E23Vfs*17 HRD',
+    cancer_type: 'hgsoc',
+    stage: 'III',
+    tier1_dna: {
+      mutations: [
+        {
+          gene: 'BRCA1',
+          hgvs_p: 'p.E23Vfs*17',
+          consequence: 'frameshift',
+          classification: 'pathogenic',
+          zygosity: 'homozygous',
+          loh: true,
+          vaf: 0.88,
+        },
+      ],
+      brca1_mut: true,
+      hrd_score: 58,
+      tumor_purity: 0.72,
+      msi_status: 'MSS',
+    },
+    tier2_rna: {},
+    tier3_kinetics: { kelim_k: null },
+  },
+  '2b': {
+    id: '2b',
+    label: '2b · C-term polymorphic BRCA2 p.K3326*',
+    cancer_type: 'hgsoc',
+    stage: 'unknown',
+    tier1_dna: {
+      mutations: [
+        {
+          gene: 'BRCA2',
+          hgvs_p: 'p.K3326*',
+          consequence: 'stop_gained',
+          classification: 'benign',
+          clinical_significance: 'benign',
+          zygosity: 'heterozygous',
+          loh: false,
+          vaf: 0.49,
+        },
+      ],
+      brca2_mut: true,
+      hrd_score: 12,
+      tumor_purity: 0.60,
+      msi_status: 'MSS',
+    },
+    tier2_rna: {},
+    tier3_kinetics: { kelim_k: null },
+  },
+  '3': {
+    id: '3',
+    label: '3 · 19q12 co-amplicon CCNE1 + URI1 (2 Mb pooled)',
+    cancer_type: 'hgsoc',
+    stage: 'IV',
+    tier1_dna: {
+      mutations: [
+        {
+          gene: 'CCNE1',
+          cna_type: 'amplification',
+          copy_number: 8.5,
+          consequence: 'amplification',
+        },
+        {
+          gene: 'URI1',
+          cna_type: 'amplification',
+          copy_number: 8.2,
+          consequence: 'amplification',
+        },
+      ],
+      ccne1_amp: true,
+      ccne1_cn: 8.5,
+      cna: [
+        { gene: 'CCNE1', copy_number: 8.5, cna_type: 'amplification' },
+        { gene: 'URI1', copy_number: 8.2, cna_type: 'amplification' },
+      ],
+      tumor_purity: 0.70,
+      msi_status: 'MSS',
+    },
+    tier2_rna: {},
+    tier3_kinetics: { kelim_k: null },
+  },
+  '4': {
+    id: '4',
+    label: '4 · Post-PARP cis reading-frame reversion (BRCA1)',
+    cancer_type: 'hgsoc',
+    stage: 'IV',
+    tier1_dna: {
+      mutations: [
+        {
+          gene: 'BRCA1',
+          hgvs_p: 'p.E23Vfs*17',
+          consequence: 'frameshift',
+          classification: 'pathogenic',
+          zygosity: 'heterozygous',
+          loh: true,
+          vaf: 0.55,
+        },
+        {
+          gene: 'BRCA1',
+          hgvs_p: 'p.E23_V24delinsV',
+          consequence: 'inframe_indel',
+          classification: 'reversion',
+          reversion: true,
+          is_reversion: true,
+          restores_reading_frame: true,
+          zygosity: 'heterozygous',
+          loh: false,
+          vaf: 0.22,
+          evo2_delta_nats: 0.05,
+          delta_ll_rev_to_wt_nats: -0.4,
+        },
+      ],
+      brca1_mut: true,
+      hrd_score: 28,
+      tumor_purity: 0.65,
+      msi_status: 'MSS',
+    },
+    tier2_rna: {},
+    tier3_kinetics: { kelim_k: null },
+  },
+};
+
 /**
  * Always returns a valid TherapyFitV4Request:
  * { patient_id, cancer_type, stage, tier1_dna, tier2_rna, tier3_kinetics }
  * Overlays chart.tumor_context / mutations / biomarkers onto any existing therapy_fit_v4_input.
  * Never coerces null/undefined biomarkers to 0.
+ * Preserves TERMINAL U1 v2 mutation + tier1_dna fields when present.
  */
 export function buildTherapyFitV4Request(chart, patientId) {
   const pid = firstDefined(patientId, chart?.patientId, chart?.patient_id, chart?.id);
@@ -286,19 +520,27 @@ export function buildTherapyFitV4Request(chart, patientId) {
 
   const existingTier1 = existing.tier1_dna && typeof existing.tier1_dna === 'object' ? { ...existing.tier1_dna } : {};
   const existingMuts = Array.isArray(existingTier1.mutations) ? existingTier1.mutations : [];
-  // Prefer structured objects when available; otherwise keep string tokens / existing
+  // Prefer structured objects when available; preserve TERMINAL U1 v2 fields (no fabricated defaults).
   const structuredMuts = mutationObjs
     .filter((m) => typeof m === 'object' && !m._token)
-    .map((m) => ({
-      gene: firstDefined(m.gene, m.hugo_gene_symbol),
-      hgvs_p: firstDefined(m.hgvs_p, m.protein_change) || undefined,
-      hgvs_c: firstDefined(m.hgvs_c) || undefined,
-      variant_type: firstDefined(m.variant_type) || undefined,
-      chrom: firstDefined(m.chrom, m.chromosome) || undefined,
-      pos: firstDefined(m.pos, m.start_position) || undefined,
-      ref: firstDefined(m.ref, m.reference_allele) || undefined,
-      alt: firstDefined(m.alt, m.tumor_seq_allele2) || undefined,
-    }))
+    .map((m) => {
+      const base = {
+        gene: firstDefined(m.gene, m.hugo_gene_symbol),
+        hgvs_p: firstDefined(m.hgvs_p, m.protein_change) || undefined,
+        hgvs_c: firstDefined(m.hgvs_c) || undefined,
+        variant_type: firstDefined(m.variant_type) || undefined,
+        chrom: firstDefined(m.chrom, m.chromosome) || undefined,
+        pos: firstDefined(m.pos, m.start_position) || undefined,
+        ref: firstDefined(m.ref, m.reference_allele) || undefined,
+        alt: firstDefined(m.alt, m.tumor_seq_allele2) || undefined,
+      };
+      Object.assign(base, copyPresentFields(m, TERMINAL_U1_MUTATION_OPTIONAL_KEYS));
+      // Drop undefined core keys for a clean payload
+      Object.keys(base).forEach((k) => {
+        if (base[k] === undefined) delete base[k];
+      });
+      return base;
+    })
     .filter((m) => m.gene);
 
   let mutations;
@@ -335,8 +577,31 @@ export function buildTherapyFitV4Request(chart, patientId) {
   if (ugt1a1 !== null && ugt1a1 !== undefined && ugt1a1 !== '') pgx.ugt1a1 = String(ugt1a1);
   else if (Object.prototype.hasOwnProperty.call(pgxSrc, 'ugt1a1') && pgxSrc.ugt1a1 == null) pgx.ugt1a1 = null;
 
+  const tier1Extras = copyPresentFields(
+    { ...existingTier1, ...tumor, ...biomarkers },
+    [
+      'tumor_purity',
+      'seq_scores',
+      's3_score',
+      'ccne1_amp',
+      'ccne1_cn',
+      'mbd4_lof',
+      'arid1a_lof',
+      'pten_loss',
+      'erbb2_amp_or_mut',
+      'nras_mut',
+      'cna',
+    ],
+  );
+  // Prefer explicit chart/tumor values over stale existing when present
+  for (const k of Object.keys(tier1Extras)) {
+    const preferred = firstDefined(tumor[k], biomarkers[k], existingTier1[k]);
+    if (preferred !== null && preferred !== undefined) tier1Extras[k] = preferred;
+  }
+
   const tier1_dna = {
     ...existingTier1,
+    ...tier1Extras,
     mutations,
     hrd_score: hrdScore,
     tmb_score: tmbScore,

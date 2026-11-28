@@ -585,7 +585,12 @@ export default function PatientStrategyBoard({ patientId: patientIdProp, onPatie
           <TabPanel value={activeTab} index={2}>
             <Box sx={{ px: 2, pb: 3 }}>
               <Ca125KineticsTrajectoryCard patientId={patientId} patientChart={chart} />
-              <TumorBoardResistanceSlPanel patientChart={chart} trialsPayload={trialsPayload} />
+              <TumorBoardResistanceSlPanel
+                patientChart={chart}
+                trialsPayload={trialsPayload}
+                v4Result={v4Data}
+                bundle={v4Data}
+              />
             </Box>
           </TabPanel>
 

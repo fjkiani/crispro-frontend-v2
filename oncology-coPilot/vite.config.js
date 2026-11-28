@@ -65,7 +65,22 @@ export default defineConfig({
   },
 
   server: {
-    // No proxy — API calls use API_ROOT env var
+    port: 5173,
+    // Dev proxy: when VITE_API_ROOT is unset, fetch('/api/...') hits Vite and
+    // is forwarded to the FastAPI backend. Override with VITE_DEV_PROXY_TARGET.
+    proxy: {
+      '/api': {
+        target: process.env.VITE_DEV_PROXY_TARGET || 'http://127.0.0.1:8000',
+        changeOrigin: true,
+        secure: false,
+      },
+      '/ws': {
+        target: process.env.VITE_DEV_PROXY_TARGET || 'http://127.0.0.1:8000',
+        changeOrigin: true,
+        secure: false,
+        ws: true,
+      },
+    },
   },
 
   logLevel: 'warn',

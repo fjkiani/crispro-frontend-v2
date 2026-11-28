@@ -7,7 +7,12 @@ const PopulationLayout = ({ flowData, riskData, mutationData, triageData }) => {
   return (
     <div className="grid grid-cols-12 gap-6">
       <div className="col-span-12 lg:col-span-3">
-        <OverviewColumn />
+        <OverviewColumn
+          flowData={flowData}
+          riskData={riskData}
+          triageData={triageData}
+          mutationData={mutationData}
+        />
       </div>
       <div className="col-span-12 lg:col-span-6">
         <TrendsColumn flowData={flowData} riskData={riskData} mutationData={mutationData} />
@@ -19,4 +24,4 @@ const PopulationLayout = ({ flowData, riskData, mutationData, triageData }) => {
   );
 };
 
-export default PopulationLayout; 
+export default PopulationLayout;

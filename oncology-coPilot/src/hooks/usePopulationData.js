@@ -35,11 +35,12 @@ const usePopulationData = () => {
                 const flowColors = ['#8884d8', '#83a6ed', '#8dd1e1', '#82ca9d', '#a4de6c'];
                 const riskColors = ['#ef4444', '#f97316', '#facc15', '#4ade80'];
 
+                const asList = (body) => (Array.isArray(body?.data) ? body.data : (Array.isArray(body) ? body : []));
                 setData({
-                    flow: flowData.data.map((item, index) => ({ ...item, fill: flowColors[index % flowColors.length] })),
-                    risk: riskData.data.map((item, index) => ({ ...item, fill: riskColors[index % riskColors.length] })),
-                    mutations: mutationsData.data,
-                    triage: triageData.data,
+                    flow: asList(flowData).map((item, index) => ({ ...item, fill: flowColors[index % flowColors.length] })),
+                    risk: asList(riskData).map((item, index) => ({ ...item, fill: riskColors[index % riskColors.length] })),
+                    mutations: asList(mutationsData),
+                    triage: asList(triageData),
                 });
 
             } catch (err) {

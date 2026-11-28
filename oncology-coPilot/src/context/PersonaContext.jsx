@@ -228,6 +228,8 @@ export const PersonaProvider = ({ children }) => {
     derivedPersona,
     personaOverride,
     setPersona,
+    // Alias for Navbar / portal switcher consumers
+    setPersonaOverride: setPersona,
     hasPageAccess,
     hasFeatureAccess,
     getAccessiblePages,

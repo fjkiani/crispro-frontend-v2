@@ -32,16 +32,21 @@ import EvidenceVault from '../../components/ayesha/tumor-board/EvidenceVault';
 import TumorBoardTrials from '../../components/ayesha/tumor-board/TumorBoardTrials';
 import TherapyFitV4Section from '../../components/therapy-fit/TherapyFitV4Section';
 import {
+  Ca125KineticsTrajectoryCard,
+  ImmunotherapyArbiterPanel,
+  MatrixRegimenHazardPanel,
   TumorBoardEvidencePanel,
   TumorBoardPgxPanel,
   TumorBoardResistanceSlPanel,
   TumorBoardSignOffPanel,
+  UniversalTrialsRankerPanel,
 } from '../../components/tumor-board';
 import {
   DEFAULT_PATIENT_ID,
   deriveDoctor8dVectorFromV4,
   fetchDoctorCaseResolution,
   fetchPatientRoster,
+  isAyeshaPatient,
   matchTrials,
 } from '../../lib/patientApi';
 import {
@@ -100,103 +105,105 @@ export default function PatientStrategyBoard({ patientId: patientIdProp, onPatie
   const [level, setLevel] = useState('l1');
   const [scenarioId, setScenarioId] = useState(null);
   const [l3ScenarioId, setL3ScenarioId] = useState(null);
-  const [efficacyMode] = useState('comprehensive');
-  const [activeTab, setActiveTab] = useState(0);
-  const [localPatientId, setLocalPatientId] = useState(patientIdProp || DEFAULT_PATIENT_ID);
+  const [patientId, setPatientId] = useState(patientIdProp || DEFAULT_PATIENT_ID);
   const [roster, setRoster] = useState([]);
   const [rosterError, setRosterError] = useState(null);
   const [chart, setChart] = useState(null);
   const [v4Data, setV4Data] = useState(null);
+  const [activeTab, setActiveTab] = useState(0);
   const [trialsPayload, setTrialsPayload] = useState(null);
-  const [orderedTests, setOrderedTests] = useState([]);
   const [caseResolution, setCaseResolution] = useState(null);
-  const [caseError, setCaseError] = useState(null);
   const [caseLoading, setCaseLoading] = useState(false);
+  const [caseError, setCaseError] = useState(null);
+  const [orderedTests, setOrderedTests] = useState([]);
+  const [regimenHazardResult, setRegimenHazardResult] = useState(null);
+  const [bilinearTrials, setBilinearTrials] = useState(null);
+  const [pathATrials, setPathATrials] = useState(null);
+  const [selectedTrialsForMtb, setSelectedTrialsForMtb] = useState([]);
 
   useEffect(() => {
-    if (patientIdProp) setLocalPatientId(patientIdProp);
-  }, [patientIdProp]);
+    if (patientIdProp && patientIdProp !== patientId) setPatientId(patientIdProp);
+  }, [patientIdProp]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const handlePatientSelect = (id) => {
+    setPatientId(id);
+    setChart(null);
+    setV4Data(null);
+    setTrialsPayload(null);
+    setCaseResolution(null);
+    setRegimenHazardResult(null);
+    setBilinearTrials(null);
+    setPathATrials(null);
+    setSelectedTrialsForMtb([]);
+    setOrderedTests([]);
+    onPatientChange?.(id);
+  };
 
   useEffect(() => {
     let cancelled = false;
     fetchPatientRoster()
-      .then((r) => {
-        if (cancelled) return;
-        setRoster(r.roster || []);
-        setRosterError(r.error || null);
-      })
-      .catch((e) => !cancelled && setRosterError(e.message));
+      .then((rows) => { if (!cancelled) setRoster(Array.isArray(rows) ? rows : []); })
+      .catch((e) => { if (!cancelled) setRosterError(e.message); });
     return () => { cancelled = true; };
   }, []);
 
-  const patientId = localPatientId;
-  const legacyBundleEnabled = LEGACY_BUNDLE_PATIENTS.has(patientId);
+  const legacyBundleEnabled = LEGACY_BUNDLE_PATIENTS.has(patientId)
+    || LEGACY_BUNDLE_PATIENTS.has(String(patientId).toUpperCase());
 
-  const handlePatientSelect = (id) => {
-    setLocalPatientId(id);
-    setChart(null);
-    setV4Data(null);
-    setTrialsPayload(null);
-    setOrderedTests([]);
-    setCaseResolution(null);
-    setActiveTab(0);
-    onPatientChange?.(id);
-  };
+  const {
+    data: bundle,
+    loading: bundleLoading,
+    error: bundleError,
+    isPreview,
+  } = useTumorBoardBundle({
+    patientId: legacyBundleEnabled ? patientId : null,
+    enabled: legacyBundleEnabled,
+  });
+
+  const {
+    l2Scenarios,
+    l3Scenarios,
+    loading: scenariosLoading,
+    error: scenariosError,
+  } = useAyeshaScenarios({ enabled: legacyBundleEnabled });
+
+  const activeKey = level === 'l1' ? 'L1' : level === 'l2' ? 'L2' : 'L3';
+  const levels = safeObj(bundle?.levels);
+  const activeLevelData = levels[activeKey] || null;
+  const drugs = safeArray(activeLevelData?.efficacy?.drugs);
+  const completeness = safeObj(activeLevelData?.completeness);
+  const missing = safeArray(completeness.missing);
+  const testsNeeded = safeArray(bundle?.tests_needed);
+  const headerMeta = safeObj(bundle?.metadata);
+  const slPayload = activeLevelData?.synthetic_lethality || bundle?.synthetic_lethality || null;
+  const resistanceGate = activeLevelData?.resistance_gate || null;
 
   const rosterOptions = useMemo(() => {
-    const opts = roster.map((p) => ({ id: p.id, label: `${p.name || p.id} (${p.id})` }));
-    if (!opts.some((o) => o.id === patientId)) opts.unshift({ id: patientId, label: patientId });
+    const opts = roster.map((r) => ({
+      id: r.patient_id || r.patientId || r.id,
+      label: `${r.patient_id || r.patientId || r.id}${r.name || r.full_name ? ` — ${r.name || r.full_name}` : ''}`,
+    })).filter((o) => o.id);
+    if (!opts.find((o) => o.id === patientId)) {
+      opts.unshift({ id: patientId, label: patientId });
+    }
     return opts;
   }, [roster, patientId]);
 
-  const { data: scenariosData, isLoading: scenariosLoading, error: scenariosError } = useAyeshaScenarios({
-    enabled: legacyBundleEnabled,
-  });
-  const bundleQuery = useTumorBoardBundle(
-    {
-      level,
-      scenarioId,
-      l3ScenarioId,
-      includeSyntheticLethality: true,
-      efficacyMode,
-    },
-    { enabled: legacyBundleEnabled },
-  );
-  const { data: bundle, error: bundleError } = bundleQuery;
-  const bundleLoading = bundleQuery.isInitialLoading ?? bundleQuery.isLoading;
-
-  const levelsObj = safeObj(bundle?.levels);
-  const activeKey = String(level || 'l1').toUpperCase();
-  const activeLevelData = safeObj(levelsObj?.[activeKey]);
-  const completeness = safeObj(activeLevelData?.completeness);
-  const missing = safeArray(completeness?.missing);
-  const drugs = safeArray(activeLevelData?.efficacy?.drugs);
-  const slPayload = activeLevelData?.synthetic_lethality;
-  const resistanceGate = activeLevelData?.resistance_gate;
-  const testsNeeded = useMemo(() => safeArray(bundle?.tests_needed), [bundle]);
-  const isPreview = Boolean(activeLevelData?.is_preview);
-  const l2Scenarios = useMemo(() => safeArray(scenariosData?.l2_scenarios), [scenariosData]);
-  const l3Scenarios = useMemo(() => safeArray(scenariosData?.l3_scenarios), [scenariosData]);
-
-  const headerMeta = useMemo(() => ({
-    patient_id: chart?.patient_id || chart?.patientId || patientId,
-    contract_version: bundle?.contract_version || bundle?.contractVersion || 'therapy-fit-v4',
-    generated_at: bundle?.generated_at || bundle?.generatedAt || v4Data?.provenance?.scored_at,
-    requested_levels: safeArray(bundle?.requested_levels),
-    run_id: activeLevelData?.efficacy?.provenance?.run_id || v4Data?.provenance?.run_id,
-    efficacy_mode: efficacyMode,
-  }), [bundle, activeLevelData, efficacyMode, chart, patientId, v4Data]);
-
   const topV4DrugNames = useMemo(() => {
     const ranked = safeArray(v4Data?.ranked_drugs);
-    return ranked.map(drugName).filter(Boolean).slice(0, 8);
+    return ranked.slice(0, 5).map(drugName).filter(Boolean);
   }, [v4Data]);
 
-  const unlockAssays = useMemo(() => deriveUnlockAssays({ chart, v4Data }), [chart, v4Data]);
+  const unlockAssays = useMemo(
+    () => deriveUnlockAssays({ chart, v4Data }),
+    [chart, v4Data],
+  );
 
   const evidenceSeedQuery = useMemo(() => {
     const dx = extractDiagnosisLabel(chart);
     const genes = []
+      .concat(chart?.germline_variants || [])
+      .concat(chart?.somatic_mutations || [])
       .concat(chart?.tumor_context?.somatic_mutations || [])
       .concat(chart?.mutations || [])
       .map((m) => (typeof m === 'string' ? m.split(/\s+/)[0] : m?.gene))
@@ -207,15 +214,20 @@ export default function PatientStrategyBoard({ patientId: patientIdProp, onPatie
   }, [chart, v4Data, topV4DrugNames]);
 
   const defaultTrialNct = useMemo(() => {
+    const queued = selectedTrialsForMtb[0];
+    if (queued) return queued;
+    const b = bilinearTrials?.ranked?.[0];
+    if (b?.nct_id) return b.nct_id;
+    const p = pathATrials?.matches?.[0];
+    if (p?.trial_id || p?.nct_id) return p.trial_id || p.nct_id;
     const t = trialsPayload?.trials?.[0];
     return t?.nct_id || t?.nctId || null;
-  }, [trialsPayload]);
+  }, [selectedTrialsForMtb, bilinearTrials, pathATrials, trialsPayload]);
 
-  // Eager matchTrials so Tab 2 (Resistance/SL) and Tab 5 have trialsPayload without waiting for Tab 4.
+  // Keep AK NYC eligibility / vector-search payload available for supplemental section + SL panel.
   useEffect(() => {
     let cancelled = false;
     setTrialsPayload(null);
-    setOrderedTests([]);
     if (!patientId || (!chart && !v4Data)) return undefined;
     (async () => {
       try {
@@ -231,9 +243,7 @@ export default function PatientStrategyBoard({ patientId: patientIdProp, onPatie
         if (!cancelled) setTrialsPayload(null);
       }
     })();
-    return () => {
-      cancelled = true;
-    };
+    return () => { cancelled = true; };
   }, [patientId, chart, v4Data]);
 
   useEffect(() => {
@@ -251,18 +261,14 @@ export default function PatientStrategyBoard({ patientId: patientIdProp, onPatie
       testedAxes: derived.testedAxes,
       germlineVariants: derived.germlineVariants,
     })
-      .then((body) => {
-        if (!cancelled) setCaseResolution(body);
-      })
+      .then((body) => { if (!cancelled) setCaseResolution(body); })
       .catch((e) => {
         if (!cancelled) {
           setCaseError(e.message);
           setCaseResolution(null);
         }
       })
-      .finally(() => {
-        if (!cancelled) setCaseLoading(false);
-      });
+      .finally(() => { if (!cancelled) setCaseLoading(false); });
     return () => { cancelled = true; };
   }, [v4Data, chart]);
 
@@ -273,6 +279,13 @@ export default function PatientStrategyBoard({ patientId: patientIdProp, onPatie
   const toggleOrderedTest = (label) => {
     setOrderedTests((prev) => (
       prev.includes(label) ? prev.filter((x) => x !== label) : [...prev, label]
+    ));
+  };
+
+  const queueTrialForMtb = (nctId) => {
+    if (!nctId) return;
+    setSelectedTrialsForMtb((prev) => (
+      prev.includes(nctId) ? prev : [...prev, nctId]
     ));
   };
 
@@ -287,7 +300,6 @@ export default function PatientStrategyBoard({ patientId: patientIdProp, onPatie
   return (
     <Box sx={{ bgcolor: '#020617', minHeight: '100vh', py: 4, px: { xs: 2, md: 4 } }}>
       <Container maxWidth="2xl">
-        {/* Clinical header — all patients */}
         <Box
           sx={{
             mb: 3,
@@ -341,7 +353,6 @@ export default function PatientStrategyBoard({ patientId: patientIdProp, onPatie
           {rosterError && <Alert severity="warning" sx={{ mt: 1.5 }}>Roster unavailable: {String(rosterError)}</Alert>}
         </Box>
 
-        {/* Universal 5-tab workbench */}
         <Box sx={{ bgcolor: '#0f172a', borderRadius: 3, border: '1px solid #1e293b', overflow: 'hidden' }}>
           <Tabs
             value={activeTab}
@@ -364,12 +375,14 @@ export default function PatientStrategyBoard({ patientId: patientIdProp, onPatie
             }}
           >
             <Tab label="1 · Therapy Fit v4 & Door/Gate" />
-            <Tab label="2 · Resistance / KELIM / SL" />
-            <Tab label="3 · PGx Safety & CPIC" />
-            <Tab label="4 · Trials & Missingness" />
+            <Tab label="2 · Trials & Case Resolution" />
+            <Tab label="3 · Resistance & Monitoring" />
+            <Tab label="4 · PGx Safety & CPIC" />
             <Tab label="5 · Evidence & MTB Sign-Off" />
+            <Tab label="6 · IO & CAR-T Arbiter" />
           </Tabs>
 
+          {/* TAB 1 — Therapy Fit + Matrix Regimen Hazard */}
           <TabPanel value={activeTab} index={0}>
             <Box sx={{ px: 2, pb: 3 }}>
               <TherapyFitV4Section
@@ -377,6 +390,11 @@ export default function PatientStrategyBoard({ patientId: patientIdProp, onPatie
                 onChart={setChart}
                 onV4Loaded={setV4Data}
                 onResponse={setV4Data}
+              />
+              <MatrixRegimenHazardPanel
+                patientId={patientId}
+                v4Result={v4Data}
+                onResult={setRegimenHazardResult}
               />
               {legacyBundleEnabled && (
                 <Accordion
@@ -464,27 +482,33 @@ export default function PatientStrategyBoard({ patientId: patientIdProp, onPatie
             </Box>
           </TabPanel>
 
+          {/* TAB 2 — Universal trials for ALL patients */}
           <TabPanel value={activeTab} index={1}>
             <Box sx={{ px: 2, pb: 3 }}>
-              <TumorBoardResistanceSlPanel patientChart={chart} trialsPayload={trialsPayload} />
-            </Box>
-          </TabPanel>
-
-          <TabPanel value={activeTab} index={2}>
-            <Box sx={{ px: 2, pb: 3 }}>
-              <TumorBoardPgxPanel patientChart={chart} topV4DrugNames={topV4DrugNames} />
-            </Box>
-          </TabPanel>
-
-          <TabPanel value={activeTab} index={3}>
-            <Box sx={{ px: 2, pb: 3 }}>
-              <TumorBoardTrials
+              <UniversalTrialsRankerPanel
                 patientId={patientId}
                 chart={chart}
-                therapyFitResponse={v4Data}
-                onResult={setTrialsPayload}
-                initialResult={trialsPayload}
+                v4Result={v4Data}
+                selectedTrialsForMtb={selectedTrialsForMtb}
+                onQueueForMtb={queueTrialForMtb}
+                onBilinearResult={setBilinearTrials}
+                onPathAResult={setPathATrials}
               />
+
+              {isAyeshaPatient(patientId) && (
+                <Box sx={{ mt: 2 }}>
+                  <Typography variant="subtitle1" sx={{ color: '#cbd5e1', fontWeight: 700, mb: 1 }}>
+                    AK Supplemental · NYC-Metro Ovarian Eligibility Checklist
+                  </Typography>
+                  <TumorBoardTrials
+                    patientId={patientId}
+                    chart={chart}
+                    therapyFitResponse={v4Data}
+                    onResult={setTrialsPayload}
+                    initialResult={trialsPayload}
+                  />
+                </Box>
+              )}
 
               <Box sx={{ mt: 3, p: 2, border: '1px solid #1e293b', borderRadius: 2 }}>
                 <Typography variant="h6" sx={{ color: '#e2e8f0', fontWeight: 700, mb: 1 }}>
@@ -547,6 +571,22 @@ export default function PatientStrategyBoard({ patientId: patientIdProp, onPatie
             </Box>
           </TabPanel>
 
+          {/* TAB 3 — Resistance + CA-125 */}
+          <TabPanel value={activeTab} index={2}>
+            <Box sx={{ px: 2, pb: 3 }}>
+              <Ca125KineticsTrajectoryCard patientId={patientId} patientChart={chart} />
+              <TumorBoardResistanceSlPanel patientChart={chart} trialsPayload={trialsPayload} />
+            </Box>
+          </TabPanel>
+
+          {/* TAB 4 — PGx */}
+          <TabPanel value={activeTab} index={3}>
+            <Box sx={{ px: 2, pb: 3 }}>
+              <TumorBoardPgxPanel patientChart={chart} topV4DrugNames={topV4DrugNames} />
+            </Box>
+          </TabPanel>
+
+          {/* TAB 5 — Evidence + Sign-Off + clinical packet */}
           <TabPanel value={activeTab} index={4}>
             <Box sx={{ px: 2, pb: 3 }}>
               <TumorBoardEvidencePanel
@@ -562,11 +602,22 @@ export default function PatientStrategyBoard({ patientId: patientIdProp, onPatie
                   orderedTests={orderedTests}
                   onOrderedTestsChange={setOrderedTests}
                   pgxClearance={safeArray(chart?.germline_variants).length
-                    ? `${safeArray(chart.germline_variants).length} germline variant(s) on chart — review Tab 3`
+                    ? `${safeArray(chart.germline_variants).length} germline variant(s) on chart — review Tab 4`
                     : 'No actionable CPIC pharmacogene variants recorded'}
                   defaultTrialNct={defaultTrialNct}
+                  regimenHazardResult={regimenHazardResult}
+                  bilinearTrials={bilinearTrials}
+                  pathATrials={pathATrials}
+                  selectedTrialsForMtb={selectedTrialsForMtb}
                 />
               </Box>
+            </Box>
+          </TabPanel>
+
+          {/* TAB 6 — IO / CAR-T Arbiter */}
+          <TabPanel value={activeTab} index={5}>
+            <Box sx={{ px: 2, pb: 3 }}>
+              <ImmunotherapyArbiterPanel />
             </Box>
           </TabPanel>
         </Box>

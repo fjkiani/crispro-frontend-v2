@@ -114,6 +114,16 @@ vi.mock('../components/tumor-board', () => ({
   TumorBoardPgxPanel: () => <div data-testid="mock-pgx">PGx</div>,
   TumorBoardResistanceSlPanel: () => <div data-testid="mock-resistance">Resistance</div>,
   TumorBoardSignOffPanel: () => <div data-testid="mock-signoff">SignOff</div>,
+  MatrixRegimenHazardPanel: () => <div data-testid="matrix-regimen-hazard-panel">Hazard</div>,
+  Ca125KineticsTrajectoryCard: () => <div data-testid="ca125-kinetics-card">CA125</div>,
+  ImmunotherapyArbiterPanel: () => <div data-testid="immunotherapy-arbiter-panel">IO</div>,
+  UniversalTrialsRankerPanel: () => <div data-testid="universal-trials-ranker-panel">UniversalTrials</div>,
+  drugName: (d) => d?.drug_name || d?.drug || d?.name || '',
+  extractDiagnosisLabel: () => '—',
+  defaultTherapy: () => '',
+  doorStateFromV4: () => null,
+  buildMtbPacket: () => '',
+  buildClinicalMtbPacketMarkdown: () => '',
 }));
 
 vi.mock('../components/ayesha/tumor-board/TumorBoardTrials', () => ({
@@ -162,30 +172,31 @@ describe('SIGNED_AXIS_8D canonical keys', () => {
   });
 });
 
-describe('PatientStrategyBoard 5-tab workbench', () => {
-  it('renders all five MTB tabs for non-AK patients (PT-0112)', async () => {
+describe('PatientStrategyBoard 6-tab workbench', () => {
+  it('renders all six MTB tabs for non-AK patients (PT-0112)', async () => {
     await act(async () => {
       renderWithProviders(<PatientStrategyBoard patientId="PT-0112" />);
     });
     expect(screen.getByText(/Molecular Tumor Board Workbench/i)).toBeInTheDocument();
     const tabs = screen.getAllByRole('tab');
-    expect(tabs).toHaveLength(5);
+    expect(tabs).toHaveLength(6);
     expect(tabs.map((t) => t.textContent)).toEqual([
       '1 · Therapy Fit v4 & Door/Gate',
-      '2 · Resistance / KELIM / SL',
-      '3 · PGx Safety & CPIC',
-      '4 · Trials & Missingness',
+      '2 · Trials & Case Resolution',
+      '3 · Resistance & Monitoring',
+      '4 · PGx Safety & CPIC',
       '5 · Evidence & MTB Sign-Off',
+      '6 · IO & CAR-T Arbiter',
     ]);
     expect(screen.queryByText(/only available for PT-0041/i)).not.toBeInTheDocument();
   });
 
-  it('renders all five MTB tabs for PT-0055', async () => {
+  it('renders all six MTB tabs for PT-0055', async () => {
     await act(async () => {
       renderWithProviders(<PatientStrategyBoard patientId="PT-0055" />);
     });
     expect(screen.getByText(/Molecular Tumor Board Workbench/i)).toBeInTheDocument();
-    expect(screen.getAllByRole('tab')).toHaveLength(5);
+    expect(screen.getAllByRole('tab')).toHaveLength(6);
     expect(screen.queryByText(/only available for PT-0041/i)).not.toBeInTheDocument();
   });
 });

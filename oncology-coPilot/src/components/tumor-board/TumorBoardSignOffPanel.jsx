@@ -26,6 +26,7 @@ import {
   submitTumorBoardDecision,
 } from '../../lib/patientApi';
 import {
+  buildClinicalMtbPacketMarkdown,
   buildMtbPacket,
   defaultTherapy,
   doorStateFromV4,
@@ -42,6 +43,8 @@ const ORDERED_TEST_OPTIONS = [
   { id: 'pharmacogenomic_retest', label: 'Pharmacogenomic retest' },
 ];
 
+export { buildClinicalMtbPacketMarkdown };
+
 export default function TumorBoardSignOffPanel({
   patientId,
   patientChart,
@@ -50,6 +53,10 @@ export default function TumorBoardSignOffPanel({
   pgxClearance = '',
   defaultTrialNct = null,
   onOrderedTestsChange,
+  regimenHazardResult = null,
+  bilinearTrials = null,
+  pathATrials = null,
+  selectedTrialsForMtb = [],
 }) {
   const [attending, setAttending] = useState('');
   const [therapy, setTherapy] = useState(() => defaultTherapy(v4Data));
@@ -139,26 +146,57 @@ export default function TumorBoardSignOffPanel({
     }
   };
 
+  const packetFields = () => ({
+    patientId,
+    attending,
+    therapy,
+    trialNct,
+    door,
+    rationale,
+    orderedTests,
+    pgxClearance: pgxLocal,
+    status: consensus,
+    patientChart,
+    v4Data,
+    regimenHazardResult,
+    bilinearTrials,
+    pathATrials,
+    selectedTrialsForMtb,
+    decisions: history,
+  });
+
   const copyPacket = async () => {
-    const md = buildMtbPacket({
-      patientId,
-      attending,
-      therapy,
-      trialNct,
-      door,
-      rationale,
-      orderedTests,
-      pgxClearance: pgxLocal,
-      status: consensus,
-      patientChart,
-      v4Data,
-    });
+    const md = buildMtbPacket(packetFields());
     try {
       await navigator.clipboard.writeText(md);
       setSubmitOk('MTB packet copied to clipboard.');
     } catch (e) {
       setSubmitError(e?.message || 'Clipboard unavailable.');
     }
+  };
+
+  const copyClinicalPacket = async () => {
+    const md = buildClinicalMtbPacketMarkdown(packetFields());
+    try {
+      await navigator.clipboard.writeText(md);
+      setSubmitOk('Copied!');
+    } catch (e) {
+      setSubmitError(e?.message || 'Clipboard unavailable.');
+    }
+  };
+
+  const downloadClinicalPacket = () => {
+    const md = buildClinicalMtbPacketMarkdown(packetFields());
+    const blob = new Blob([md], { type: 'text/markdown;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `MTB_Packet_${patientId || 'patient'}.md`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+    setSubmitOk('MTB packet downloaded.');
   };
 
   return (
@@ -255,6 +293,22 @@ export default function TumorBoardSignOffPanel({
             </Button>
             <Button variant="outlined" onClick={copyPacket}>
               Copy MTB packet
+            </Button>
+            <Button
+              variant="outlined"
+              color="secondary"
+              onClick={copyClinicalPacket}
+              data-testid="copy-clinical-mtb-packet"
+            >
+              Copy Clinical MTB Packet (Markdown)
+            </Button>
+            <Button
+              variant="outlined"
+              color="secondary"
+              onClick={downloadClinicalPacket}
+              data-testid="download-clinical-mtb-packet"
+            >
+              Download MTB Packet (.md)
             </Button>
             <Button variant="outlined" onClick={() => window.print()}>
               Print / export

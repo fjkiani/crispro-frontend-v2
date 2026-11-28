@@ -1023,3 +1023,190 @@ export async function submitTumorBoardDecision(patientId, decisionPayload = {}) 
 export async function fetchTumorBoardDecisions(patientId) {
   return apiGet(`/api/patients/${encodeURIComponent(patientId)}/tumor-board-decisions`);
 }
+
+/** True for AK / PT-0041 personal portal patients (NYC ovarian eligibility checklist). */
+export function isAyeshaPatient(patientId) {
+  const id = String(patientId || '').trim().toLowerCase();
+  if (!id) return false;
+  return id === 'pt-0041' || id === 'ak' || id === 'ayesha' || id.includes('ayesha');
+}
+
+/**
+ * POST /api/patients/:id/regimen-hazard
+ * Matrix-driven S/P/E + bilateral Noisy-OR regimen kill hazard.
+ */
+export async function evaluatePatientRegimenHazard(
+  patientId,
+  { drugNames = [], regimenMode = 'combination', useSequenceSignal = true } = {},
+) {
+  if (!patientId) throw new Error('patientId required for regimen-hazard');
+  const drug_names = (Array.isArray(drugNames) ? drugNames : [])
+    .map((d) => String(d || '').trim())
+    .filter(Boolean);
+  return apiPost(`/api/patients/${encodeURIComponent(patientId)}/regimen-hazard`, {
+    drug_names,
+    regimen_mode: regimenMode || 'combination',
+    use_sequence_signal: Boolean(useSequenceSignal),
+  });
+}
+
+/**
+ * POST /api/aacr_rag/trials_moa — 609-trial 8D bilinear ranker.
+ * patient_8d MUST use canonical v2 keys (d1_ddr_rs … d8_angio_metabolic_safety).
+ * Response: { trials: { status, engine, ranked: [...] } } (or legacy array).
+ */
+export async function fetchBilinearTrialsMoa({
+  patient8d,
+  disease = null,
+  activeDoor = null,
+  contraindicatedBlacklist = [],
+  parpFalsified = false,
+  v14Subgates = null,
+  topK = 8,
+} = {}) {
+  const patient_8d = patient8d && typeof patient8d === 'object' ? patient8d : null;
+  if (!patient_8d) throw new Error('patient_8d (canonical d1..d8) required for trials_moa');
+  const body = await apiPost('/api/aacr_rag/trials_moa', {
+    patient_8d,
+    disease: disease || null,
+    active_door: activeDoor || null,
+    contraindicated_blacklist: Array.isArray(contraindicatedBlacklist)
+      ? contraindicatedBlacklist
+      : [],
+    parp_falsified: Boolean(parpFalsified),
+    v14_subgates: v14Subgates || null,
+    top_k: topK,
+  });
+  const ranked = Array.isArray(body?.trials?.ranked)
+    ? body.trials.ranked
+    : (Array.isArray(body?.trials) ? body.trials : []);
+  return {
+    ...body,
+    ranked,
+    engine: body?.trials?.engine || body?.engine || null,
+    status: body?.trials?.status || body?.status || null,
+  };
+}
+
+/**
+ * POST /api/v1/trials/match_patient — PATH-A mechanism + SL-corroborated matches.
+ * mutations: string[] like ["BRCA1 p.E23Vfs*17"]; biomarkers: Record<string,string>.
+ */
+export async function fetchPathATrialMatches({
+  mutations = [],
+  biomarkers = {},
+  cancerType = null,
+  topK = 6,
+  enableSl = true,
+} = {}) {
+  const muts = (Array.isArray(mutations) ? mutations : [])
+    .map((m) => String(m || '').trim())
+    .filter(Boolean);
+  const bios = {};
+  if (biomarkers && typeof biomarkers === 'object') {
+    Object.entries(biomarkers).forEach(([k, v]) => {
+      if (v === null || v === undefined) return;
+      if (typeof v === 'object') return;
+      bios[k] = String(v);
+    });
+  }
+  return apiPost('/api/v1/trials/match_patient', {
+    mutations: muts,
+    biomarkers: bios,
+    cancer_type: cancerType || null,
+    top_k: topK,
+    enable_sl: Boolean(enableSl),
+  });
+}
+
+/** GET /api/patient/ca125/history/:id */
+export async function fetchPatientCa125History(patientId) {
+  if (!patientId) throw new Error('patientId required for CA-125 history');
+  return apiGet(`/api/patient/ca125/history/${encodeURIComponent(patientId)}`);
+}
+
+/** POST /api/patient/ca125/record/:id?value=&date= */
+export async function recordPatientCa125Draw(patientId, { value, date } = {}) {
+  if (!patientId) throw new Error('patientId required for CA-125 record');
+  if (value === null || value === undefined || value === '') {
+    throw new Error('CA-125 value required');
+  }
+  const qs = new URLSearchParams({
+    value: String(value),
+    date: String(date || new Date().toISOString().slice(0, 10)),
+  });
+  return apiPost(
+    `/api/patient/ca125/record/${encodeURIComponent(patientId)}?${qs.toString()}`,
+    {},
+  );
+}
+
+/** POST /api/immunotherapy/arbiter/score — 3-compartment CAR-T / ICI arbiter (frozen v3). */
+export async function scoreImmunotherapyArbiter(payload = {}) {
+  return apiPost('/api/immunotherapy/arbiter/score', payload);
+}
+
+/** Split combination labels ("Gemcitabine + Carboplatin") into atomic drug tokens. */
+export function splitRegimenDrugTokens(label) {
+  return String(label || '')
+    .split(/\s*[+/]\s*/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+}
+
+/** Top 1–2 ranked_drugs → atomic drug name list for regimen-hazard sandbox. */
+export function deriveDefaultRegimenDrugNames(v4Result, maxRanked = 2) {
+  const ranked = Array.isArray(v4Result?.ranked_drugs) ? v4Result.ranked_drugs : [];
+  const names = [];
+  for (const d of ranked.slice(0, maxRanked)) {
+    const label = firstDefined(d?.drug_name, d?.drug, d?.name, '');
+    for (const tok of splitRegimenDrugTokens(label)) {
+      if (!names.some((n) => n.toLowerCase() === tok.toLowerCase())) names.push(tok);
+    }
+  }
+  return names;
+}
+
+/** Build PATH-A mutation string tokens from chart somatic + germline. */
+export function buildPathAMutationTokens(chart) {
+  const objs = collectMutationObjects(chart);
+  const out = [];
+  const seen = new Set();
+  for (const m of objs) {
+    const tok = m._token || mutationToken(m);
+    if (!tok || seen.has(tok)) continue;
+    seen.add(tok);
+    out.push(tok);
+  }
+  return out;
+}
+
+/** Coerce chart biomarkers to Record<string,string> (no nulls/objects). */
+export function buildPathABiomarkers(chart) {
+  const req = buildMatchPatientRequest(chart || {}, { topK: 6 });
+  return req.biomarkers || {};
+}
+
+/** Extract parp_falsified boolean from Therapy Fit v4 response (no invention). */
+export function extractParpFalsified(v4Result) {
+  const gate = v4Result?.parp_falsification_gate;
+  if (gate === true) return true;
+  if (gate && typeof gate === 'object') {
+    if (gate.falsified === true || gate.tripped === true) return true;
+  }
+  const s = String(gate || '').toUpperCase();
+  return s.includes('FALSIF');
+}
+
+/** Normalize blacklist array of drug names from v4. */
+export function extractContraindicatedBlacklist(v4Result) {
+  const raw =
+    v4Result?.contraindicated_blacklist
+    || v4Result?.blacklisted_drugs
+    || [];
+  const list = Array.isArray(raw) ? raw : Object.values(raw || {});
+  return list
+    .map((x) => (typeof x === 'string' ? x : (x?.drug_name || x?.drug || x?.name || '')))
+    .map((s) => String(s || '').trim())
+    .filter(Boolean);
+}

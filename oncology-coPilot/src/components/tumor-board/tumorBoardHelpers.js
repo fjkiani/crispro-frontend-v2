@@ -55,23 +55,161 @@ export function normalizeHistory(body) {
 }
 
 export function buildMtbPacket(fields) {
+  return buildClinicalMtbPacketMarkdown(fields);
+}
+
+/**
+ * Deterministic Clinical MTB Packet — ONLY live backend-verified fields.
+ * Used by Copy / Download in Tab 5 Sign-Off.
+ */
+export function buildClinicalMtbPacketMarkdown(fields = {}) {
   const {
-    patientId, attending, therapy, trialNct, door, rationale, orderedTests,
-    pgxClearance, status, patientChart, v4Data,
+    patientId,
+    attending,
+    therapy,
+    trialNct,
+    door,
+    rationale,
+    orderedTests,
+    pgxClearance,
+    status,
+    patientChart,
+    v4Data,
+    regimenHazardResult,
+    bilinearTrials,
+    pathATrials,
+    selectedTrialsForMtb,
+    decisions,
   } = fields;
+
   const diagnosis = extractDiagnosisLabel(patientChart) || '—';
+  const mrn = patientChart?.mrn || patientChart?.MRN || '—';
+  const name = patientChart?.name || patientChart?.full_name || patientChart?.initials || '—';
+  const stage = patientChart?.stage || patientChart?.stage_info?.stage || patientChart?.diagnosis?.stage || '—';
+
+  const somatic = []
+    .concat(patientChart?.somatic_mutations || [])
+    .concat(patientChart?.tumor_context?.somatic_mutations || [])
+    .concat(patientChart?.mutations || []);
+  const germline = patientChart?.germline_variants || [];
+  const fmtMut = (m) => {
+    if (typeof m === 'string') return m;
+    const g = m?.gene || '';
+    const h = m?.hgvs_p || m?.variant || m?.protein_change || '';
+    return [g, h].filter(Boolean).join(' ') || JSON.stringify(m);
+  };
+
+  const vec = v4Data?.patient_8d_vector || {};
+  const axisLines = [
+    'd1_ddr_rs',
+    'd2_hibernation_sen',
+    'd3_rtk_egfr_addiction',
+    'd4_ras_raf_oncogenic',
+    'd5_io_effector',
+    'd6_stroma_myeloid_barrier',
+    'd7_surface_adc_payload',
+    'd8_angio_metabolic_safety',
+  ].map((k) => `- ${k}: ${vec[k] ?? '—'}`);
+
+  const ranked = Array.isArray(v4Data?.ranked_drugs) ? v4Data.ranked_drugs : [];
+  const blocked = Array.isArray(v4Data?.blacklisted_drugs)
+    ? v4Data.blacklisted_drugs
+    : (Array.isArray(v4Data?.contraindicated_blacklist) ? v4Data.contraindicated_blacklist : []);
+  const activeDoor = doorStateFromV4(v4Data) || door || '—';
+  const parpGate = v4Data?.parp_falsification_gate;
+  const decoderSha = v4Data?.decoder_sha
+    || v4Data?.provenance?.decoder_sha
+    || v4Data?.scoring_engine_source
+    || '—';
+
+  const hazard = regimenHazardResult?.regimen_hazard || {};
+  const bilinearRanked = Array.isArray(bilinearTrials?.ranked)
+    ? bilinearTrials.ranked
+    : (Array.isArray(bilinearTrials?.trials?.ranked) ? bilinearTrials.trials.ranked : []);
+  const pathMatches = Array.isArray(pathATrials?.matches) ? pathATrials.matches : [];
+  const queued = Array.isArray(selectedTrialsForMtb) ? selectedTrialsForMtb : [];
+  const decisionRows = Array.isArray(decisions) ? decisions : normalizeHistory(decisions);
+
+  const evidencePmids = []
+    .concat(v4Data?.evidence_pmids || [])
+    .concat(patientChart?.evidence_pmids || []);
+  const evidenceNcts = []
+    .concat(queued)
+    .concat(bilinearRanked.map((t) => t.nct_id || t.trial_id).filter(Boolean))
+    .concat(pathMatches.map((t) => t.trial_id || t.nct_id).filter(Boolean));
+
   return [
-    '# Molecular Tumor Board Packet (RUO)',
+    '# Clinical Molecular Tumor Board Packet (RUO)',
     '',
     '**Research Use Only.** Not for clinical decision-making without physician review.',
     '',
-    `Patient ID: ${patientId || '—'}`,
-    `Attending: ${attending || '—'}`,
-    `Consensus: ${status || '—'}`,
-    `Selected therapy: ${therapy || '—'}`,
-    `Trial NCT: ${trialNct || '—'}`,
-    `Door state: ${door || '—'}`,
-    `PGx clearance: ${pgxClearance || '—'}`,
+    '## Demographics',
+    `- Patient ID: ${patientId || '—'}`,
+    `- Name / Initials: ${name}`,
+    `- MRN: ${mrn}`,
+    `- Diagnosis: ${diagnosis}`,
+    `- Stage: ${stage}`,
+    '',
+    '## Somatic variants',
+    ...(somatic.length ? somatic.slice(0, 40).map((m) => `- ${fmtMut(m)}`) : ['- (none recorded)']),
+    '',
+    '## Germline variants',
+    ...(germline.length ? germline.slice(0, 20).map((m) => `- ${fmtMut(m)}`) : ['- (none recorded)']),
+    '',
+    '## Two-Door / PARP gate',
+    `- active_door: ${typeof activeDoor === 'object' ? (activeDoor?.door || JSON.stringify(activeDoor)) : activeDoor}`,
+    `- parp_falsification_gate: ${
+      parpGate == null ? '—' : (typeof parpGate === 'object' ? JSON.stringify(parpGate) : String(parpGate))
+    }`,
+    `- decoder / engine: ${decoderSha}`,
+    '',
+    '## 8D patient vector (d1..d8)',
+    ...axisLines,
+    '',
+    '## Ranked drugs (Therapy Fit v4)',
+    ...(ranked.length
+      ? ranked.slice(0, 15).map((d, i) => `- ${i + 1}. ${drugName(d)}${d.score != null ? ` (score=${d.score})` : ''}`)
+      : ['- (none)']),
+    '',
+    '## Blacklisted / contraindicated',
+    ...(blocked.length
+      ? blocked.map((d) => `- ${typeof d === 'string' ? d : drugName(d)}`)
+      : ['- (none)']),
+    '',
+    '## Bilateral Noisy-OR regimen hazard',
+    `- assessed: ${hazard.assessed ?? '—'}`,
+    `- p_kill: ${hazard.p_kill ?? '—'}`,
+    `- h_plus: ${hazard.h_plus ?? '—'}`,
+    `- h_minus: ${hazard.h_minus ?? '—'}`,
+    `- g_contra: ${hazard.g_contra ?? '—'}`,
+    `- drugs: ${(regimenHazardResult?.drug_names || hazard.selected_drugs || []).join(', ') || '—'}`,
+    '',
+    '## Ranked moa_609 bilinear trials',
+    ...(bilinearRanked.length
+      ? bilinearRanked.slice(0, 12).map((t) => `- ${t.nct_id || t.trial_id}: ${t.title || ''} (match_score=${t.match_score ?? '—'})`)
+      : ['- (none)']),
+    '',
+    '## PATH-A / SL-corroborated trials',
+    ...(pathMatches.length
+      ? pathMatches.slice(0, 12).map((t) => `- ${t.trial_id || t.nct_id}: fit=${t.fit_score ?? '—'}; SL=${t.sl_corroborated === true ? 'yes' : 'no'}`)
+      : ['- (none)']),
+    '',
+    '## Queued for MTB sign-off',
+    ...(queued.length ? queued.map((n) => `- ${n}`) : ['- (none)']),
+    '',
+    '## PGx / CPIC',
+    `- ${pgxClearance || '—'}`,
+    '',
+    '## Evidence anchors (PMID / NCT from live payloads)',
+    `- PMIDs: ${evidencePmids.length ? [...new Set(evidencePmids)].slice(0, 20).join(', ') : '—'}`,
+    `- NCTs: ${evidenceNcts.length ? [...new Set(evidenceNcts)].slice(0, 20).join(', ') : '—'}`,
+    '',
+    '## Sign-off draft',
+    `- Attending: ${attending || '—'}`,
+    `- Consensus: ${status || '—'}`,
+    `- Selected therapy: ${therapy || '—'}`,
+    `- Selected trial NCT: ${trialNct || '—'}`,
+    `- Door state: ${door || activeDoor || '—'}`,
     '',
     '## Rationale',
     rationale || '—',
@@ -79,11 +217,12 @@ export function buildMtbPacket(fields) {
     '## Ordered tests',
     ...(orderedTests?.length ? orderedTests.map((t) => `- ${t}`) : ['- (none)']),
     '',
-    '## Context (API fields only)',
-    `- Diagnosis: ${diagnosis}`,
-    `- v4 ranked count: ${Array.isArray(v4Data?.ranked_drugs) ? v4Data.ranked_drugs.length : '—'}`,
+    '## Prior signed decisions',
+    ...(decisionRows.length
+      ? decisionRows.slice(0, 10).map((r) => `- ${r.decision_id || r.timestamp || '—'}: ${r.selected_therapy || r.therapy || '—'} (${r.consensus_status || r.status || '—'})`)
+      : ['- (none loaded)']),
     '',
     '---',
-    '_Generated from CrisPRO tumor board sign-off panel._',
+    '_Research Use Only (RUO). Generated from CrisPRO Clinical MTB Sign-Off — backend-verified fields only._',
   ].join('\n');
 }

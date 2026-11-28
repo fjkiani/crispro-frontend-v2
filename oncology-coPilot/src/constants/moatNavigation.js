@@ -106,11 +106,11 @@ export const moatNavigationItems = [
   },
   {
     name: "dosing-guidance",
-    label: "Dosing",
-    shortLabel: "Dosing",
+    label: "CPIC Dosing & PGx",
+    shortLabel: "PGx",
     imgUrl: screening,
     link: '/dosing-guidance',
-    description: 'Drug dosing guidance',
+    description: 'CPIC dosing guidance and pharmacogenomics',
     color: '#06b6d4', // Cyan
     tier: 'production',
     personas: ['oncologist', 'researcher']
@@ -135,120 +135,9 @@ export const moatNavigationItems = [
     description: 'Legacy Mutation Analysis (Audit)',
     color: '#f43f5e', // Rose
     tier: 'legacy',
-    personas: ['researcher']
+    personas: ['oncologist', 'researcher']
   },
-  // Ayesha Patient Pages
-  // NOTE: "ayesha-dashboard" (/ayesha) deprecated — consolidated into /ayesha-trials
-  {
-    name: "ayesha-complete-care",
-    label: "Ayesha Care",
-    shortLabel: "Care",
-    imgUrl: screening,
-    link: '/ayesha-complete-care',
-    description: 'Complete care plan for Ayesha',
-    color: '#10b981', // Green
-    personas: ['patient', 'oncologist', 'researcher']
-  },
-  {
-    name: "ayesha-trials",
-    label: "Ayesha 360°",
-    shortLabel: "360°",
-    imgUrl: apps,
-    link: '/ayesha-trials',
-    description: '360° dashboard — trials preview, mechanisms, care actions',
-    color: '#3b82f6', // Blue
-    personas: ['patient', 'oncologist', 'researcher']
-  },
-  {
-    name: "ayesha-dossiers",
-    label: "Ayesha Dossiers",
-    shortLabel: "Dossiers",
-    imgUrl: records,
-    link: '/ayesha-dossiers',
-    description: 'Trial dossiers for Ayesha',
-    color: '#8b5cf6', // Purple
-    personas: ['patient', 'oncologist', 'researcher']
-  },
-  {
-    name: "ayesha-digital-twin",
-    label: "Ayesha Digital Twin",
-    shortLabel: "Digital Twin",
-    imgUrl: dna,
-    link: '/ayesha-digital-twin',
-    description: 'Mechanistic biology analysis for Ayesha',
-    color: '#ec4899', // Pink
-    personas: ['patient', 'oncologist', 'researcher']
-  },
-  {
-    name: "ayesha-resistance-lab",
-    label: "Resistance Lab",
-    shortLabel: "Lab",
-    imgUrl: dna,
-    link: '/resistance-lab',
-    description: 'Glass Box Simulation Engine',
-    color: '#4fd1c5', // Teal
-    personas: ['patient', 'oncologist', 'researcher']
-  },
-  {
-    name: "ayesha-therapy-fit",
-    label: "Therapy Fit",
-    shortLabel: "Therapy",
-    imgUrl: dna,
-    link: '/ayesha/therapy-fit',
-    description: 'Personalized therapy matching (RUO)',
-    color: '#84cc16', // Lime
-    personas: ['patient', 'oncologist', 'researcher']
-  },
-  {
-    name: "ayesha-tumor-board",
-    label: "Tumor Board",
-    shortLabel: "Board",
-    imgUrl: records,
-    link: '/ayesha/tumor-board',
-    description: 'Boardroom-ready packet (bundle-only, RUO)',
-    color: '#0ea5e9', // Sky
-    personas: ['patient', 'oncologist', 'researcher']
-  },
-  {
-    name: "ayesha-holistic-scoring",
-    label: "Holistic Scoring",
-    shortLabel: "Holistic",
-    imgUrl: research,
-    link: '/ayesha/holistic-scoring',
-    description: 'Patient ↔ Trial feasibility scoring (RUO)',
-    color: '#3b82f6', // Blue
-    personas: ['patient', 'oncologist', 'researcher']
-  },
-  {
-    name: "ayesha-tests",
-    label: "Tests (Axes Coverage)",
-    shortLabel: "Tests",
-    imgUrl: screening,
-    link: '/ayesha/tests',
-    description: 'Axis evaluability + missing-data gates (RUO)',
-    color: '#0ea5e9', // Sky
-    personas: ['patient', 'oncologist', 'researcher']
-  },
-  {
-    name: "ayesha-tests-unlocks-legacy",
-    label: "Tests & Unlocks (Legacy)",
-    shortLabel: "Unlocks",
-    imgUrl: screening,
-    link: '/ayesha/tests-unlocks',
-    description: 'What to order next and what it unlocks (RUO)',
-    color: '#64748b', // Slate
-    personas: ['patient', 'oncologist', 'researcher']
-  },
-  {
-    name: "medical-records",
-    label: "Doctor EMR Roster",
-    shortLabel: "EMR Roster",
-    imgUrl: records,
-    link: '/medical-records',
-    description: 'Live patient roster, charts, trials and workflow',
-    color: '#64748b', // Slate
-    personas: ['oncologist', 'hospital', 'researcher']
-  },
+  // --- Physician & Molecular Tumor Board Portal (oncologist) ---
   {
     name: "population-triage",
     label: "Population Triage",
@@ -257,6 +146,16 @@ export const moatNavigationItems = [
     link: '/dashboard',
     description: 'Population-level triage queue and alerts',
     color: '#ef4444', // Red
+    personas: ['oncologist', 'hospital', 'researcher']
+  },
+  {
+    name: "medical-records",
+    label: "EMR Patient Roster",
+    shortLabel: "EMR Roster",
+    imgUrl: records,
+    link: '/medical-records',
+    description: 'Live patient roster, charts, trials and workflow',
+    color: '#64748b', // Slate
     personas: ['oncologist', 'hospital', 'researcher']
   },
   {
@@ -278,6 +177,117 @@ export const moatNavigationItems = [
     description: 'Personalized email generation for doctors',
     color: '#8b5cf6', // Purple
     personas: ['oncologist', 'researcher']
+  },
+  // --- AK Patient Portal only (no oncologist) ---
+  {
+    name: "ayesha-complete-care",
+    label: "Ayesha Care",
+    shortLabel: "Care",
+    imgUrl: screening,
+    link: '/ayesha-complete-care',
+    description: 'Complete care plan for Ayesha',
+    color: '#10b981', // Green
+    personas: ['patient', 'researcher']
+  },
+  {
+    name: "ayesha-trials",
+    label: "Ayesha 360°",
+    shortLabel: "360°",
+    imgUrl: apps,
+    link: '/ayesha-trials',
+    description: '360° dashboard — trials preview, mechanisms, care actions',
+    color: '#3b82f6', // Blue
+    personas: ['patient', 'researcher']
+  },
+  {
+    name: "ayesha-dossiers",
+    label: "Ayesha Dossiers",
+    shortLabel: "Dossiers",
+    imgUrl: records,
+    link: '/ayesha-dossiers',
+    description: 'Trial dossiers for Ayesha',
+    color: '#8b5cf6', // Purple
+    personas: ['patient', 'researcher']
+  },
+  {
+    name: "ayesha-digital-twin",
+    label: "Ayesha Digital Twin",
+    shortLabel: "Digital Twin",
+    imgUrl: dna,
+    link: '/ayesha-digital-twin',
+    description: 'Mechanistic biology analysis for Ayesha',
+    color: '#ec4899', // Pink
+    personas: ['patient', 'researcher']
+  },
+  {
+    name: "ayesha-resistance-lab",
+    label: "Resistance Lab",
+    shortLabel: "Lab",
+    imgUrl: dna,
+    link: '/resistance-lab',
+    description: 'Glass Box Simulation Engine',
+    color: '#4fd1c5', // Teal
+    personas: ['patient', 'researcher']
+  },
+  {
+    name: "ayesha-therapy-fit",
+    label: "Therapy Fit",
+    shortLabel: "Therapy",
+    imgUrl: dna,
+    link: '/ayesha/therapy-fit',
+    description: 'Personalized therapy matching (RUO)',
+    color: '#84cc16', // Lime
+    personas: ['patient', 'researcher']
+  },
+  {
+    name: "ayesha-tumor-board",
+    label: "AK Tumor Board Packet",
+    shortLabel: "AK Board",
+    imgUrl: records,
+    link: '/ayesha/tumor-board',
+    description: 'Boardroom-ready packet (bundle-only, RUO)',
+    color: '#0ea5e9', // Sky
+    personas: ['patient', 'researcher']
+  },
+  {
+    name: "ayesha-holistic-scoring",
+    label: "Holistic Scoring",
+    shortLabel: "Holistic",
+    imgUrl: research,
+    link: '/ayesha/holistic-scoring',
+    description: 'Patient ↔ Trial feasibility scoring (RUO)',
+    color: '#3b82f6', // Blue
+    personas: ['patient', 'researcher']
+  },
+  {
+    name: "ayesha-tests",
+    label: "Tests (Axes Coverage)",
+    shortLabel: "Tests",
+    imgUrl: screening,
+    link: '/ayesha/tests',
+    description: 'Axis evaluability + missing-data gates (RUO)',
+    color: '#0ea5e9', // Sky
+    personas: ['patient', 'researcher']
+  },
+  {
+    name: "ayesha-tests-unlocks-legacy",
+    label: "Tests & Unlocks (Legacy)",
+    shortLabel: "Unlocks",
+    imgUrl: screening,
+    link: '/ayesha/tests-unlocks',
+    description: 'What to order next and what it unlocks (RUO)',
+    color: '#64748b', // Slate
+    personas: ['patient', 'researcher']
+  },
+  {
+    name: "ayesha-journey-profile",
+    label: "Journey · Profile",
+    shortLabel: "Journey",
+    imgUrl: screening,
+    link: '/ayesha/journey',
+    description: 'AK patient journey home',
+    color: '#14b8a6',
+    personas: ['patient']
   },
 ];
 

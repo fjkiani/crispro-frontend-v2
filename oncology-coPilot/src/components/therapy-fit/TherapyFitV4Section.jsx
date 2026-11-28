@@ -142,7 +142,14 @@ export default function TherapyFitV4Section({ patientId, onChart, onResponse, on
 
   const scoreRequest = useCallback(async (request, warning = null) => {
     try {
-      const response = await scoreTherapyFitV4(request);
+      const rawResponse = await scoreTherapyFitV4(request);
+      const reqMuts = Array.isArray(request?.tier1_dna?.mutations)
+        ? request.tier1_dna.mutations
+        : null;
+      const response =
+        rawResponse && typeof rawResponse === 'object' && reqMuts
+          ? { ...rawResponse, _request_mutations: reqMuts }
+          : rawResponse;
       emit(response);
       setState({ loading: false, error: null, warning, response, request });
     } catch (e) {

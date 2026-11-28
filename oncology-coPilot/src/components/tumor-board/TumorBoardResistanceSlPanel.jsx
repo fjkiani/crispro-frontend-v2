@@ -257,18 +257,19 @@ export default function TumorBoardResistanceSlPanel({
                 </TableRow>
               </TableHead>
               <TableBody>
-                {v2HazardEntries.map(([key, row]) => (
-                  <TableRow key={key} data-testid={`v2-hazard-${key}`}>
-                    <TableCell>{key}</TableCell>
-                    <TableCell>{fmtNum(row.h_plus ?? row.h_plus_v2)}</TableCell>
-                    <TableCell>{fmtNum(row.p_kill ?? row.p_kill_v2)}</TableCell>
-                    <TableCell sx={{ fontFamily: 'monospace', fontSize: '0.7rem' }}>
-                      {row.artifact_sha256
-                        ? `${String(row.artifact_sha256).slice(0, 16)}…`
-                        : '—'}
-                    </TableCell>
-                  </TableRow>
-                ))}
+                {v2HazardEntries.map(([key, row]) => {
+                  const rowSha = row.artifact_sha256 || v2Hazards?.artifact_sha256;
+                  return (
+                    <TableRow key={key} data-testid={`v2-hazard-${key}`}>
+                      <TableCell>{key}</TableCell>
+                      <TableCell>{fmtNum(row.h_plus ?? row.h_plus_v2)}</TableCell>
+                      <TableCell>{fmtNum(row.p_kill ?? row.p_kill_v2)}</TableCell>
+                      <TableCell sx={{ fontFamily: 'monospace', fontSize: '0.7rem' }}>
+                        {rowSha ? `${String(rowSha).slice(0, 16)}…` : '—'}
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
               </TableBody>
             </Table>
           </Box>

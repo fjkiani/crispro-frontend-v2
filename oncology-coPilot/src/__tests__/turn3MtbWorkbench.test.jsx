@@ -101,30 +101,43 @@ vi.mock('../components/therapy-fit/TherapyFitV4Section', () => ({
   },
 }));
 
+const mockBundleData = {
+  sae_next_hit_trajectory: {
+    v2_therapy_switch_hazards: {
+      artifact_sha256: 'b0237d1651374eac65149aed10ab9165387a858c2b63318d9b43b3a30927840b',
+      ber_gem_carbo_combo: { h_plus: 1.86867, p_kill: 0.82988 },
+      reversion_atr_ceralasertib: { h_plus: 0.08843, p_kill: 0.08058 },
+      reversion_wee1_adavosertib: { h_plus: 0.45495, p_kill: 0.3508 },
+    },
+  },
+};
+
 vi.mock('../hooks/useTumorBoardBundle', () => ({
-  useTumorBoardBundle: () => ({ data: null, error: null, isLoading: false, isInitialLoading: false }),
+  useTumorBoardBundle: ({ enabled }) => ({
+    data: enabled ? mockBundleData : null,
+    error: null,
+    isLoading: false,
+    isInitialLoading: false,
+  }),
 }));
 
 vi.mock('../hooks/useAyeshaTherapyFitBundle', () => ({
   useAyeshaScenarios: () => ({ data: null, isLoading: false, error: null }),
 }));
 
-vi.mock('../components/tumor-board', () => ({
-  TumorBoardEvidencePanel: () => <div data-testid="mock-evidence">Evidence</div>,
-  TumorBoardPgxPanel: () => <div data-testid="mock-pgx">PGx</div>,
-  TumorBoardResistanceSlPanel: () => <div data-testid="mock-resistance">Resistance</div>,
-  TumorBoardSignOffPanel: () => <div data-testid="mock-signoff">SignOff</div>,
-  MatrixRegimenHazardPanel: () => <div data-testid="matrix-regimen-hazard-panel">Hazard</div>,
-  Ca125KineticsTrajectoryCard: () => <div data-testid="ca125-kinetics-card">CA125</div>,
-  ImmunotherapyArbiterPanel: () => <div data-testid="immunotherapy-arbiter-panel">IO</div>,
-  UniversalTrialsRankerPanel: () => <div data-testid="universal-trials-ranker-panel">UniversalTrials</div>,
-  drugName: (d) => d?.drug_name || d?.drug || d?.name || '',
-  extractDiagnosisLabel: () => '—',
-  defaultTherapy: () => '',
-  doorStateFromV4: () => null,
-  buildMtbPacket: () => '',
-  buildClinicalMtbPacketMarkdown: () => '',
-}));
+vi.mock('../components/tumor-board', async () => {
+  const actual = await vi.importActual('../components/tumor-board');
+  return {
+    ...actual,
+    TumorBoardEvidencePanel: () => <div data-testid="mock-evidence">Evidence</div>,
+    TumorBoardPgxPanel: () => <div data-testid="mock-pgx">PGx</div>,
+    TumorBoardSignOffPanel: () => <div data-testid="mock-signoff">SignOff</div>,
+    MatrixRegimenHazardPanel: () => <div data-testid="matrix-regimen-hazard-panel">Hazard</div>,
+    Ca125KineticsTrajectoryCard: () => <div data-testid="ca125-kinetics-card">CA125</div>,
+    ImmunotherapyArbiterPanel: () => <div data-testid="immunotherapy-arbiter-panel">IO</div>,
+    UniversalTrialsRankerPanel: () => <div data-testid="universal-trials-ranker-panel">UniversalTrials</div>,
+  };
+});
 
 vi.mock('../components/ayesha/tumor-board/TumorBoardTrials', () => ({
   default: () => <div data-testid="mock-trials">Trials</div>,
@@ -198,6 +211,23 @@ describe('PatientStrategyBoard 6-tab workbench', () => {
     expect(screen.getByText(/Molecular Tumor Board Workbench/i)).toBeInTheDocument();
     expect(screen.getAllByRole('tab')).toHaveLength(6);
     expect(screen.queryByText(/only available for PT-0041/i)).not.toBeInTheDocument();
+  });
+
+  it('passes real bundle into Tab 3 TumorBoardResistanceSlPanel for PT-0041 and renders v2_therapy_switch_hazards', async () => {
+    await act(async () => {
+      renderWithProviders(<PatientStrategyBoard patientId="PT-0041" />);
+    });
+    const tab3 = screen.getByRole('tab', { name: /3 · Resistance & Monitoring/i });
+    await act(async () => {
+      fireEvent.click(tab3);
+    });
+    await waitFor(() => {
+      expect(screen.getByTestId('v2-therapy-switch-hazards')).toBeInTheDocument();
+    });
+    const wee1Row = screen.getByTestId('v2-hazard-reversion_wee1_adavosertib');
+    expect(wee1Row.textContent).toMatch(/0\.455/);
+    expect(wee1Row.textContent).toMatch(/0\.351/);
+    expect(wee1Row.textContent).toMatch(/b0237d1651374eac/);
   });
 });
 

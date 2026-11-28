@@ -69,10 +69,14 @@ export default function MatrixRegimenHazardPanel({
     setLoading(true);
     setError(null);
     try {
+      const activeMuts = Array.isArray(v4Result?._request_mutations)
+        ? v4Result._request_mutations
+        : null;
       const body = await evaluatePatientRegimenHazard(patientId, {
         drugNames: names,
         regimenMode: mode,
         useSequenceSignal: true,
+        ...(activeMuts ? { mutations: activeMuts } : {}),
       });
       setResult(body);
       onResult?.(body);
@@ -312,32 +316,35 @@ export default function MatrixRegimenHazardPanel({
               </TableRow>
             </TableHead>
             <TableBody>
-              {classifiedAlterations.map((alt, i) => (
-                <TableRow key={`${alt?.gene || 'g'}-${alt?.hgvs_p || i}`}>
-                  <TableCell>{alt?.gene || '—'}</TableCell>
-                  <TableCell>{alt?.hgvs_p || alt?.hgvs || '—'}</TableCell>
-                  <TableCell>{fmt(alt?.dosage_weight)}</TableCell>
-                  <TableCell>{fmt(alt?.zygosity_weight)}</TableCell>
-                  <TableCell>
-                    {alt?.verdict ? (
-                      <Chip
-                        size="small"
-                        data-testid={`alteration-verdict-${alt.verdict}`}
-                        color={
-                          String(alt.verdict).includes('REVERSION') ||
-                          String(alt.verdict).includes('EXCLUDED')
-                            ? 'warning'
-                            : 'default'
-                        }
-                        label={alt.verdict}
-                        sx={{ maxWidth: 360 }}
-                      />
-                    ) : (
-                      '—'
-                    )}
-                  </TableCell>
-                </TableRow>
-              ))}
+              {classifiedAlterations.map((alt, i) => {
+                const verdict = alt?.verdict || alt?.domain_verdict;
+                return (
+                  <TableRow key={`${alt?.gene || 'g'}-${alt?.hgvs_p || i}`}>
+                    <TableCell>{alt?.gene || '—'}</TableCell>
+                    <TableCell>{alt?.hgvs_p || alt?.hgvs || alt?.primary_mode || '—'}</TableCell>
+                    <TableCell>{fmt(alt?.dosage_weight)}</TableCell>
+                    <TableCell>{fmt(alt?.zygosity_weight)}</TableCell>
+                    <TableCell>
+                      {verdict ? (
+                        <Chip
+                          size="small"
+                          data-testid={`alteration-verdict-${verdict}`}
+                          color={
+                            String(verdict).includes('REVERSION') ||
+                            String(verdict).includes('EXCLUDED')
+                              ? 'warning'
+                              : 'default'
+                          }
+                          label={verdict}
+                          sx={{ maxWidth: 360 }}
+                        />
+                      ) : (
+                        '—'
+                      )}
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
             </TableBody>
           </Table>
         </Box>

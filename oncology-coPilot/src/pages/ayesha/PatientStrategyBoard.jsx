@@ -589,7 +589,7 @@ export default function PatientStrategyBoard({ patientId: patientIdProp, onPatie
                 patientChart={chart}
                 trialsPayload={trialsPayload}
                 v4Result={v4Data}
-                bundle={v4Data}
+                bundle={bundle || v4Data}
               />
             </Box>
           </TabPanel>

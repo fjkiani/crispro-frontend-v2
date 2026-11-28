@@ -188,17 +188,21 @@ export function isAyeshaPatient(patientId) {
  */
 export async function evaluatePatientRegimenHazard(
   patientId,
-  { drugNames = [], regimenMode = 'combination', useSequenceSignal = true } = {},
+  { drugNames = [], regimenMode = 'combination', useSequenceSignal = true, mutations = null } = {},
 ) {
   if (!patientId) throw new Error('patientId required for regimen-hazard');
   const drug_names = (Array.isArray(drugNames) ? drugNames : [])
     .map((d) => String(d || '').trim())
     .filter(Boolean);
-  return apiPost(`/api/patients/${encodeURIComponent(patientId)}/regimen-hazard`, {
+  const payload = {
     drug_names,
     regimen_mode: regimenMode || 'combination',
     use_sequence_signal: Boolean(useSequenceSignal),
-  });
+  };
+  if (Array.isArray(mutations)) {
+    payload.mutations = mutations;
+  }
+  return apiPost(`/api/patients/${encodeURIComponent(patientId)}/regimen-hazard`, payload);
 }
 
 /**

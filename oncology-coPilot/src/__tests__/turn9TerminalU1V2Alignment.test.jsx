@@ -1,6 +1,7 @@
 import React from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, waitFor, fireEvent } from '@testing-library/react';
+import realReceipt from './fixtures/therapy_fit_v2_u1_terminal_receipt.json';
 import {
   buildTherapyFitV4Request,
   TERMINAL_U1_ARCHETYPE_PRESETS,
@@ -12,60 +13,72 @@ import MatrixRegimenHazardPanel from '../components/tumor-board/MatrixRegimenHaz
 import TumorBoardResistanceSlPanel from '../components/tumor-board/TumorBoardResistanceSlPanel';
 import * as patientApi from '../lib/patientApi';
 
-const ARTIFACT_SHAS = {
-  'crispro_8d_bilinear_decoder_v2.json':
-    '189b112a546c70e0d0c07a6983d41329323ebd57b9ae23e164f563b27139a571',
-  evo2_sae_dosage_v1:
-    '413f2d67b53b9067f62569cf7362dcefcc812597aeac12435feadff68111fa0c',
-  multigene_kill_v2:
-    'b0237d1651374eac65149aed10ab9165387a858c2b63318d9b43b3a30927840b',
-  empirical_matrix_v2:
-    '5eb8028a569f25ee1cc1ee9205b7d05b96a3ba5d1425187a41c55899e611d9c6',
-  adc_and_ras_two_door_empirical_v1:
-    '92788d355742cf5e4a2d0f91ee34bafbc841333950efb7591cb7ceedbc896914',
+const REAL_LOCKS = {
+  'crispro_8d_bilinear_decoder_v2.json': realReceipt.artifact_locks.bilinear_v2.sha256,
+  evo2_sae_dosage_v1: realReceipt.artifact_locks.stage1_evo2_sae_variant_dosage_v1.sha256,
+  multigene_kill_v2: realReceipt.artifact_locks.stage2_multigene_kill_v2.sha256,
+  empirical_matrix_v2: realReceipt.artifact_locks.stage2_empirical_gene_drug_matrix_v2.sha256,
+  adc_and_ras_two_door_empirical_v1: realReceipt.artifact_locks.adc_and_ras_two_door_empirical_v1.sha256,
 };
 
-const TERMINAL_U1_V4_RESPONSE = {
-  patient_8d_vector: {
-    d1_ddr_rs: 0.8,
-    d2_hibernation_sen: 0.72,
-    d3_rtk_egfr_addiction: 0.1,
-    d4_ras_raf_oncogenic: 0.2,
-    d5_io_effector: 0.05,
-    d6_stroma_myeloid_barrier: 0.4,
-    d7_surface_adc_payload: 0.15,
-    d8_angio_metabolic_safety: 0.25,
+const REAL_ARCH_1A = realReceipt.archetypes['1a'];
+const REAL_ARCH_4 = realReceipt.archetypes['4'];
+
+/**
+ * Real backend `v2_therapy_switch_hazards` contract from `bundle_orchestrator.py` / `engine.py`:
+ * note `artifact_sha256` is a TOP-LEVEL string on `v2_therapy_switch_hazards` (not inside each child row).
+ */
+const REAL_V2_SWITCH_HAZARDS = {
+  artifact_sha256: REAL_LOCKS.multigene_kill_v2,
+  ber_gem_carbo_combo: {
+    assessed: true,
+    regimen_mode: 'combination',
+    h_plus: 1.86867,
+    h_minus: 0.00097,
+    p_kill: 0.82988,
+    g_contra: 0.99918,
   },
+  reversion_atr_ceralasertib: {
+    assessed: true,
+    regimen_mode: 'monotherapy',
+    h_plus: 0.08843,
+    h_minus: 0.0,
+    p_kill: 0.08058,
+    g_contra: 1.0,
+  },
+  reversion_wee1_adavosertib: {
+    assessed: true,
+    regimen_mode: 'combination',
+    h_plus: 0.45495,
+    h_minus: 0.0,
+    p_kill: 0.3508,
+    g_contra: 1.0,
+  },
+};
+
+const REAL_TERMINAL_U1_V4_RESPONSE = {
+  patient_id: 'AK',
+  cancer_type: 'hgsoc',
+  active_door: REAL_ARCH_4.active_door,
+  patient_8d_vector: REAL_ARCH_4.patient_8d_vector,
   tier_completeness: {
     tier1_dna_present: true,
-    tier2_rna_present: false,
+    tier2_rna_present: true,
     tier3_kinetics_present: false,
   },
-  artifact_locks: { ...ARTIFACT_SHAS },
+  artifact_locks: { ...REAL_LOCKS },
   parp_falsification_gate: {
-    status: 'FALSIFIED',
-    falsified: true,
-    reason: 'EVO2_READING_FRAME_REVERSION_DETECTED',
+    ...REAL_ARCH_4.parp_falsification_gate,
   },
   ranked_drugs: [
     {
-      rank: 1,
-      drug_name: 'Ceralasertib',
-      drug_class: 'ATR',
+      ...REAL_ARCH_4.top_ranked_drugs[0],
       calibrated_response_prob: 0.77,
       oof_head_auroc: 0.71,
       statistical_receipts: {
-        h_plus_v2: 0.71,
-        p_kill_v2: 0.66,
-        contradiction_score_v2: 0.12,
-        g_contra_v2: 0.08,
-        sl_dosage_weights: { MBD4: 1.0, PDGFRA: 'excluded' },
-        adc_3gate_operator: {
-          gate1_mailbox_z: 0.4,
-          gate2_bomb_index: 0.55,
-          gate3_stromal_wall_penalty: 0.2,
-          z_SLFN11_resid: -0.1,
-        },
+        ...REAL_ARCH_1A.top_ranked_drugs[0].statistical_receipts,
+        contradiction_score_v2: 0.0,
+        adc_3gate_operator: REAL_ARCH_4.top_ranked_drugs[1].statistical_receipts.adc_3gate_operator,
         noise_floor: 0.01,
         unused_metric_a: 0.02,
         unused_metric_b: 0.03,
@@ -74,25 +87,9 @@ const TERMINAL_U1_V4_RESPONSE = {
       },
     },
   ],
-  blacklisted_drugs: [],
+  blacklisted_drugs: REAL_ARCH_4.blacklisted_drugs,
   sae_next_hit_trajectory: {
-    v2_therapy_switch_hazards: {
-      ber_gem_carbo_combo: {
-        h_plus: 0.55,
-        p_kill: 0.48,
-        artifact_sha256: ARTIFACT_SHAS.multigene_kill_v2,
-      },
-      reversion_atr_ceralasertib: {
-        h_plus: 0.71,
-        p_kill: 0.66,
-        artifact_sha256: ARTIFACT_SHAS.empirical_matrix_v2,
-      },
-      reversion_wee1_adavosertib: {
-        h_plus: 0.68,
-        p_kill: 0.61,
-        artifact_sha256: ARTIFACT_SHAS.empirical_matrix_v2,
-      },
-    },
+    v2_therapy_switch_hazards: REAL_V2_SWITCH_HAZARDS,
   },
 };
 
@@ -105,16 +102,7 @@ vi.mock('../lib/patientApi', async () => {
       cancer_type: 'hgsoc',
       stage: 'IVB',
       tumor_context: {
-        somatic_mutations: [
-          {
-            gene: 'MBD4',
-            hgvs_p: 'p.K431Nfs*54',
-            zygosity: 'homozygous',
-            loh: true,
-            vaf: 0.92,
-            consequence: 'frameshift',
-          },
-        ],
+        somatic_mutations: TERMINAL_U1_ARCHETYPE_PRESETS['1a'].tier1_dna.mutations,
         tumor_purity: 0.78,
         seq_scores: { s3: 0.4 },
         s3_score: 0.4,
@@ -122,22 +110,18 @@ vi.mock('../lib/patientApi', async () => {
       },
       biomarkers: { msi_status: 'MSS' },
     })),
-    scoreTherapyFitV4: vi.fn(async () => TERMINAL_U1_V4_RESPONSE),
-    evaluatePatientRegimenHazard: vi.fn(async () => ({
-      regimen_hazard: {
-        assessed: true,
-        p_kill: 0.66,
-        h_plus: 0.71,
-        h_minus: 0.1,
-        g_contra: 0.08,
-        regimen_mode: 'combination',
-      },
+    scoreTherapyFitV4: vi.fn(async () => REAL_TERMINAL_U1_V4_RESPONSE),
+    evaluatePatientRegimenHazard: vi.fn(async (_id, opts) => ({
+      success: true,
+      patient_id: _id,
+      regimen_mode: opts?.regimenMode || 'combination',
+      variants_evaluated: opts?.mutations || [],
       classified_alterations: [
         {
           gene: 'BRCA1',
           hgvs_p: 'p.E23_V24delinsV',
           dosage_weight: 0.0,
-          zygosity_weight: 0.5,
+          zygosity_weight: 0.25,
           verdict: 'CIS_READING_FRAME_REVERSION_RESTORES_ORF',
         },
         {
@@ -148,6 +132,30 @@ vi.mock('../lib/patientApi', async () => {
           verdict: 'BENIGN_CTERM_POLYMORPHIC_TRUNCATION_EXCLUDED',
         },
       ],
+      regimen_hazard: {
+        assessed: true,
+        p_kill: 0.82988,
+        h_plus: 1.86867,
+        h_minus: 0.00097,
+        g_contra: 0.99918,
+        regimen_mode: opts?.regimenMode || 'combination',
+        classified_alterations: [
+          {
+            gene: 'BRCA1',
+            hgvs_p: 'p.E23_V24delinsV',
+            dosage_weight: 0.0,
+            zygosity_weight: 0.25,
+            verdict: 'CIS_READING_FRAME_REVERSION_RESTORES_ORF',
+          },
+          {
+            gene: 'BRCA2',
+            hgvs_p: 'p.K3326*',
+            dosage_weight: 0.0,
+            zygosity_weight: 0.25,
+            verdict: 'BENIGN_CTERM_POLYMORPHIC_TRUNCATION_EXCLUDED',
+          },
+        ],
+      },
       per_drug_empirical_matrix: {},
       ruo: true,
     })),
@@ -163,11 +171,10 @@ vi.mock('../lib/patientApi', async () => {
       },
     })),
     fetchPatientMonitoringPlan: vi.fn(async () => ({ monitoring_plan: {} })),
-    deriveDefaultRegimenDrugNames: vi.fn(() => ['Ceralasertib', 'Adavosertib']),
   };
 });
 
-describe('Turn 9 — TERMINAL U1 v2 FE alignment', () => {
+describe('Turn 9 — TERMINAL U1 v2 Real Backend Contract Alignment', () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
@@ -224,7 +231,6 @@ describe('Turn 9 — TERMINAL U1 v2 FE alignment', () => {
         expect(Array.isArray(req.tier1_dna.mutations)).toBe(true);
         expect(req.tier1_dna.mutations.length).toBeGreaterThan(0);
 
-        // tier1 DNA scalar fields preserved when present on chart/tumor
         if (preset.tier1_dna.tumor_purity != null) {
           expect(req.tier1_dna.tumor_purity).toBe(preset.tier1_dna.tumor_purity);
         }
@@ -288,11 +294,11 @@ describe('Turn 9 — TERMINAL U1 v2 FE alignment', () => {
         unused_c: 3,
         unused_d: 4,
         unused_e: 5,
-        h_plus_v2: 0.71,
-        p_kill_v2: 0.66,
-        contradiction_score_v2: 0.12,
-        sl_dosage_weights: { MBD4: 1.0 },
-        adc_3gate_operator: { gate1_mailbox_z: 0.4 },
+        h_plus_v2: 1.8687,
+        p_kill_v2: 0.8299,
+        contradiction_score_v2: 0.0,
+        sl_dosage_weights: { MBD4: 1.0, TP53: 0.982 },
+        adc_3gate_operator: REAL_ARCH_4.top_ranked_drugs[1].statistical_receipts.adc_3gate_operator,
       };
       const entries = formatReceiptEntries(receipts);
       const keys = entries.map((e) => e.key);
@@ -301,17 +307,16 @@ describe('Turn 9 — TERMINAL U1 v2 FE alignment', () => {
       expect(keys).toContain('contradiction_score_v2');
       expect(keys).toContain('sl_dosage_weights');
       expect(keys).toContain('adc_3gate_operator');
-      // Priority keys appear before non-priority
       expect(keys.indexOf('h_plus_v2')).toBeLessThan(keys.indexOf('noise_floor'));
     });
   });
 
-  describe('TherapyFitV4Section ReceiptStrip + receipts + archetypes', () => {
-    it('renders v2 artifact locks, PARP gate, and priority statistical receipts', async () => {
+  describe('TherapyFitV4Section ReceiptStrip + receipts + archetype mutation propagation', () => {
+    it('renders real SHA-locked artifact locks, PARP gate, and priority statistical receipts from receipt JSON', async () => {
       render(<TherapyFitV4Section patientId="PT-AK" />);
 
       await waitFor(() => {
-        expect(screen.getAllByText('Ceralasertib').length).toBeGreaterThan(0);
+        expect(screen.getAllByText(/Ceralasertib/).length).toBeGreaterThan(0);
       });
 
       expect(screen.getByTestId('therapy-fit-receipt-strip')).toBeTruthy();
@@ -324,40 +329,39 @@ describe('Turn 9 — TERMINAL U1 v2 FE alignment', () => {
       expect(screen.getByTestId('parp-falsification-gate')).toBeTruthy();
       expect(screen.getAllByText(/EVO2_READING_FRAME_REVERSION_DETECTED/).length).toBeGreaterThan(0);
 
-      expect(screen.getByTestId('receipt-h_plus_v2')).toBeTruthy();
-      expect(screen.getByTestId('receipt-p_kill_v2')).toBeTruthy();
-      expect(screen.getByTestId('receipt-contradiction_score_v2')).toBeTruthy();
+      expect(screen.getByTestId('receipt-h_plus_v2').textContent).toMatch(/1\.869/);
+      expect(screen.getByTestId('receipt-p_kill_v2').textContent).toMatch(/0\.830/);
       expect(screen.getByTestId('receipt-sl_dosage_weights')).toBeTruthy();
       expect(screen.getByTestId('receipt-adc_3gate_operator')).toBeTruthy();
       expect(screen.getByText(/gate1_mailbox_z/)).toBeTruthy();
     });
 
-    it('exposes archetype selector for 1a–4', async () => {
-      render(<TherapyFitV4Section patientId="PT-AK" />);
-      await waitFor(() => {
-        expect(screen.getByTestId('terminal-u1-archetype-selector')).toBeTruthy();
-      });
-      for (const id of ['1a', '1b', '2a', '2b', '3', '4']) {
-        expect(screen.getByRole('button', { name: TERMINAL_U1_ARCHETYPE_PRESETS[id].label })).toBeTruthy();
-      }
-      fireEvent.click(screen.getByRole('button', { name: TERMINAL_U1_ARCHETYPE_PRESETS['4'].label }));
-      await waitFor(() => {
-        expect(patientApi.scoreTherapyFitV4).toHaveBeenCalled();
-        const lastReq = patientApi.scoreTherapyFitV4.mock.calls.at(-1)[0];
-        expect(lastReq.tier1_dna.mutations.some((m) => m.restores_reading_frame === true)).toBe(true);
-      });
-    });
-  });
-
-  describe('MatrixRegimenHazardPanel classified_alterations', () => {
-    it('renders dosage_weight, zygosity_weight, and TERMINAL U1 verdicts', async () => {
+    it('propagates archetype mutations (_request_mutations) to onV4Loaded so MatrixRegimenHazardPanel sends active mutations', async () => {
+      let capturedV4 = null;
       render(
-        <MatrixRegimenHazardPanel
+        <TherapyFitV4Section
           patientId="PT-AK"
-          v4Result={TERMINAL_U1_V4_RESPONSE}
+          onV4Loaded={(data) => {
+            capturedV4 = data;
+          }}
         />,
       );
       await waitFor(() => {
+        expect(screen.getByTestId('terminal-u1-archetype-selector')).toBeTruthy();
+      });
+      fireEvent.click(screen.getByRole('button', { name: TERMINAL_U1_ARCHETYPE_PRESETS['4'].label }));
+      await waitFor(() => {
+        expect(capturedV4).toBeTruthy();
+        expect(Array.isArray(capturedV4._request_mutations)).toBe(true);
+        expect(capturedV4._request_mutations.some((m) => m.restores_reading_frame === true)).toBe(true);
+      });
+
+      render(<MatrixRegimenHazardPanel patientId="PT-AK" v4Result={capturedV4} />);
+      await waitFor(() => {
+        expect(patientApi.evaluatePatientRegimenHazard).toHaveBeenCalled();
+        const lastOpts = patientApi.evaluatePatientRegimenHazard.mock.calls.at(-1)[1];
+        expect(Array.isArray(lastOpts.mutations)).toBe(true);
+        expect(lastOpts.mutations.some((m) => m.restores_reading_frame === true)).toBe(true);
         expect(screen.getByTestId('classified-alterations')).toBeTruthy();
       });
       expect(
@@ -366,26 +370,30 @@ describe('Turn 9 — TERMINAL U1 v2 FE alignment', () => {
       expect(
         screen.getByTestId('alteration-verdict-BENIGN_CTERM_POLYMORPHIC_TRUNCATION_EXCLUDED'),
       ).toBeTruthy();
-      expect(screen.getByText('CIS_READING_FRAME_REVERSION_RESTORES_ORF')).toBeTruthy();
     });
   });
 
-  describe('TumorBoardResistanceSlPanel v2_therapy_switch_hazards', () => {
-    it('renders reversion_wee1_adavosertib and sibling switch hazards from v4Result', async () => {
+  describe('TumorBoardResistanceSlPanel real top-level artifact_sha256 & v2_therapy_switch_hazards contract', () => {
+    it('renders reversion_wee1_adavosertib (h+=0.455, p_kill=0.351) and top-level artifact_sha256 (b0237d1651374eac…)', async () => {
       render(
         <TumorBoardResistanceSlPanel
           patientChart={{ patient_id: 'PT-AK', mutations: [] }}
           trialsPayload={null}
-          v4Result={TERMINAL_U1_V4_RESPONSE}
+          v4Result={REAL_TERMINAL_U1_V4_RESPONSE}
         />,
       );
       await waitFor(() => {
         expect(screen.getByTestId('v2-therapy-switch-hazards')).toBeTruthy();
       });
-      expect(screen.getByTestId('v2-hazard-reversion_wee1_adavosertib')).toBeTruthy();
-      expect(screen.getByTestId('v2-hazard-reversion_atr_ceralasertib')).toBeTruthy();
-      expect(screen.getByTestId('v2-hazard-ber_gem_carbo_combo')).toBeTruthy();
-      expect(screen.getByText('reversion_wee1_adavosertib')).toBeTruthy();
+      const wee1Row = screen.getByTestId('v2-hazard-reversion_wee1_adavosertib');
+      expect(wee1Row.textContent).toMatch(/0\.455/);
+      expect(wee1Row.textContent).toMatch(/0\.351/);
+      expect(wee1Row.textContent).toMatch(/b0237d1651374eac/);
+
+      const berRow = screen.getByTestId('v2-hazard-ber_gem_carbo_combo');
+      expect(berRow.textContent).toMatch(/1\.869/);
+      expect(berRow.textContent).toMatch(/0\.830/);
+      expect(berRow.textContent).toMatch(/b0237d1651374eac/);
     });
   });
 

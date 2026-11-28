@@ -49,57 +49,10 @@ import {
 import PatientProfileForm from '../components/universal/PatientProfileForm';
 import UniversalDossierSummaryCard from '../components/universal/UniversalDossierSummaryCard';
 import { API_ROOT } from '../lib/apiConfig';
-
-
-/**
- * Compute SAE mechanism vector from tumor_context
- * Returns 7D vector: [DDR, MAPK, PI3K, VEGF, HER2, IO, Efflux]
- */
-const computeSAEVector = (tumorContext) => {
-  if (!tumorContext) return [0, 0, 0, 0, 0, 0, 0];
-  
-  const vector = [0, 0, 0, 0, 0, 0, 0];
-  
-  // DDR inference (BRCA, HRD, p53 mutant, MBD4)
-  const mutations = tumorContext.somatic_mutations || [];
-  const hasBRCA = mutations.some(m => ['BRCA1', 'BRCA2'].includes(m.gene?.toUpperCase()));
-  const hasP53 = mutations.some(m => m.gene?.toUpperCase() === 'TP53');
-  const hasMBD4 = mutations.some(m => m.gene?.toUpperCase() === 'MBD4');
-  const hrdScore = tumorContext.hrd_score || 0;
-  
-  if (hasBRCA || hrdScore >= 42 || hasP53 || hasMBD4) {
-    vector[0] = Math.min(0.95, 0.5 + (hrdScore / 100) + (hasBRCA ? 0.2 : 0) + (hasP53 ? 0.1 : 0));
-  }
-  
-  // MAPK inference (KRAS, NRAS, BRAF)
-  const hasMAPK = mutations.some(m => ['KRAS', 'NRAS', 'BRAF'].includes(m.gene?.toUpperCase()));
-  if (hasMAPK) vector[1] = 0.75;
-  
-  // PI3K inference (PIK3CA, PTEN)
-  const hasPI3K = mutations.some(m => ['PIK3CA', 'PTEN'].includes(m.gene?.toUpperCase()));
-  if (hasPI3K) vector[2] = 0.70;
-  
-  // VEGF inference (ascites, peritoneal disease)
-  if (tumorContext.has_ascites || tumorContext.has_peritoneal_disease) {
-    vector[3] = 0.60;
-  }
-  
-  // HER2 inference
-  const hasHER2 = mutations.some(m => ['ERBB2', 'HER2'].includes(m.gene?.toUpperCase()));
-  if (hasHER2 || tumorContext.her2_status === 'positive') {
-    vector[4] = 0.85;
-  }
-  
-  // IO inference (PD-L1, TMB, MSI)
-  const tmb = tumorContext.tmb || 0;
-  const msiHigh = tumorContext.msi_status === 'high';
-  const pdl1Positive = (tumorContext.pd_l1?.cps >= 1) || (tumorContext.pd_l1?.tps >= 1);
-  if (pdl1Positive || tmb >= 20 || msiHigh) {
-    vector[5] = Math.min(0.90, 0.5 + (tmb / 50) + (msiHigh ? 0.2 : 0));
-  }
-  
-  return vector;
-};
+import {
+  matchTrials,
+  mechanismVector7dFromPatientVector,
+} from '../lib/patientApi';
 
 const UniversalTrialIntelligence = () => {
   const [activeTab, setActiveTab] = useState(0);
@@ -121,11 +74,8 @@ const UniversalTrialIntelligence = () => {
 
   const handleProfileSave = (profile) => {
     setPatientProfile(profile);
-    // Compute SAE vector when profile is saved
-    if (profile?.tumor_context) {
-      const vector = computeSAEVector(profile.tumor_context);
-      setSaeVector(vector);
-    }
+    // Mechanism vector comes only from backend patient_vector (never client heuristics).
+    setSaeVector(null);
   };
 
   const handleFilterTrials = async () => {
@@ -277,10 +227,10 @@ const UniversalTrialIntelligence = () => {
   };
 
   /**
-   * Handle multi-mode search with timeout and error handling
    * Keyword → /api/trials/agent/search
-   * Mechanism → /api/holistic-score/batch with MoA matching
-   * Holistic → /api/holistic-score/batch with full scoring
+   * Mechanism / Holistic → matchTrials (live match_patient + vector-search).
+   * Holistic may optionally call /api/holistic-score/batch ONLY when the backend
+   * returned a usable 7D patient_vector — never from client-side heuristics.
    */
   const handleTrialSearch = async () => {
     if (!patientProfile && searchMode !== 'keyword') {
@@ -297,16 +247,11 @@ const UniversalTrialIntelligence = () => {
     setSearchResults([]);
 
     try {
-      // Create AbortController for 30-second timeout
-      const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 30000);
-      
-      let response, data;
-      
-      try {
-        if (searchMode === 'keyword') {
-          // Keyword search - basic text query
-          response = await fetch(`${API_ROOT}/api/trials/agent/search`, {
+      if (searchMode === 'keyword') {
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 30000);
+        try {
+          const response = await fetch(`${API_ROOT}/api/trials/agent/search`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
@@ -314,118 +259,77 @@ const UniversalTrialIntelligence = () => {
               disease: patientProfile?.disease?.type || searchQuery,
               top_k: 20,
             }),
-            signal: controller.signal
+            signal: controller.signal,
           });
-        } else if (searchMode === 'mechanism') {
-          // Mechanism search - use SAE vector for matching
-          const mechanismVector = saeVector || computeSAEVector(patientProfile?.tumor_context);
-          
-          // First get candidates, then rank by mechanism
-          const searchRes = await fetch(`${API_ROOT}/api/trials/agent/search`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              query: patientProfile?.disease?.type || 'cancer',
-              disease: patientProfile?.disease?.type,
-              top_k: 50,
-            }),
-            signal: controller.signal
-          });
-          
-          if (!searchRes.ok) throw new Error('Trial search failed');
-          const candidates = await searchRes.json();
-          
-          // Rank by mechanism fit using holistic score batch (mechanism only)
-          response = await fetch(`${API_ROOT}/api/holistic-score/batch`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              patient_profile: {
-                ...patientProfile,
-                mechanism_vector: mechanismVector,
-              },
-              trials: (candidates.results || candidates.trials || []).slice(0, 20),
-              pharmacogenes: [], // No PGx for mechanism-only search
-            }),
-            signal: controller.signal
-          });
-        } else if (searchMode === 'holistic') {
-          // Holistic search - full SAE + PGx ranking
-          const mechanismVector = saeVector || computeSAEVector(patientProfile?.tumor_context);
-          
-          // Get candidates first
-          const searchRes = await fetch(`${API_ROOT}/api/trials/agent/search`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              query: patientProfile?.disease?.type || 'cancer',
-              disease: patientProfile?.disease?.type,
-              top_k: 50,
-            }),
-            signal: controller.signal
-          });
-          
-          if (!searchRes.ok) throw new Error('Trial search failed');
-          const candidates = await searchRes.json();
-          
-          // Full holistic scoring with PGx
-          response = await fetch(`${API_ROOT}/api/holistic-score/batch`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              patient_profile: {
-                ...patientProfile,
-                mechanism_vector: mechanismVector,
-              },
-              trials: (candidates.results || candidates.trials || []).slice(0, 20),
-              pharmacogenes: patientProfile?.germline_variants || [],
-            }),
-            signal: controller.signal
-          });
-        }
-
-        clearTimeout(timeoutId);
-
-        if (!response.ok) {
-          let errorDetail = `HTTP ${response.status}`;
-          try {
-            const errorData = await response.json();
-            errorDetail = errorData.detail || errorData.message || errorDetail;
-          } catch {
-            // Response not JSON
+          clearTimeout(timeoutId);
+          if (!response.ok) {
+            let errorDetail = `HTTP ${response.status}`;
+            try {
+              const errorData = await response.json();
+              errorDetail = errorData.detail || errorData.message || errorDetail;
+            } catch {
+              // ignore
+            }
+            throw new Error(errorDetail);
           }
-          throw new Error(errorDetail);
+          const data = await response.json();
+          const results = data.results || data.trials || [];
+          setSearchResults(results);
+          setCandidates(results);
+        } catch (fetchError) {
+          clearTimeout(timeoutId);
+          if (fetchError.name === 'AbortError') {
+            throw new Error('Search timed out after 30 seconds. The server may be slow or overloaded. Please try again.');
+          }
+          throw fetchError;
+        }
+      } else {
+        const matchResult = await matchTrials({
+          patientId: patientProfile?.patient_id || patientProfile?.demographics?.patient_id || 'universal',
+          chart: patientProfile,
+          query: searchQuery || patientProfile?.disease?.type || 'cancer',
+          topK: 20,
+        });
+
+        const backend7d = mechanismVector7dFromPatientVector(matchResult.patient_vector);
+        if (backend7d) setSaeVector(backend7d);
+
+        let results = matchResult.trials || [];
+
+        if (searchMode === 'holistic' && backend7d && results.length > 0) {
+          try {
+            const response = await fetch(`${API_ROOT}/api/holistic-score/batch`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                patient_profile: {
+                  ...patientProfile,
+                  mechanism_vector: backend7d,
+                },
+                trials: results.slice(0, 20),
+                pharmacogenes: patientProfile?.germline_variants || [],
+              }),
+            });
+            if (response.ok) {
+              const data = await response.json();
+              results = (data.results || []).map((r) => ({
+                ...r,
+                nct_id: r.nct_id || r.nctId,
+                holistic_score: r.holistic_score,
+                mechanism_fit_score: r.mechanism_fit_score,
+                eligibility_score: r.eligibility_score,
+                pgx_safety_score: r.pgx_safety_score,
+                interpretation: r.interpretation,
+              }));
+            }
+          } catch {
+            // Keep matchTrials results when holistic-score is unavailable.
+          }
         }
 
-        data = await response.json();
-      } catch (fetchError) {
-        clearTimeout(timeoutId);
-        if (fetchError.name === 'AbortError') {
-          throw new Error('Search timed out after 30 seconds. The server may be slow or overloaded. Please try again.');
-        }
-        throw fetchError;
+        setSearchResults(results);
+        setCandidates(results);
       }
-      
-      // Normalize results
-      let results = [];
-      if (searchMode === 'keyword') {
-        results = data.results || data.trials || [];
-      } else {
-        // Holistic/mechanism results
-        results = (data.results || []).map(r => ({
-          ...r,
-          nct_id: r.nct_id || r.nctId,
-          holistic_score: r.holistic_score,
-          mechanism_fit_score: r.mechanism_fit_score,
-          eligibility_score: r.eligibility_score,
-          pgx_safety_score: r.pgx_safety_score,
-          interpretation: r.interpretation,
-        }));
-      }
-      
-      setSearchResults(results);
-      setCandidates(results); // Also set as candidates for filtering
-      
     } catch (err) {
       const errorMessage = err.message || 'Unknown error occurred';
       setError(`Search failed: ${errorMessage}`);
@@ -474,13 +378,16 @@ const UniversalTrialIntelligence = () => {
             Search for trials automatically. Choose your search mode based on your needs.
           </Typography>
           
-          {/* SAE Vector Display */}
+          {/* Backend patient_vector 7D (never client-fabricated) */}
           {saeVector && (
           <Alert severity="info" sx={{ mb: 2 }}>
-              <strong>SAE Mechanism Vector Computed:</strong> DDR={saeVector[0].toFixed(2)}, 
-              MAPK={saeVector[1].toFixed(2)}, PI3K={saeVector[2].toFixed(2)}, 
-              VEGF={saeVector[3].toFixed(2)}, HER2={saeVector[4].toFixed(2)}, 
-              IO={saeVector[5].toFixed(2)}
+              <strong>Backend mechanism vector:</strong>{' '}
+              DDR={saeVector[0] == null ? '—' : Number(saeVector[0]).toFixed(2)},
+              MAPK={saeVector[1] == null ? '—' : Number(saeVector[1]).toFixed(2)},
+              PI3K={saeVector[2] == null ? '—' : Number(saeVector[2]).toFixed(2)},
+              VEGF={saeVector[3] == null ? '—' : Number(saeVector[3]).toFixed(2)},
+              HER2={saeVector[4] == null ? '—' : Number(saeVector[4]).toFixed(2)},
+              IO={saeVector[5] == null ? '—' : Number(saeVector[5]).toFixed(2)}
             </Alert>
           )}
           

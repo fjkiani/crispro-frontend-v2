@@ -1,2 +1,9 @@
 export { default as SPEFrameworkExplanation } from './SPEFrameworkExplanation';
 export { default as DoorStateBlacklistPanel } from './DoorStateBlacklistPanel';
+export { default as TherapyFitV4Section } from './TherapyFitV4Section';
+export { default as TherapyFitLoadingSkeleton } from './TherapyFitLoadingSkeleton';
+export { default as IOHarmGateSection } from './IOHarmGateSection';
+export { default as ClinicalTrialsSection } from './ClinicalTrialsSection';
+export { default as MissingDataTab } from './MissingDataTab';
+export { default as ProvenanceLog } from './ProvenanceLog';
+export { default as ScenarioLibrarySection } from './ScenarioLibrarySection';

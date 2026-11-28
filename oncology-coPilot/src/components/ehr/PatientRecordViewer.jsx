@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from "react";
-import { API_ROOT } from '../../lib/apiConfig';
+import { saveTrialToWorkflow } from '../../lib/patientApi';
 import PropTypes from "prop-types";
 import useWebSocket from '../../hooks/useWebSocket';
 import ConsultationPanel from '../collaboration/ConsultationPanel';
@@ -14,13 +14,6 @@ import RenderIncludedInfo from "./RenderIncludedInfo";
 
 // Helper function to format dates (re-imported or kept for parent usage if needed)
 import { formatDate } from "./RenderIncludedInfo";
-
-const WORKFLOW_COLUMNS = [
-  { id: "review_required", title: "Review Required" },
-  { id: "contacting_site", title: "Contacting Site" },
-  { id: "applied", title: "Applied" },
-  { id: "discarded", title: "Discarded" }
-];
 
 const PatientRecordViewer = ({ patientData: initialPatientData }) => {
   console.log("[PatientRecordViewer] Rendering...");
@@ -39,7 +32,7 @@ const PatientRecordViewer = ({ patientData: initialPatientData }) => {
   const [activeAgentMessage, setActiveAgentMessage] = useState(null);
   const [suggestionChips, setSuggestionChips] = useState([]);
   const [activeTab, setActiveTab] = useState('clinical'); // 'clinical' | 'demographics' | 'workflow'
-  const [workflowTasks, setWorkflowTasks] = useState([]);
+  const [workflowRefreshKey, setWorkflowRefreshKey] = useState(0);
   const [deepDiveTriggerText, setDeepDiveTriggerText] = useState(null);
   const [initiatorNoteAnalysisResult, setInitiatorNoteAnalysisResult] = useState(null);
   const [isAnalyzingNote, setIsAnalyzingNote] = useState(false);
@@ -75,84 +68,14 @@ const PatientRecordViewer = ({ patientData: initialPatientData }) => {
     readyState: mainWsReadyState
   } = useWebSocket(contextMainWsUrl, null, patientId);
 
-  // Fetch Workflow State
-  const fetchWorkflow = async () => {
-    try {
-      const res = await fetch(`${API_ROOT}/api/workflow/state`);
-      if (res.ok) {
-        const data = await res.json();
-        let tasks = [];
-        Object.keys(data).forEach(status => {
-          if (Array.isArray(data[status])) {
-            data[status].forEach(t => {
-              tasks.push({
-                id: t.nct_id,
-                columnId: status,
-                content: t.title,
-                details: t.llm_assessment?.summary || "No summary",
-                trial: t
-              });
-            });
-          }
-        });
-        setWorkflowTasks(tasks);
-      }
-    } catch (e) {
-      console.error("Failed to fetch workflow:", e);
-    }
-  };
-
-  useEffect(() => {
-    fetchWorkflow();
-  }, []);
-
   const handleSaveTrial = async (trial) => {
     try {
-      const res = await fetch(`${API_ROOT}/api/workflow/save`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ trial, status: 'review_required' })
-      });
-      if (res.ok) {
-        await fetchWorkflow();
-        alert(`Saved ${trial.nct_id} to Workflow (Review Required)`);
-      }
+      await saveTrialToWorkflow(trial, 'review_required');
+      setWorkflowRefreshKey((k) => k + 1);
+      return true;
     } catch (e) {
-      alert("Failed to save trial");
-    }
-  };
-
-  const handleTaskMove = async (active, over) => {
-    const activeId = active.id;
-    const overId = over.id;
-
-    let newStatus = null;
-    const isOverColumn = WORKFLOW_COLUMNS.find(c => c.id === overId);
-    if (isOverColumn) {
-      newStatus = isOverColumn.id;
-    } else {
-      const overTask = workflowTasks.find(t => t.id === overId);
-      if (overTask) newStatus = overTask.columnId;
-    }
-
-    if (newStatus) {
-      setWorkflowTasks(tasks => {
-        return tasks.map(t => {
-          if (t.id === activeId) return { ...t, columnId: newStatus };
-          return t;
-        });
-      });
-
-      try {
-        await fetch(`${API_ROOT}/api/workflow/move`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ nct_id: activeId, to_status: newStatus })
-        });
-      } catch (e) {
-        console.error("Move failed:", e);
-        fetchWorkflow();
-      }
+      setPromptError(`Failed to save trial to workflow: ${e.message}`);
+      return false;
     }
   };
 
@@ -235,7 +158,11 @@ const PatientRecordViewer = ({ patientData: initialPatientData }) => {
 
   // Helper Functions
   const submitPromptViaWebSocket = (currentPromptOrCommand, details = {}) => {
-    if (!isMainWsConnected) return;
+    if (!isMainWsConnected) {
+      setPromptError('Realtime agent channel is offline; this action needs the agent websocket. Molecular tumor board, trial match and evidence search below use REST and still work.');
+      return;
+    }
+    setPromptError(null);
     setIsProcessingPrompt(true);
     setPromptResult(null);
 
@@ -288,7 +215,11 @@ const PatientRecordViewer = ({ patientData: initialPatientData }) => {
   };
 
   const handleSendConsultInvitation = () => {
-    if (!isMainWsConnected) return;
+    if (!isMainWsConnected) {
+      setPromptError('Realtime channel offline; cannot send consult invitation.');
+      setShowConsultOptionsModal(false);
+      return;
+    }
     const roomId = `consult_${patientId}_${uuidv4()}`;
     const payload = {
       type: 'initiate_consult',
@@ -361,8 +292,8 @@ const PatientRecordViewer = ({ patientData: initialPatientData }) => {
       {!isJoiningConsult && !showConsultOptionsModal && (
         <button
           onClick={() => handleInitiateConsultation({ id: 'dr_b', name: 'Dr. Baker (PCP)' })}
-          disabled={!patientId || !isMainWsConnected}
-          className={`px-3 py-1 rounded-md text-sm font-semibold transition-colors duration-200 ${!patientId || !isMainWsConnected ? 'bg-gray-300 text-gray-500 cursor-not-allowed' : 'bg-purple-600 text-white hover:bg-purple-700'}`}
+          disabled={!patientId}
+          className={`px-3 py-1 rounded-md text-sm font-semibold transition-colors duration-200 ${!patientId ? 'bg-gray-300 text-gray-500 cursor-not-allowed' : 'bg-purple-600 text-white hover:bg-purple-700'}`}
         >
           Consult Colleague
         </button>
@@ -495,10 +426,7 @@ const PatientRecordViewer = ({ patientData: initialPatientData }) => {
       )}
 
       {activeTab === 'workflow' && (
-        <PatientWorkflowTab
-          workflowTasks={workflowTasks}
-          handleTaskMove={handleTaskMove}
-        />
+        <PatientWorkflowTab refreshKey={workflowRefreshKey} />
       )}
     </div>
   );

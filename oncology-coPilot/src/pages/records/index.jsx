@@ -1,107 +1,173 @@
-import React, { useState, useEffect } from "react";
-import { IconCirclePlus } from "@tabler/icons-react";
-import { useNavigate } from "react-router-dom";
-// import { usePrivy } from "@privy-io/react-auth"; // Remove import
-import { useStateContext } from "../../context/index";
-import CreateRecordModal from "./components/create-record-modal"; // Adjust the import path
-import RecordCard from "./components/record-card"; // Adjust the import path
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import {
+  Alert,
+  Box,
+  Button,
+  Card,
+  CardActionArea,
+  CardContent,
+  Chip,
+  CircularProgress,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
+  Stack,
+  TextField,
+  Typography,
+} from '@mui/material';
+import { IconCirclePlus } from '@tabler/icons-react';
+import {
+  PRIORITY_COLOR,
+  createPatient,
+  fetchPatientRoster,
+} from '../../lib/patientApi';
+
+function CreatePatientDialog({ open, onClose, onCreate, busy, error }) {
+  const [form, setForm] = useState({ fullName: '', cancerType: '', stage: '', mrn: '' });
+  const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
+  const canSubmit = form.fullName.trim().length > 0 && !busy;
+
+  return (
+    <Dialog open={open} onClose={busy ? undefined : onClose} fullWidth maxWidth="sm">
+      <DialogTitle>New patient</DialogTitle>
+      <DialogContent>
+        <Stack spacing={2} sx={{ mt: 1 }}>
+          {error && <Alert severity="error">{error}</Alert>}
+          <TextField label="Full name" value={form.fullName} onChange={set('fullName')} required autoFocus />
+          <TextField label="MRN (optional)" value={form.mrn} onChange={set('mrn')} />
+          <TextField label="Cancer type / disease" value={form.cancerType} onChange={set('cancerType')} placeholder="e.g. ovarian_cancer_hgs" />
+          <TextField label="Stage" value={form.stage} onChange={set('stage')} placeholder="e.g. IVB" />
+        </Stack>
+      </DialogContent>
+      <DialogActions>
+        <Button onClick={onClose} disabled={busy}>Cancel</Button>
+        <Button
+          variant="contained"
+          disabled={!canSubmit}
+          onClick={() => onCreate({
+            fullName: form.fullName.trim(),
+            cancerType: form.cancerType.trim(),
+            stage: form.stage.trim(),
+            mrn: form.mrn.trim(),
+          })}
+        >
+          {busy ? 'Creating…' : 'Create patient'}
+        </Button>
+      </DialogActions>
+    </Dialog>
+  );
+}
 
 const Index = () => {
   const navigate = useNavigate();
-  // const { user } = usePrivy(); // Comment out Privy hook
-  const {
-    records,
-    fetchUserRecords,
-    createRecord,
-    fetchUserByEmail,
-    currentUser,
-  } = useStateContext();
-  const [userRecords, setUserRecords] = useState([]);
-  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [roster, setRoster] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+  const [warning, setWarning] = useState(null);
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const [creating, setCreating] = useState(false);
+  const [createError, setCreateError] = useState(null);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    setWarning(null);
+    const result = await fetchPatientRoster();
+    setRoster(result.roster);
+    if (result.error) {
+      setError(`Could not load patients: ${result.error.message}`);
+    } else if (result.patientsError) {
+      setWarning(`/api/patients unavailable (${result.patientsError.message}); showing population triage list.`);
+    }
+    setLoading(false);
+  }, []);
 
   useEffect(() => {
-    // Placeholder: Need a way to get the current user's email without Privy
-    const currentUserEmail = 'dummy@example.com'; // Replace with actual user email source
+    load();
+  }, [load]);
 
-    // if (user) { // Comment out check for Privy user
-      fetchUserByEmail(currentUserEmail); // Use placeholder email
-      fetchUserRecords(currentUserEmail); // Use placeholder email
-    // }
-  }, [fetchUserByEmail, fetchUserRecords]); // Keep other dependencies
-
-  useEffect(() => {
-    setUserRecords(records);
-    localStorage.setItem("userRecords", JSON.stringify(records));
-  }, [records]);
-
-  const handleOpenModal = () => {
-    setIsModalOpen(true);
-  };
-
-  const handleCloseModal = () => {
-    setIsModalOpen(false);
-  };
-
-  const createFolder = async (foldername) => {
+  const handleCreate = async (values) => {
+    setCreating(true);
+    setCreateError(null);
     try {
-      if (currentUser) {
-        const newRecord = await createRecord({
-          userId: currentUser.id,
-          recordName: foldername,
-          analysisResult: "",
-          kanbanRecords: "",
-          // createdBy: user.email.address,
-          createdBy: currentUser?.createdBy || 'dummy@example.com', // Use context user or placeholder
-        });
-
-        if (newRecord) {
-          // fetchUserRecords(user.email.address);
-          fetchUserRecords(currentUser?.createdBy || 'dummy@example.com'); // Use context user or placeholder
-          handleCloseModal();
-        }
-      }
+      const { id } = await createPatient(values);
+      setDialogOpen(false);
+      navigate(`/medical-records/${encodeURIComponent(id)}`);
     } catch (e) {
-      console.log(e);
-      handleCloseModal();
+      setCreateError(e.message);
+    } finally {
+      setCreating(false);
     }
   };
 
-  const handleNavigate = (name) => {
-    const filteredRecords = userRecords.filter(
-      (record) => record.recordName === name,
-    );
-    navigate(`/medical-records/${name}`, {
-      state: filteredRecords[0],
-    });
-  };
+  const sorted = useMemo(() => roster, [roster]);
 
   return (
-    <div className="flex flex-wrap gap-[26px]">
-      <button
-        type="button"
-        className="mt-6 inline-flex items-center gap-x-2 rounded-full border border-gray-200 bg-white px-4 py-2 text-sm font-medium text-gray-800 shadow-sm hover:bg-gray-50 disabled:pointer-events-none disabled:opacity-50 dark:border-neutral-700 dark:bg-[#13131a] dark:text-white dark:hover:bg-neutral-800"
-        onClick={handleOpenModal}
-      >
-        <IconCirclePlus />
-        Create Record
-      </button>
+    <Box sx={{ p: { xs: 1, md: 2 } }}>
+      <Stack direction="row" alignItems="center" justifyContent="space-between" sx={{ mb: 2 }} flexWrap="wrap" gap={1}>
+        <Box>
+          <Typography variant="h5" sx={{ fontWeight: 700 }}>Doctor EMR Roster</Typography>
+          <Typography variant="body2" color="text.secondary">
+            Live patient roster. Select a patient to open the chart; launch the Molecular Tumor Board from the chart.
+          </Typography>
+        </Box>
+        <Button
+          variant="contained"
+          startIcon={<IconCirclePlus size={18} />}
+          onClick={() => { setCreateError(null); setDialogOpen(true); }}
+        >
+          New patient
+        </Button>
+      </Stack>
 
-      <CreateRecordModal
-        isOpen={isModalOpen}
-        onClose={handleCloseModal}
-        onCreate={createFolder}
+      {warning && <Alert severity="warning" sx={{ mb: 2 }}>{warning}</Alert>}
+      {error && (
+        <Alert severity="error" sx={{ mb: 2 }} action={<Button color="inherit" size="small" onClick={load}>Retry</Button>}>
+          {error}
+        </Alert>
+      )}
+
+      {loading ? (
+        <Box sx={{ display: 'flex', justifyContent: 'center', p: 6 }}><CircularProgress /></Box>
+      ) : sorted.length === 0 && !error ? (
+        <Alert severity="info">No patients yet. Create one to start a chart.</Alert>
+      ) : (
+        <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr', lg: 'repeat(3, 1fr)' } }}>
+          {sorted.map((p) => (
+            <Card key={p.id} variant="outlined" sx={{ borderRadius: 2 }}>
+              <CardActionArea onClick={() => navigate(`/medical-records/${encodeURIComponent(p.id)}`)}>
+                <CardContent>
+                  <Stack spacing={0.75}>
+                    <Typography variant="h6" sx={{ fontWeight: 700 }}>{p.name}</Typography>
+                    <Typography variant="caption" color="text.secondary">
+                      {p.id}{p.mrn ? ` · MRN ${p.mrn}` : ''}
+                    </Typography>
+                    <Typography variant="body2">
+                      {p.cancerType || 'Disease not recorded'}
+                    </Typography>
+                    <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
+                      {p.stage && <Chip size="small" label={`Stage ${p.stage}`} />}
+                      {p.priority && <Chip size="small" color={PRIORITY_COLOR(p.priority)} label={`Priority: ${p.priority}`} />}
+                      {p.triageAlert && <Chip size="small" color="warning" variant="outlined" label={String(p.triageAlert)} />}
+                    </Stack>
+                  </Stack>
+                </CardContent>
+              </CardActionArea>
+            </Card>
+          ))}
+        </Box>
+      )}
+
+      <CreatePatientDialog
+        open={dialogOpen}
+        onClose={() => setDialogOpen(false)}
+        onCreate={handleCreate}
+        busy={creating}
+        error={createError}
       />
-
-      <div className="grid w-full gap-4 sm:grid-cols-2 sm:gap-6 lg:grid-cols-4">
-        {userRecords?.map((record) => (
-          <RecordCard
-            key={record.recordName}
-            record={record}
-            onNavigate={handleNavigate}
-          />
-        ))}
-      </div>
-    </div>
+    </Box>
   );
 };
 

@@ -2,11 +2,14 @@ services:
   - type: web
     name: crispro-frontend-v2
     env: static
-    rootDir: oncology-coPilot
-    buildCommand: npm install && npm run build
+    buildCommand: npm ci && NODE_OPTIONS=--max-old-space-size=4096 npm run build
     staticPublishPath: dist
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
     envVars:
       - key: NODE_VERSION
-        value: "18"
+        value: "20"
       - key: VITE_ENABLE_MOCK_AUTH
         value: "false"

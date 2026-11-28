@@ -2,14 +2,18 @@
  * useSyntheticLethality Hook
  * 
  * Orchestrates synthetic lethality analysis by calling:
- * 1. /api/guidance/synthetic_lethality - Main analysis endpoint
- * 2. Individual essentiality scores per gene
+ * POST /api/agents/synthetic_lethality (single canonical endpoint).
+ * Therapies come only from the backend `recommended_drugs`; none are invented client-side.
  * 
  * Returns structured results for clinical display
  */
 
 import { useState, useCallback } from 'react';
-import { API_ROOT as API_BASE_URL } from '../../../lib/apiConfig';
+import {
+  postSyntheticLethality,
+  normalizeRecommendedDrugs,
+  _inferConsequenceFromHgvs,
+} from '../../../hooks/useSyntheticLethality';
 
 
 /**
@@ -91,32 +95,25 @@ export function useSyntheticLethality({
       // Step 3: Call main synthetic lethality endpoint
       setStepProgress(3);
       
-      const response = await fetch(`${API_BASE_URL}/api/guidance/synthetic_lethality`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          disease: disease || 'cancer',
-          mutations: mutations.map(m => ({
-            gene: m.gene,
-            hgvs_p: m.hgvs_p,
-            chrom: m.chrom,
-            pos: m.pos,
-            ref: m.ref,
-            alt: m.alt,
-            consequence: m.consequence,
-            build: m.build || 'GRCh38'
-          })),
+      const data = await postSyntheticLethality({
+        disease: disease || 'cancer',
+        mutations: mutations.map(m => ({
+          gene: m.gene,
+          hgvs_p: m.hgvs_p,
+          hgvs_c: m.hgvs_c || null,
+          chrom: m.chrom,
+          pos: m.pos,
+          ref: m.ref,
+          alt: m.alt,
+          consequence: m.consequence || _inferConsequenceFromHgvs(m.hgvs_p, m.hgvs_c, 'missense_variant'),
+          build: m.build || 'GRCh38'
+        })),
+        options: {
           model_id: modelId,
-          api_base: API_BASE_URL
-        })
+          include_explanations: true,
+          resolve_hgvs_to_grch38: true
+        }
       });
-
-      if (!response.ok) {
-        const errorData = await response.json().catch(() => ({}));
-        throw new Error(errorData.detail || `API error: ${response.status}`);
-      }
-
-      const data = await response.json();
 
       // Step 4: Process essentiality results
       setStepProgress(4);
@@ -137,12 +134,8 @@ export function useSyntheticLethality({
       // Analyze pathway dependencies
       const pathwayAnalysis = analyzePathways(mutations, enhancedEssentiality);
 
-      // Generate ranked therapy recommendations
-      const recommendedTherapies = generateTherapyRecommendations(
-        data.suggested_therapy,
-        pathwayAnalysis,
-        enhancedEssentiality
-      );
+      // Backend-provided drugs only; empty stays empty.
+      const recommendedTherapies = normalizeRecommendedDrugs(data);
 
       const fullResults = {
         ...data,
@@ -274,98 +267,6 @@ function calculateSyntheticLethalityScore(essentialityResults) {
   const multiHitBoost = Math.min(0.15, (highScores.length - 1) * 0.05);
   
   return Math.min(1.0, avgScore + multiHitBoost);
-}
-
-// Helper: Generate therapy recommendations
-function generateTherapyRecommendations(suggestedTherapy, pathwayAnalysis, essentialityResults) {
-  const recommendations = [];
-  const { broken_pathways, essential_pathways, double_hit_detected } = pathwayAnalysis;
-
-  // PARP inhibitors for DNA repair deficiency
-  if (broken_pathways.includes('BER') || broken_pathways.includes('HR')) {
-    recommendations.push({
-      drug: 'Olaparib',
-      target: 'PARP1/2',
-      confidence: double_hit_detected ? 0.89 : 0.82,
-      mechanism: 'Blocks backup single-strand break repair',
-      evidence_tier: 'I',
-      fda_approved: true,
-      sensitivity: 'VERY_HIGH'
-    });
-    recommendations.push({
-      drug: 'Niraparib',
-      target: 'PARP1/2',
-      confidence: double_hit_detected ? 0.87 : 0.80,
-      mechanism: 'PARP trapping causes replication fork collapse',
-      evidence_tier: 'I',
-      fda_approved: true,
-      sensitivity: 'VERY_HIGH'
-    });
-    recommendations.push({
-      drug: 'Rucaparib',
-      target: 'PARP1/2',
-      confidence: double_hit_detected ? 0.85 : 0.78,
-      mechanism: 'PARP inhibition exploits HR deficiency',
-      evidence_tier: 'I',
-      fda_approved: true,
-      sensitivity: 'HIGH'
-    });
-  }
-
-  // ATR inhibitors for checkpoint deficiency
-  if (broken_pathways.includes('G1/S Checkpoint') || essential_pathways.includes('ATR/CHK1')) {
-    recommendations.push({
-      drug: 'Ceralasertib',
-      target: 'ATR',
-      confidence: 0.72,
-      mechanism: 'Blocks ATR checkpoint - only remaining checkpoint after TP53 loss',
-      evidence_tier: 'II',
-      fda_approved: false,
-      sensitivity: 'HIGH'
-    });
-    recommendations.push({
-      drug: 'Berzosertib',
-      target: 'ATR',
-      confidence: 0.68,
-      mechanism: 'ATR kinase inhibition induces replication catastrophe',
-      evidence_tier: 'II',
-      fda_approved: false,
-      sensitivity: 'HIGH'
-    });
-  }
-
-  // WEE1 inhibitors for G2/M checkpoint dependency
-  if (essential_pathways.includes('G2/M Checkpoint')) {
-    recommendations.push({
-      drug: 'Adavosertib',
-      target: 'WEE1',
-      confidence: 0.65,
-      mechanism: 'Blocks G2/M checkpoint - forces damaged cells into mitosis',
-      evidence_tier: 'II',
-      fda_approved: false,
-      sensitivity: 'HIGH'
-    });
-  }
-
-  // Platinum for general DNA repair deficiency
-  if (suggestedTherapy === 'platinum' || broken_pathways.length > 0) {
-    // Check if platinum is already in list or should be added
-    const hasPlatinum = recommendations.some(r => r.target === 'DNA');
-    if (!hasPlatinum) {
-      recommendations.push({
-        drug: 'Carboplatin',
-        target: 'DNA',
-        confidence: 0.75,
-        mechanism: 'DNA crosslinks require HR for repair',
-        evidence_tier: 'I',
-        fda_approved: true,
-        sensitivity: 'HIGH'
-      });
-    }
-  }
-
-  // Sort by confidence
-  return recommendations.sort((a, b) => b.confidence - a.confidence);
 }
 
 export default useSyntheticLethality;

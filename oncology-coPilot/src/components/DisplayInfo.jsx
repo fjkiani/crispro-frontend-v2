@@ -1,152 +1,120 @@
-import React, { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import React, { useCallback, useEffect, useState } from 'react';
+import { Link as RouterLink, useNavigate } from 'react-router-dom';
 import {
-  IconAlertCircle,
-  IconCircleDashedCheck,
-  IconFolder,
-  IconHourglassHigh,
-  IconUserScan,
-} from "@tabler/icons-react";
-// import { usePrivy } from "@privy-io/react-auth"; // Remove import
-import MetricsCard from "./MetricsCard"; // Adjust the import path
-import { useStateContext } from "../context"; // Ensure correct import path
+  Alert,
+  Box,
+  Button,
+  Chip,
+  CircularProgress,
+  Paper,
+  Stack,
+  Typography,
+} from '@mui/material';
+import { fetchPatientRoster, PRIORITY_COLOR } from '../lib/patientApi';
 
+const isUrgent = (p) => {
+  const pr = String(p.priority || '').toLowerCase();
+  return pr === 'high' || pr === 'urgent' || pr === 'critical' || Boolean(p.triageAlert);
+};
+
+/**
+ * Clinician home: live roster + population triage. Counts are derived only from
+ * what /api/patients and /api/population/triage_list return.
+ */
 const DisplayInfo = () => {
   const navigate = useNavigate();
-  // const { user } = usePrivy(); // Comment out Privy hook
-  const { fetchUserRecords, records, fetchUserByEmail } = useStateContext();
-  const [metrics, setMetrics] = useState({
-    totalFolders: 0,
-    aiPersonalizedTreatment: 0,
-    totalScreenings: 0,
-    completedScreenings: 0,
-    pendingScreenings: 0,
-    overdueScreenings: 0,
-  });
+  const [state, setState] = useState({ loading: true, roster: [], triage: [], error: null, warning: null });
+
+  const load = useCallback(async () => {
+    setState((s) => ({ ...s, loading: true }));
+    try {
+      const r = await fetchPatientRoster();
+      const warnings = [];
+      if (r.patientsError) warnings.push(`/api/patients: ${r.patientsError.message}`);
+      if (r.triageError) warnings.push(`/api/population/triage_list: ${r.triageError.message}`);
+      setState({
+        loading: false,
+        roster: r.roster,
+        triage: r.triage,
+        error: r.error ? r.error.message : null,
+        warning: !r.error && warnings.length ? warnings.join(' | ') : null,
+      });
+    } catch (e) {
+      setState({ loading: false, roster: [], triage: [], error: e.message, warning: null });
+    }
+  }, []);
 
   useEffect(() => {
-    // if (user) { // Comment out check for Privy user
-      // Simulating fetching user data without Privy for now
-      // Replace 'dummy@example.com' with actual user identification if available elsewhere
-      const userEmail = 'dummy@example.com'; // Placeholder email
+    load();
+  }, [load]);
 
-      fetchUserByEmail(userEmail)
-        .then(() => {
-          console.log(records);
-          const totalFolders = records.length;
-          let aiPersonalizedTreatment = 0;
-          let totalScreenings = 0;
-          let completedScreenings = 0;
-          let pendingScreenings = 0;
-          let overdueScreenings = 0;
-
-          records.forEach((record) => {
-            if (record.kanbanRecords) {
-              try {
-                const kanban = JSON.parse(record.kanbanRecords);
-                aiPersonalizedTreatment += kanban.columns.some(
-                  (column) => column.title === "AI Personalized Treatment",
-                )
-                  ? 1
-                  : 0;
-                totalScreenings += kanban.tasks.length;
-                completedScreenings += kanban.tasks.filter(
-                  (task) => task.columnId === "done",
-                ).length;
-                pendingScreenings += kanban.tasks.filter(
-                  (task) => task.columnId === "doing",
-                ).length;
-                overdueScreenings += kanban.tasks.filter(
-                  (task) => task.columnId === "overdue",
-                ).length;
-              } catch (error) {
-                console.error("Failed to parse kanbanRecords:", error);
-              }
-            }
-          });
-
-          setMetrics({
-            totalFolders,
-            aiPersonalizedTreatment,
-            totalScreenings,
-            completedScreenings,
-            pendingScreenings,
-            overdueScreenings,
-          });
-        })
-        .catch((e) => {
-          console.log(e);
-        });
-    // } // Comment out check for Privy user
-  }, [fetchUserRecords, records, fetchUserByEmail]); // Remove user from dependency array
-
-  const metricsData = [
-    {
-      title: "Specialist Appointments Pending",
-      subtitle: "View",
-      value: metrics.pendingScreenings,
-      icon: IconHourglassHigh,
-      onClick: () => navigate("/appointments/pending"),
-    },
-    {
-      title: "Treatment Progress Update",
-      subtitle: "View",
-      value: `${metrics.completedScreenings} of ${metrics.totalScreenings}`,
-      icon: IconCircleDashedCheck,
-
-      onClick: () => navigate("/treatment/progress"),
-    },
-    {
-      title: "Total Folders",
-      subtitle: "View",
-      value: metrics.totalFolders,
-      icon: IconFolder,
-      onClick: () => navigate("/folders"),
-    },
-    {
-      title: "Total Screenings",
-      subtitle: "View",
-      value: metrics.totalScreenings,
-      icon: IconUserScan,
-      onClick: () => navigate("/screenings"),
-    },
-    {
-      title: "Completed Screenings",
-      subtitle: "View",
-      value: metrics.completedScreenings,
-      icon: IconCircleDashedCheck,
-      onClick: () => navigate("/screenings/completed"),
-    },
-    {
-      title: "Pending Screenings",
-      subtitle: "View",
-      value: metrics.pendingScreenings,
-      icon: IconHourglassHigh,
-      onClick: () => navigate("/screenings/pending"),
-    },
-    {
-      title: "Overdue Screenings",
-      subtitle: "View",
-      value: metrics.overdueScreenings,
-      icon: IconAlertCircle,
-      onClick: () => navigate("/screenings/overdue"),
-    },
-  ];
+  const { loading, roster, triage, error, warning } = state;
+  const urgent = roster.filter(isUrgent);
+  const attention = (triage.length ? triage : urgent).slice(0, 8);
 
   return (
-    <div className="flex flex-wrap gap-[26px]">
-      <div className="mt-7 grid w-full gap-4 sm:grid-cols-2 sm:gap-6 lg:grid-cols-2">
-        {metricsData.slice(0, 2).map((metric) => (
-          <MetricsCard key={metric.title} {...metric} />
-        ))}
-      </div>
+    <Box sx={{ width: '100%', mt: 2 }}>
+      <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 2 }} flexWrap="wrap" useFlexGap spacing={1}>
+        <Typography variant="h5" sx={{ fontWeight: 700 }}>Clinic overview</Typography>
+        <Stack direction="row" spacing={1}>
+          <Button component={RouterLink} to="/medical-records" variant="contained">Open EMR roster</Button>
+          <Button component={RouterLink} to="/hospital/tumor-board" variant="outlined">Molecular Tumor Board</Button>
+        </Stack>
+      </Stack>
 
-      <div className="mt-[9px] grid w-full gap-4 sm:grid-cols-2 sm:gap-6 lg:grid-cols-4">
-        {metricsData.slice(2).map((metric) => (
-          <MetricsCard key={metric.title} {...metric} />
-        ))}
-      </div>
-    </div>
+      {loading && <CircularProgress size={28} />}
+      {error && (
+        <Alert severity="error" action={<Button color="inherit" size="small" onClick={load}>Retry</Button>} sx={{ mb: 2 }}>
+          Could not load patients: {error}
+        </Alert>
+      )}
+      {warning && <Alert severity="warning" sx={{ mb: 2 }}>{warning}</Alert>}
+
+      {!loading && !error && (
+        <>
+          <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} sx={{ mb: 3 }}>
+            <Paper variant="outlined" sx={{ p: 2, flex: 1 }}>
+              <Typography variant="caption" color="text.secondary">Patients on roster</Typography>
+              <Typography variant="h4">{roster.length}</Typography>
+            </Paper>
+            <Paper variant="outlined" sx={{ p: 2, flex: 1 }}>
+              <Typography variant="caption" color="text.secondary">High priority / flagged</Typography>
+              <Typography variant="h4">{urgent.length}</Typography>
+            </Paper>
+            <Paper variant="outlined" sx={{ p: 2, flex: 1 }}>
+              <Typography variant="caption" color="text.secondary">Population triage entries</Typography>
+              <Typography variant="h4">{triage.length}</Typography>
+            </Paper>
+          </Stack>
+
+          <Typography variant="h6" sx={{ mb: 1 }}>Triage queue</Typography>
+          {attention.length === 0 && <Alert severity="info">No triage alerts returned.</Alert>}
+          <Stack spacing={1}>
+            {attention.map((p) => (
+              <Paper
+                key={p.id}
+                variant="outlined"
+                sx={{ p: 1.5, cursor: 'pointer', '&:hover': { borderColor: 'primary.main' } }}
+                onClick={() => navigate(`/medical-records/${encodeURIComponent(p.id)}`)}
+              >
+                <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap" useFlexGap>
+                  <Typography sx={{ fontWeight: 600 }}>{p.name || p.id}</Typography>
+                  <Typography variant="caption" color="text.secondary">{p.id}</Typography>
+                  {p.cancerType && <Chip size="small" label={p.cancerType} />}
+                  {p.stage && <Chip size="small" variant="outlined" label={`Stage ${p.stage}`} />}
+                  {p.priority && <Chip size="small" color={PRIORITY_COLOR(p.priority)} label={p.priority} />}
+                  {p.triageAlert && <Typography variant="body2" color="text.secondary">{String(p.triageAlert)}</Typography>}
+                  <Box sx={{ flexGrow: 1 }} />
+                  <Button size="small" component={RouterLink} to={`/hospital/tumor-board/${encodeURIComponent(p.id)}`} onClick={(e) => e.stopPropagation()}>
+                    Tumor board
+                  </Button>
+                </Stack>
+              </Paper>
+            ))}
+          </Stack>
+        </>
+      )}
+    </Box>
   );
 };
 

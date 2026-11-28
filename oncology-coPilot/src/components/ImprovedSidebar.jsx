@@ -27,6 +27,8 @@ import {
   Typography,
   useTheme,
   useMediaQuery,
+  ToggleButtonGroup,
+  ToggleButton,
 } from '@mui/material';
 import {
   Dashboard as DashboardIcon,
@@ -43,6 +45,12 @@ import {
   AccountTree as DigitalTwinIcon,
   Terminal as LabIcon,
 } from '@mui/icons-material';
+
+export const PERSONA_SWITCH_OPTIONS = [
+  { value: 'oncologist', label: 'Doctor / Tumor Board' },
+  { value: 'patient', label: 'Patient Portal (AK)' },
+  { value: 'researcher', label: 'Research / Pharma' },
+];
 
 const iconMap = {
   'orchestrator': DashboardIcon,
@@ -73,9 +81,11 @@ export const ImprovedSidebar = () => {
   const isMobile = useMediaQuery(theme.breakpoints.down('md'));
   const { user } = useAuth();
   let persona = null;
+  let setPersona = null;
   try {
     const personaContext = usePersona();
     persona = personaContext?.persona || null;
+    setPersona = personaContext?.setPersona || null;
   } catch (e) {
     // PersonaContext not available, continue without filtering
   }
@@ -152,6 +162,39 @@ export const ImprovedSidebar = () => {
           </Typography>
         </Box>
       </Box>
+
+      {/* Portal / Persona Switcher */}
+      {user && setPersona && (
+        <Box sx={{ px: 1.5, py: 1.5, borderBottom: '1px solid', borderColor: 'divider' }} data-testid="persona-switcher">
+          <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 0.75, fontWeight: 600 }}>
+            Portal
+          </Typography>
+          <ToggleButtonGroup
+            orientation="vertical"
+            exclusive
+            fullWidth
+            size="small"
+            value={persona}
+            onChange={(_, next) => {
+              if (next) setPersona(next);
+            }}
+            aria-label="Portal persona switcher"
+          >
+            {PERSONA_SWITCH_OPTIONS.map((opt) => (
+              <ToggleButton
+                key={opt.value}
+                value={opt.value}
+                sx={{ justifyContent: 'flex-start', textTransform: 'none', fontSize: '0.8rem', py: 0.75 }}
+              >
+                {opt.label}
+              </ToggleButton>
+            ))}
+          </ToggleButtonGroup>
+          <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.75, fontSize: '0.65rem' }}>
+            Research Use Only (RUO)
+          </Typography>
+        </Box>
+      )}
 
       {/* Navigation List */}
       <List sx={{ flex: 1, py: 1, overflowY: 'auto' }}>

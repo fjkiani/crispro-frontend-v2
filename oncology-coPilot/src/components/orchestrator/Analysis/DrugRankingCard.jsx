@@ -267,7 +267,7 @@ export const DrugRankingCard = ({ drugRanking, mechanismVector, loading = false 
               {['DDR', 'MAPK', 'PI3K', 'VEGF', 'HER2', 'IO', 'Efflux'].map((pathway, idx) => (
                 <Chip
                   key={idx}
-                  label={`${pathway}: ${(mechanismVector[idx] || 0).toFixed(2)}`}
+                  label={`${pathway}: ${typeof mechanismVector[idx] === 'number' ? mechanismVector[idx].toFixed(2) : 'UNMEASURED'}`}
                   size="small"
                   variant="outlined"
                   color={mechanismVector[idx] > 0.5 ? 'primary' : 'default'}

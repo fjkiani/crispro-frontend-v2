@@ -11,6 +11,9 @@ import viteConfig from './vite.config.js';
 export default mergeConfig(
   viteConfig,
   defineConfig({
+    resolve: {
+      alias: [{ find: /^crypto$/, replacement: 'node:crypto' }],
+    },
     test: {
       environment: 'jsdom',
       globals: true,

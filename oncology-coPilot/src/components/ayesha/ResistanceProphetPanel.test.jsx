@@ -142,3 +142,30 @@ describe('ResistanceProphetPanel — sub-component isolation', () => {
         expect(container).toBeEmptyDOMElement();
     });
 });
+
+
+test('renders research shadow separately without presenting AUROC as confidence', () => {
+    const prediction = {
+        risk_level: 'LOW', probability: 0.3, confidence: 0.7, signals_detected: [], provenance: {},
+        research_shadow: {
+            status: 'EVALUATED_SHADOW_RUO', influences_routing: false,
+            models: {
+                track_b_v3: {
+                    status: 'NOT_EVALUABLE_ARTIFACT_INCOMPLETE',
+                    evidence_grade: 'DISCRIMINATION_VALIDATED_RUO__CALIBRATION_FAILED',
+                    calibration_status: 'FAILED'
+                },
+                s3_resistance_oriented: {
+                    status: 'EVALUATED_SHADOW_RUO',
+                    research_stratum: 'S3_LOW__PLATINUM_RESISTANT_LEANING',
+                    influences_routing: false
+                }
+            }
+        }
+    };
+    render(<ResistanceProphetPanel resistance_prediction={prediction} />);
+    expect(screen.getByTestId('research-shadow-status')).toHaveTextContent('no routing influence');
+    expect(screen.getByTestId('track-b-shadow-status')).toHaveTextContent('calibration FAILED');
+    expect(screen.getByTestId('s3-shadow-status')).toHaveTextContent('research stratification only');
+    expect(screen.getByTestId('research-shadow-status')).not.toHaveTextContent('88% confidence');
+});

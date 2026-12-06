@@ -1,0 +1,219 @@
+{
+  "id": "ayesha_complete_care",
+  "url": "http://127.0.0.1:5173/ayesha-complete-care",
+  "navStatus": 200,
+  "clicked": [],
+  "matchedExpect": [
+    "SOC",
+    "Complete Care",
+    "Carboplatin",
+    "Next Test",
+    "Research Use"
+  ],
+  "findings": [
+    "SOFT:AUTH_401_COUNT:3",
+    "SOFT:WIWFM_NULL_OR_ABSENT",
+    "SOFT:TRIALS_EMPTY"
+  ],
+  "apiHits": [
+    {
+      "url": "http://127.0.0.1:5173/src/services/api/orchestrator.ts",
+      "status": 200,
+      "ok": true,
+      "bodyPreview": null
+    },
+    {
+      "url": "http://127.0.0.1:8000/api/efficacy/config",
+      "status": 200,
+      "ok": true,
+      "bodyPreview": {
+        "top_keys": [
+          "panel",
+          "feature_flags",
+          "scoring_modes",
+          "default_options"
+        ],
+        "wiwfm_status": "null_or_absent",
+        "drugs_len": null,
+        "trials_len": null,
+        "tests_needed_len": null
+      }
+    },
+    {
+      "url": "http://127.0.0.1:8000/api/ayesha/complete_care_v2",
+      "status": 200,
+      "ok": true,
+      "bodyPreview": {
+        "top_keys": [
+          "trials",
+          "soc_recommendation",
+          "ca125_intelligence",
+          "wiwfm",
+          "io_selection",
+          "food_validation",
+          "supplement_recommendations",
+          "resistance_playbook",
+          "next_test_recommender",
+          "hint_tiles",
+          "mechanism_map",
+          "sae_features",
+          "resistance_alert",
+          "resistance_prediction",
+          "safety_alerts",
+          "summary",
+          "provenance"
+        ],
+        "wiwfm_status": "null_or_absent",
+        "drugs_len": null,
+        "trials_len": 0,
+        "tests_needed_len": null
+      }
+    },
+    {
+      "url": "http://127.0.0.1:8000/api/auth/profile",
+      "status": 401,
+      "ok": false,
+      "bodyPreview": {
+        "top_keys": [
+          "detail"
+        ],
+        "wiwfm_status": "null_or_absent",
+        "drugs_len": null,
+        "trials_len": null,
+        "tests_needed_len": null
+      }
+    },
+    {
+      "url": "http://127.0.0.1:8000/api/agents",
+      "status": 401,
+      "ok": false,
+      "bodyPreview": {
+        "top_keys": [
+          "detail"
+        ],
+        "wiwfm_status": "null_or_absent",
+        "drugs_len": null,
+        "trials_len": null,
+        "tests_needed_len": null
+      }
+    },
+    {
+      "url": "http://127.0.0.1:8000/api/agents/alerts?unread_only=true&limit=50",
+      "status": 401,
+      "ok": false,
+      "bodyPreview": {
+        "top_keys": [
+          "detail"
+        ],
+        "wiwfm_status": "null_or_absent",
+        "drugs_len": null,
+        "trials_len": null,
+        "tests_needed_len": null
+      }
+    },
+    {
+      "url": "http://127.0.0.1:8000/api/guidance/synthetic_lethality",
+      "status": 200,
+      "ok": true,
+      "bodyPreview": {
+        "top_keys": [
+          "patient_id",
+          "disease",
+          "gating",
+          "evidence_matrix",
+          "synthetic_lethality_detected",
+          "double_hit_description",
+          "essentiality_scores",
+          "broken_pathways",
+          "essential_pathways",
+          "recommended_drugs",
+          "suggested_therapy",
+          "explanation",
+          "calculation_time_ms",
+          "evo2_used",
+          "provenance"
+        ],
+        "wiwfm_status": "null_or_absent",
+        "drugs_len": null,
+        "trials_len": null,
+        "tests_needed_len": null
+      }
+    },
+    {
+      "url": "http://127.0.0.1:8000/api/vus/identify",
+      "status": 200,
+      "ok": true,
+      "bodyPreview": {
+        "top_keys": [
+          "normalized_variant",
+          "vep",
+          "coverage",
+          "pathway_context",
+          "sequence",
+          "insights",
+          "triage",
+          "next_actions",
+          "provenance"
+        ],
+        "wiwfm_status": "null_or_absent",
+        "drugs_len": null,
+        "trials_len": null,
+        "tests_needed_len": null
+      }
+    },
+    {
+      "url": "http://127.0.0.1:8000/api/insights/predict_gene_essentiality",
+      "status": 200,
+      "ok": true,
+      "bodyPreview": {
+        "top_keys": [
+          "gene",
+          "essentiality_score",
+          "flags",
+          "rationale",
+          "confidence",
+          "provenance"
+        ],
+        "wiwfm_status": "null_or_absent",
+        "drugs_len": null,
+        "trials_len": null,
+        "tests_needed_len": null
+      }
+    },
+    {
+      "url": "http://127.0.0.1:8000/api/insights/predict_gene_essentiality",
+      "status": 200,
+      "ok": true,
+      "bodyPreview": {
+        "top_keys": [
+          "gene",
+          "essentiality_score",
+          "flags",
+          "rationale",
+          "confidence",
+          "provenance"
+        ],
+        "wiwfm_status": "null_or_absent",
+        "drugs_len": null,
+        "trials_len": null,
+        "tests_needed_len": null
+      }
+    }
+  ],
+  "consoleErrors": [
+    "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+    "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+    "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+    "Warning: validateDOMNesting(...): %s cannot appear as a descendant of <%s>.%s <div> p \n    at div\n    at http://127.0.0.1:5173/node_modules/.vite/deps/chunk-XJF62CAK.js?v=7a84fda9:1648:45\n    at Box3 (http://127.0.0.1:5173/node_modules/.vite/deps/chunk-XJF62CAK.js?v=7a84fda9:4425:19)\n    at p\n    at http://127.0.0.1:5173/node_modules/.vite/deps/chunk-XJF62CAK.js?v=7a84fda9:1648:45\n    at Typography2 (http://127.0.0.1:5173/node_modules/.vite/deps/chunk-MUANNZIG.js?v=7a84fda9:2353:7)\n    at div\n    at http://127.0.0.1:5173/node_modules/.vite/deps/chunk-XJF62CAK.js?v=7a84fda9:1648:45\n    at ListItemText2 (http://127.0.0.1:5173/node_modules/.vite/deps/@mui_material.js?v=7a84fda9:14561:17)\n    at li\n    at http://127.0.0.1:5173/node_modules/.vite/deps/chunk-XJF62CAK.js?v=7a84fda9:1648:45\n    at ListItem2 (http://127.0.0.1:5173/node_modules/.vite/deps/@mui_material.js?v=7a84fda9:14081:17)\n    at ul\n    at http://127.0.0.1:5173/node_modules/.vite/deps/chunk-XJF62CAK.js?v=7a84fda9:1648:45\n    at List2 (http://127.0.0.1:5173/node_modules/.vite/deps/@mui_material.js?v=7a84fda9:13506:17)\n    at div\n    at http://127.0.0.1:5173/node_modules/.vite/deps/chunk-XJF62CAK.js?v=7a84fda9:1648:45\n    at AccordionDetails2 (http://127.0.0.1:5173/node_modules/.vite/deps/@mui_material.js?v=7a84fda9:1392:17)\n    at div\n    at div\n    at http://127.0.0.1:5173/node_modules/.vite/deps/chunk-XJF62CAK.js?v=7a84fda9:1648:45\n    at div\n    at http://127.0.0.1:5173/node_modules/.vite/deps/chunk-XJF62CAK.js?v=7a84fda9:1648:45\n    at div\n    at http://127.0.0.1:5173/node_modules/.vite/deps/chunk-XJF62CAK.js?v=7a84fda9:1648:45\n    at Transition2 (http://127.0.0.1:5173/node_modules/.vite/deps/chunk-IVEB3QMC.js?v=7a84fda9:89:30)\n    at Collapse2 (http://127.0.0.1:5173/node_modules/.vite/deps/@mui_material.js?v=7a84fda9:651:17)\n    at div\n    at http://127.0.0.1:5173/node_modules/.vite/deps/chunk-XJF62CAK.js?v=7a84fda9:1648:45\n    at Paper2 (http://127.0.0.1:5173/node_modules/.vite/deps/chunk-MUANNZIG.js?v=7a84fda9:162:17)\n    at http://127.0.0.1:5173/node_modules/.vite/deps/chunk-XJF62CAK.js?v=7a84fda9:1648:45\n    at Accordion2 (http://127.0.0.1:5173/node_modules/.vite/deps/@mui_material.js?v=7a84fda9:1063:17)\n    at div\n    at http://127.0.0.1:5173/node_modules/.vite/deps/chunk-XJF62CAK.js?v=7a84fda9:1648:45\n    at CardContent2 (http://127.0.0.1:5173/node_modules/.vite/deps/@mui_material.js?v=7a84fda9:3890:17)\n    at div\n    at http://127.0.0.1:5173/node_modules/.vite/deps/chunk-XJF62CAK.js?v=7a84fda9:1648:45\n    at Paper2 (http://127.0.0.1:5173/node_modules/.vite/deps/chunk-MUANNZIG.js?v=7a84fda9:162:17)\n    at http://127.0.0.1:5173/node_modules/.vite/deps/chunk-XJF62CAK.js?v=7a84fda9:1648:45\n    at Card2 (http://127.0.0.1:5173/node_modules/.vite/deps/@mui_material.js?v=7a84fda9:3546:17)\n    at SyntheticLethalityCard (http://127.0.0.1:5173/src/components/orchestrator/Analysis/SyntheticLethalityCard.jsx:42:42)\n    at div\n    at http://127.0.0.1:5173/node_modules/.vite/deps/chunk-XJF62CAK.js?v=7a84fda9:1648:45\n    at Box3 (http://127.0.0.1:5173/node_modules/.vite/deps/chunk-XJF62CAK.js?v=7a84fda9:4425:19)\n    at div\n    at http://127.0.0.1:5173/node_modules/.vite/deps/chunk-XJF62CAK.js?v=7a84fda9:1648:45\n    at Box3 (http://127.0.0.1:5173/node_modules/.vite/deps/chunk-XJF62CAK.js?v=7a84fda9:4425:19)\n    at div\n    at http://127.0.0.1:5173/node_modules/.vite/deps/chunk-XJF62CAK.js?v=7a84fda9:1648:45\n    at Box3 (http://127.0.0.1:5173/node_modules/.vite/deps/chunk-XJF62CAK.js?v=7a84fda9:4425:19)\n    at AyeshaCompleteCare (http://127.0.0.1:5173/src/pages/AyeshaCompleteCare.jsx:57:28)\n    at PatientRoute (http://127.0.0.1:5173/src/components/auth/PatientRoute.jsx:21:25)\n    at RenderedRoute (http://127.0.0.1:5173/node_modules/.vite/deps/react-router-dom.js?v=7a84fda9:4122:5)\n    at Routes (http://127.0.0.1:5173/node_modules/.vite/deps/react-router-dom.js?v=7a84fda9:4592:5)\n    at main\n    at http://127.0.0.1:5173/node_modules/.vite/deps/chunk-XJF62CAK.js?v=7a84fda9:1648:45\n    at Box3 (http://127.0.0.1:5173/node_modules/.vite/deps/chunk-XJF62CAK.js?v=7a84fda9:4425:19)\n    at div\n    at http://127.0.0.1:5173/node_modules/.vite/deps/chunk-XJF62CAK.js?v=7a84fda9:1648:45\n    at Box3 (http://127.0.0.1:5173/node_modules/.vite/deps/chunk-XJF62CAK.js?v=7a84fda9:4425:19)\n    at div\n    at http://127.0.0.1:5173/node_modules/.vite/deps/chunk-XJF62CAK.js?v=7a84fda9:1648:45\n    at Box3 (http://127.0.0.1:5173/node_modules/.vite/deps/chunk-XJF62CAK.js?v=7a84fda9:4425:19)\n    at AppContent (http://127.0.0.1:5173/src/App.jsx:38:27)\n    at ActivityProvider (http://127.0.0.1:5173/src/context/ActivityContext.jsx:52:36)\n    at AnalysisHistoryProvider (http://127.0.0.1:5173/src/context/AnalysisHistoryContext.jsx:23:43)\n    at CoPilotProvider (http://127.0.0.1:5173/src/components/CoPilot/context/CoPilotContext.jsx:20:35)\n    at SporadicProvider (http://127.0.0.1:5173/src/context/SporadicContext.jsx:30:36)\n    at AgentProvider (http://127.0.0.1:5173/src/context/AgentContext.jsx:31:33)\n    at PatientProvider (http://127.0.0.1:5173/src/context/PatientContext.jsx:29:35)\n    at PersonaProvider (http://127.0.0.1:5173/src/context/PersonaContext.jsx:138:35)\n    at AuthProvider (http://127.0.0.1:5173/src/context/AuthContext.jsx:32:32)\n    at ErrorBoundary (http://127.0.0.1:5173/src/components/ErrorBoundary.jsx:10:5)\n    at QueryClientProvider (http://127.0.0.1:5173/node_modules/.vite/deps/@tanstack_react-query.js?v=7a84fda9:2838:3)\n    at App\n    at StateContextProvider (http://127.0.0.1:5173/src/context/index.jsx:27:40)\n    at Router (http://127.0.0.1:5173/node_modules/.vite/deps/react-router-dom.js?v=7a84fda9:4535:15)\n    at BrowserRouter (http://127.0.0.1:5173/node_modules/.vite/deps/react-router-dom.js?v=7a84fda9:5273:5)"
+  ],
+  "bodyPreview": "🧬\nCrisPRO\nMOAT\nDossiers\nAyesha Care\nAyesha 360°\nAyesha Dossiers\nAyesha Digital Twin\nResistance Lab\nTherapy Fit\nTumor Board\nHolistic Scoring\nTests (Axes Coverage)\nTests & Unlocks (Legacy)\nTheme\n\nak@ak.com\n\nAyesha Complete Care - Integrated Drug + Food Plan\n\nComprehensive care planning combining drug efficacy predictions and supportive food/supplement recommendations for personalized, holistic treatment guidance.\n\nResearch Use Only - This integrated analysis supports, not replaces, clinical judgment. Always consult oncologist before making treatment decisions.\nPatient Profile: AK\n\nDisease\n\nhigh_grade_serous_carcinoma - Stage IVB\n\nGermline Status\n\nPOSITIVE (MBD4)\n\nKey Biomarkers\n\nPD-L1: CPS 10 | p53: MUTANT_TYPE | MMR: PRESERVED\n\nUsing AYESHA_11_17_25_PROFILE - source of truth from 7 parsed medical reports.\nGENERATE COMPLETE CARE PLAN\nEXPORT JSON\nEXPORT CLINICAL DOSSIER\nSHARE\nVIEW PROVENANCE\nGermline Pathogenic Mutation Detected\n\nMBD4 (MBD4-associated neoplasia syndrome (MANS))\n\nRisk increases: Acute myelogenous leukemia (AML), Colorectal cancer (CRC)\n\nIntegrated Confidence\n70%\nDrug Component:\n\n70%\n\nFood Component:\n\n60%\n\nIntegration Method: weighted_average (Drug 60% + Food 40% weighted average)\nStandard of Care Recommendation\nCarboplatin AUC 5-6 + Paclitaxel 175 mg/m²\nAdd-ons:\n\nBevacizumab 15 mg/kg\n\nAscites/peritoneal disease present → bevacizumab recommended (GOG-218, ICON7)\n\nNCCN Guideline-Aligned\nPatient Fit for Standard of Care\nRUO · Patient Fit Overlay\n\nWIWFM overlay not computed for this response. (No patient-fit language should be inferred.)\n\nWIWFM overlay was not computed for SOC backbone in this response.\nRationale\n\nNCCN Category 1 for first-line Stage IVB HGSOC\n\nEvidence\n\n[\"NCCN Guidelines v2024\",\"GOG-218\",\"ICON7\"]\n\nSynthetic Lethality Analysis\nSynthetic Lethality Detected\nSynthetic Lethality Opportunity Detected\n\nBase Excision Repair pathway loss\n\nSuggested Therapy\nCeralasertib\nGene Essentiality Scores (2)\nBroken Pathways (2)\nEssential Backup Pathways (2)\nRecommended Drugs (2)\n\nCeralasertib\n\nATR_inhibitor\n50% confidence\n\nTarget: ATR\nATR inhibition → replication stress → cell death\nTargets ATR/CHK1 Pathway pathway; ATR inhibition → replication stress → cell death; MBD4 loss (Frameshift → premature stop codon → loss of function); ⚠️ Computational only (Evo2 unavailable)\n\nAdavosertib\n\nWEE1_inhibitor\n50% confidence\n\nTarget: WEE1\nWEE1 inhibition → G2/M checkpoint abrogation\nTargets WEE1 Checkpoint pathway; WEE1 inhibition → G2/M checkpoint abrogation;",
+  "screenshot": {
+    "name": "ui_ayesha_complete_care.png",
+    "path": "/agent/repos/crispro-frontend-v2/docs/proofs/fe_e2e_backend_audit/ui_ayesha_complete_care.png",
+    "artifact": "/opt/cursor/artifacts/fe_e2e_backend_audit/ui_ayesha_complete_care.png",
+    "sha256": "48d57f9eeb773204e5304035739f5753beacd41abcf1dfe6f1e5552b687d2567",
+    "bytes": 752203
+  },
+  "api_root_expected": "http://127.0.0.1:8000",
+  "verdict": "PASS"
+}

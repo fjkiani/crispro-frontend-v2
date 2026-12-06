@@ -85,3 +85,6 @@ cd /agent/repos/crispro-frontend-v2
 CA125_BUST=$(date +%s) API_ROOT=http://127.0.0.1:8000 E2E_TIMEOUT_S=200 \
   python3 docs/proofs/fe_e2e_backend_audit/run_fe_backend_e2e_audit.py
 ```
+
+## Companion UI audit
+See `FE_COMBINED_E2E_AUDIT_REPORT.md` and `FE_UI_PLAYWRIGHT_AUDIT_SUMMARY.json` (5/5 PASS after mock auth).

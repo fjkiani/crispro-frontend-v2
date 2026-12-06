@@ -1,0 +1,111 @@
+{
+  "id": "ayesha_therapy_fit",
+  "url": "http://127.0.0.1:5173/ayesha/therapy-fit",
+  "navStatus": 200,
+  "clicked": [],
+  "matchedExpect": [
+    "Therapy",
+    "Fit"
+  ],
+  "findings": [
+    "SOFT:AUTH_401_COUNT:3"
+  ],
+  "apiHits": [
+    {
+      "url": "http://127.0.0.1:5173/src/services/api/orchestrator.ts",
+      "status": 200,
+      "ok": true,
+      "bodyPreview": null
+    },
+    {
+      "url": "http://127.0.0.1:8000/api/auth/profile",
+      "status": 401,
+      "ok": false,
+      "bodyPreview": {
+        "top_keys": [
+          "detail"
+        ],
+        "wiwfm_status": "null_or_absent",
+        "drugs_len": null,
+        "trials_len": null,
+        "tests_needed_len": null
+      }
+    },
+    {
+      "url": "http://127.0.0.1:8000/api/ayesha/therapy-fit/scenarios",
+      "status": 200,
+      "ok": true,
+      "bodyPreview": {
+        "top_keys": [
+          "l2_scenarios",
+          "l3_scenarios",
+          "preview_cache"
+        ],
+        "wiwfm_status": "null_or_absent",
+        "drugs_len": null,
+        "trials_len": null,
+        "tests_needed_len": null
+      }
+    },
+    {
+      "url": "http://127.0.0.1:8000/api/agents",
+      "status": 401,
+      "ok": false,
+      "bodyPreview": {
+        "top_keys": [
+          "detail"
+        ],
+        "wiwfm_status": "null_or_absent",
+        "drugs_len": null,
+        "trials_len": null,
+        "tests_needed_len": null
+      }
+    },
+    {
+      "url": "http://127.0.0.1:8000/api/agents/alerts?unread_only=true&limit=50",
+      "status": 401,
+      "ok": false,
+      "bodyPreview": {
+        "top_keys": [
+          "detail"
+        ],
+        "wiwfm_status": "null_or_absent",
+        "drugs_len": null,
+        "trials_len": null,
+        "tests_needed_len": null
+      }
+    },
+    {
+      "url": "http://127.0.0.1:8000/api/efficacy/config",
+      "status": 200,
+      "ok": true,
+      "bodyPreview": {
+        "top_keys": [
+          "panel",
+          "feature_flags",
+          "scoring_modes",
+          "default_options"
+        ],
+        "wiwfm_status": "null_or_absent",
+        "drugs_len": null,
+        "trials_len": null,
+        "tests_needed_len": null
+      }
+    }
+  ],
+  "consoleErrors": [
+    "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+    "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+    "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+  ],
+  "bodyPreview": "🧬\nCrisPRO\nMOAT\nDossiers\nAyesha Care\nAyesha 360°\nAyesha Dossiers\nAyesha Digital Twin\nResistance Lab\nTherapy Fit\nTumor Board\nHolistic Scoring\nTests (Axes Coverage)\nTests & Unlocks (Legacy)\nTheme\n\nak@ak.com\n\nINITIALIZING WEAPON SYSTEMS...\n\n0",
+  "screenshot": {
+    "name": "ui_ayesha_therapy_fit.png",
+    "path": "/agent/repos/crispro-frontend-v2/docs/proofs/fe_e2e_backend_audit/ui_ayesha_therapy_fit.png",
+    "artifact": "/opt/cursor/artifacts/fe_e2e_backend_audit/ui_ayesha_therapy_fit.png",
+    "sha256": "847c836c2cbcfaf40a0e0544f6037b6d759a7f9713c0385b3f4cfb373ab4373d",
+    "bytes": 46198
+  },
+  "api_root_expected": "http://127.0.0.1:8000",
+  "verdict": "PASS"
+}

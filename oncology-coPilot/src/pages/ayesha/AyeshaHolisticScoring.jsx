@@ -58,12 +58,17 @@ function buildVectorFromTherapyFit({ pathwayScores, tumorContext }) {
     io = tmbHigh || msiHigh ? 1.0 : 0.0;
   }
 
-  // Efflux is currently a proxy. If treatment history exists elsewhere, we can upgrade this.
-  // For now, keep it conservative (0.0) unless explicitly provided.
-  const efflux = clamp01(ps.efflux ?? ps.pathway_efflux) ?? 0.0;
+  // Fail-closed: do not invent efflux=0.0 when missing.
+  const efflux = clamp01(ps.efflux ?? ps.pathway_efflux);
 
   const vector = { ddr, mapk, pi3k, vegf, her2, io, efflux };
   return vector;
+}
+
+function vectorIsRunnable(vector) {
+  if (!vector || typeof vector !== 'object') return false;
+  const required = ['ddr', 'mapk', 'pi3k', 'vegf', 'her2', 'io', 'efflux'];
+  return required.every((k) => typeof vector[k] === 'number' && Number.isFinite(vector[k]));
 }
 
 export default function AyeshaHolisticScoring() {
@@ -128,6 +133,11 @@ export default function AyeshaHolisticScoring() {
     setTrialsResponse(null);
     setLoadingTrials(true);
     try {
+      if (!vectorIsRunnable(effectiveVector)) {
+        throw new Error(
+          'MISSING_MECHANISM_VECTOR: auto/manual 7D vector incomplete. Backend pathway scores required for auto mode; inventing zeros is disabled.'
+        );
+      }
       const payload = {
         stage: "IVB",
         treatment_line: "first-line",
@@ -173,8 +183,8 @@ export default function AyeshaHolisticScoring() {
         <Alert severity="info">Loading Ayesha context (therapy-fit)…</Alert>
       )}
       {bundleError && (
-        <Alert severity="warning">
-          Couldn’t load therapy-fit context. You can still run trials scoring with a manual vector, but the “auto vector” won’t be grounded.
+        <Alert severity="error">
+          MISSING_THERAPY_FIT_CONTEXT: auto vector blocked until therapy-fit bundle loads. Manual mode still requires all 7 dimensions entered — no soft run on empty/partial vectors.
           <Box sx={{ mt: 1, fontFamily: "monospace", fontSize: 12, opacity: 0.8 }}>
             {bundleError.message}
           </Box>
@@ -219,10 +229,19 @@ export default function AyeshaHolisticScoring() {
                 />
               </Stack>
 
-              <Alert severity={vectorMode === "auto" ? "success" : "warning"} sx={{ mb: 2 }}>
+              <Alert
+                severity={!vectorIsRunnable(effectiveVector) ? "error" : (vectorMode === "auto" ? "success" : "warning")}
+                sx={{ mb: 2 }}
+              >
                 <strong>Vector:</strong> {vectorSourceLabel}
                 <br />
                 <strong>Completeness:</strong> {vectorCompleteness.present}/{vectorCompleteness.total} dimensions populated
+                {!vectorIsRunnable(effectiveVector) && (
+                  <>
+                    <br />
+                    MISSING_MECHANISM_VECTOR: Run Holistic Trials blocked until all 7 dims are numbers (no invented zeros).
+                  </>
+                )}
               </Alert>
 
               {vectorMode === "manual" && (

@@ -33,8 +33,9 @@ export default function MetastasisDashboard() {
   const [selectedVariant, setSelectedVariant] = useState(null);
   const [selectedMissionStep, setSelectedMissionStep] = useState(null);
   const [showInstructions, setShowInstructions] = useState(true);
+  const [patientId, setPatientId] = useState('');
 
-  // Assessment data (8-step cascade risk)
+  // Assessment data (8-step cascade risk) — requires explicit patient id (no DEMO_PATIENT)
   const assessmentData = useMetastasisAssess({
     mutations: selectedVariant ? [{
       gene: selectedVariant.gene,
@@ -44,12 +45,13 @@ export default function MetastasisDashboard() {
       ref: selectedVariant.ref,
       alt: selectedVariant.alt
     }] : [],
+    patientId: patientId.trim() || null,
     disease: 'PanCancer',
     options: { 
       profile: 'baseline',
       enable_cohort_priors: false
     }
-  });
+  }, Boolean(selectedVariant && patientId.trim()));
 
   // Interception data (CRISPR weapon design) - only fetch when step selected
   const interceptionData = useMetastasisInterception({
@@ -62,13 +64,13 @@ export default function MetastasisDashboard() {
       ref: selectedVariant.ref,
       alt: selectedVariant.alt
     }] : [],
-    patientId: 'DEMO_PATIENT',
+    patientId: patientId.trim() || null,
     disease: 'PanCancer',
     options: {
       profile: 'baseline',
       enable_cohort_priors: false
     }
-  }, !!selectedMissionStep);
+  }, Boolean(selectedMissionStep && patientId.trim()));
 
   const handleVariantSelect = (variant) => {
     setSelectedVariant(variant);
@@ -95,6 +97,22 @@ export default function MetastasisDashboard() {
         <p className="text-slate-300 text-lg max-w-4xl">
           Assess metastatic cascade risk across 8 steps → Design precision CRISPR interventions → Validate weapon efficacy
         </p>
+        <div className="mt-4 max-w-md">
+          <label htmlFor="metastasis-patient-id" className="block text-sm text-slate-400 mb-1">
+            Patient ID (required — DEMO_PATIENT disabled)
+          </label>
+          <input
+            id="metastasis-patient-id"
+            type="text"
+            value={patientId}
+            onChange={(e) => setPatientId(e.target.value)}
+            className="w-full p-2 rounded bg-slate-800 border border-slate-600 text-slate-100"
+            placeholder="Enter patient_id"
+          />
+          {!patientId.trim() && (
+            <p className="mt-1 text-xs text-amber-300">MISSING_PATIENT_ID: assess/intercept calls stay blocked.</p>
+          )}
+        </div>
         <div className="mt-4 flex items-center space-x-4 text-sm text-slate-400">
           <div className="flex items-center space-x-2">
             <div className="w-3 h-3 bg-green-500 rounded-full animate-pulse"></div>

@@ -16,8 +16,6 @@ import CrisprRecommendations from '../components/vus/CrisprRecommendations';
 import ResearchModeBanner from '../components/vus/ResearchModeBanner';
 import { API_ROOT } from '../lib/apiConfig';
 
-const mockPatientIds = ["PAT12345", "PAT67890"];
-
 const MutationExplorer = () => {
     const navigate = useNavigate();
     const { user } = useAuth();
@@ -93,7 +91,7 @@ const MutationExplorer = () => {
             {!selectedPatientId ? (
                 /* 1. No Patient Selected */
                 <PatientSelection
-                    patientIds={mockPatientIds}
+                    patientIds={[]}
                     onSelect={handlePatientSelect}
                     userEmail={user?.email}
                     isLoading={false}

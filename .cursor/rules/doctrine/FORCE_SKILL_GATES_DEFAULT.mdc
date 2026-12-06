@@ -31,3 +31,16 @@ Before writing proofs, claiming PASS/DONE/validated/complete/shipped, or running
 `SKILLS_ARMED: verdict=ARMED|NOT_ARMED artifact=<path> sha256=<hex>`
 
 If `NOT_ARMED`, stop. Do not narrate success.
+
+## Hardwire Proof — Path B Mandatory
+
+Proving the pack is hardwired requires **both** paths via
+`force-skill-gates-armed/scripts/prove_hardwire.py`:
+
+- **Path A:** healthy arm → `ARMED` / exit 0
+- **Path B:** exclusive sabotage → `NOT_ARMED`
+  (`MISSING_SKILL_MD:delivery-claim-verifier`) / exit 1
+
+Path B uses `--skills-root <tmp> --exclusive-skills-root` so the armer
+cannot fall back to real roots and fake ARMED. Without Path B PASS,
+hardwire is **not** proven.

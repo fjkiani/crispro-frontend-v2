@@ -108,6 +108,25 @@ If any required `SKILL.md` or gate script is missing → **STOP** with
 Any response that contains done / PASS / validated / complete / shipped without a
 cited `SKILLS_ARMED.json` + subsequent gate verdict artifacts is **REJECT**.
 
+## Hardwire Proof (Required — Both Paths)
+
+Catalog presence is theater until both paths are proven:
+
+| Path | Setup | Required result |
+|---|---|---|
+| **A (healthy)** | Real `.cursor/skills` pack intact | `verdict=ARMED` / exit **0** → `docs/proofs/SKILLS_ARMED.json` |
+| **B (exclusive sabotage)** | `--skills-root <tmp> --exclusive-skills-root` after deleting `delivery-claim-verifier/SKILL.md` in that isolated root | `verdict=NOT_ARMED` / exit **1** with blocker `MISSING_SKILL_MD:delivery-claim-verifier` → `docs/proofs/SKILLS_ARMED_SABOTAGE.json` |
+
+Run the combined prover (must overall_verdict=PASS):
+
+```bash
+python3 .cursor/skills/force-skill-gates-armed/scripts/prove_hardwire.py
+# → docs/proofs/FORCE_SKILL_GATES_HARDWIRE_PROOF.json
+```
+
+**Path B is non-optional.** A green Path A alone does not prove fail-closed behavior.
+Without exclusive sabotage → NOT_ARMED, the armer can still lie by falling back to real skills roots.
+
 ## Relationship To Other Skills
 
 - This skill does **not** replace the iron cage, cohort honesty, or delivery verifier.

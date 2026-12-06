@@ -134,9 +134,23 @@ def main() -> int:
             skills_root=tmp_root,
             exclusive=True,
         )
-        path_b["expected"] = {"exit_code": 1, "verdict": "NOT_ARMED"}
-        path_b["sabotage"] = "deleted delivery-claim-verifier/SKILL.md in isolated skills root"
-        path_b["pass"] = path_b.get("exit_code") == 1 and path_b.get("verdict") == "NOT_ARMED"
+        path_b["expected"] = {
+            "exit_code": 1,
+            "verdict": "NOT_ARMED",
+            "blocker": "MISSING_SKILL_MD:delivery-claim-verifier",
+        }
+        path_b["sabotage"] = (
+            "exclusive: deleted delivery-claim-verifier/SKILL.md in isolated "
+            "skills root (--skills-root + --exclusive-skills-root)"
+        )
+        blockers = path_b.get("blockers") or []
+        has_blocker = "MISSING_SKILL_MD:delivery-claim-verifier" in blockers
+        path_b["pass"] = (
+            path_b.get("exit_code") == 1
+            and path_b.get("verdict") == "NOT_ARMED"
+            and has_blocker
+        )
+        path_b["blocker_matched"] = has_blocker
 
     surfaces = assert_hardwire_surfaces(repo)
     surfaces_pass = all(s["status"] == "PASS" for s in surfaces)
@@ -161,7 +175,7 @@ def main() -> int:
                 "",
                 f"- overall_verdict: **{overall}**",
                 f"- path_a (healthy arm): pass={path_a['pass']} exit={path_a.get('exit_code')} verdict={path_a.get('verdict')}",
-                f"- path_b (sabotaged pack): pass={path_b['pass']} exit={path_b.get('exit_code')} verdict={path_b.get('verdict')}",
+                f"- path_b (exclusive sabotage): pass={path_b['pass']} exit={path_b.get('exit_code')} verdict={path_b.get('verdict')} blocker=MISSING_SKILL_MD:delivery-claim-verifier",
                 f"- hardwire_surfaces: {sum(1 for s in surfaces if s['status']=='PASS')}/{len(surfaces)} PASS",
                 f"- proof_json: `{out}`",
                 f"- proof_sha256: `{sha256_file(out)}`",

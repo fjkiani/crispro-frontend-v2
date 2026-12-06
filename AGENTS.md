@@ -22,4 +22,19 @@ python3 .cursor/skills/force-skill-gates-armed/scripts/arm_default_gates.py \
 
 If `verdict=NOT_ARMED` → **STOP**. Catalog presence is not compliance.
 
+## Hardwire Proof — Path B Required
+
+Healthy arm (Path A) is not enough. Prove fail-closed with exclusive sabotage:
+
+```bash
+python3 .cursor/skills/force-skill-gates-armed/scripts/prove_hardwire.py
+```
+
+**Path B (required):** `--exclusive-skills-root` after deleting
+`delivery-claim-verifier/SKILL.md` in an isolated skills copy →
+`verdict=NOT_ARMED` / exit **1** / blocker `MISSING_SKILL_MD:delivery-claim-verifier`
+→ `docs/proofs/SKILLS_ARMED_SABOTAGE.json`.
+
+Overall must be PASS in `docs/proofs/FORCE_SKILL_GATES_HARDWIRE_PROOF.json`.
+
 See also: `.cursor/rules/doctrine/FORCE_SKILL_GATES_DEFAULT.mdc` (`alwaysApply: true`).

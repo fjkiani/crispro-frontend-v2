@@ -1,5 +1,5 @@
 {
-  "generated_at_utc": "2026-12-06T01:27:22.370694+00:00",
+  "generated_at_utc": "2026-12-06T01:45:26.649534+00:00",
   "hardwire_surfaces": [
     {
       "needle_found": true,
@@ -60,24 +60,26 @@
     },
     "out_exists": true,
     "pass": true,
-    "receipt_sha256": "01f150df69742051bffe61ccff77a4692bc38066ae3f479aeb692df1f65f7fe8",
+    "receipt_sha256": "8604588e84109c5945c94b3e775813f26e41ae8d6bfb716a9eb80f58905e207b",
     "stderr": "",
     "stdout": "{\n  \"out\": \"/agent/repos/crispro-frontend-v2/docs/proofs/SKILLS_ARMED.json\",\n  \"verdict\": \"ARMED\",\n  \"blockers\": []\n}",
     "verdict": "ARMED"
   },
   "path_b_not_armed": {
+    "blocker_matched": true,
     "blockers": [
       "MISSING_SKILL_MD:delivery-claim-verifier"
     ],
     "exit_code": 1,
     "expected": {
+      "blocker": "MISSING_SKILL_MD:delivery-claim-verifier",
       "exit_code": 1,
       "verdict": "NOT_ARMED"
     },
     "out_exists": true,
     "pass": true,
-    "receipt_sha256": "c6f9b4eabe5354af1aec558fa2ac6889f6b0f06de8656f5d2f0eba184abfc5fa",
-    "sabotage": "deleted delivery-claim-verifier/SKILL.md in isolated skills root",
+    "receipt_sha256": "64efa18cadcc292b8d41ad0e8bfaeb6337268be03d9509a39cc0c1da027c2d0d",
+    "sabotage": "exclusive: deleted delivery-claim-verifier/SKILL.md in isolated skills root (--skills-root + --exclusive-skills-root)",
     "stderr": "",
     "stdout": "{\n  \"out\": \"/agent/repos/crispro-frontend-v2/docs/proofs/SKILLS_ARMED_SABOTAGE.json\",\n  \"verdict\": \"NOT_ARMED\",\n  \"blockers\": [\n    \"MISSING_SKILL_MD:delivery-claim-verifier\"\n  ]\n}",
     "verdict": "NOT_ARMED"

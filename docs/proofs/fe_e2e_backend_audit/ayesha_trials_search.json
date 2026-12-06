@@ -1,0 +1,362 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/api/ayesha/trials/search",
+    "params": null,
+    "body": {
+      "stage": "IVB",
+      "treatment_line": "first-line",
+      "location_state": "NY",
+      "ca125_value": 2842.0,
+      "germline_status": "negative",
+      "max_results": 5
+    }
+  },
+  "http_status": 200,
+  "elapsed_s": 0.003,
+  "response": {
+    "trials": [],
+    "soc_recommendation": {
+      "regimen": "Carboplatin AUC 5-6 + Paclitaxel 175 mg/m\u00b2",
+      "add_ons": [],
+      "detailed_dosing": {
+        "carboplatin": {
+          "dose": "AUC 5-6 mg/mL/min",
+          "calculation": "Calvert formula using CrCl (GFR)",
+          "infusion_time": "30-60 minutes",
+          "premedication": "Antiemetics (5-HT3 antagonist + dexamethasone)"
+        },
+        "paclitaxel": {
+          "dose": "175 mg/m\u00b2 IV",
+          "infusion_time": "3 hours",
+          "premedication": "Dexamethasone 20mg PO/IV, diphenhydramine 50mg IV, ranitidine 50mg IV (prevent hypersensitivity)"
+        }
+      },
+      "schedule": "Every 3 weeks for 6 cycles (carboplatin + paclitaxel) + bevacizumab continuation",
+      "schedule_detailed": {
+        "induction": "6 cycles every 21 days (carboplatin + paclitaxel \u00b1 bevacizumab)",
+        "maintenance": "Bevacizumab continuation (if started) up to 15 months total OR progression",
+        "typical_duration": "~18 weeks induction (6 cycles \u00d7 3 weeks) + up to 12 months maintenance",
+        "adjustments": {
+          "dose_reduction": "Consider for Grade 3-4 toxicity (neuropathy, cytopenias)",
+          "delay": "Up to 2 weeks for recovery from toxicity",
+          "discontinuation": "Disease progression, unacceptable toxicity, patient preference"
+        }
+      },
+      "monitoring_protocol": {
+        "baseline": [
+          "CBC with differential",
+          "CMP (renal/hepatic function)",
+          "CA-125",
+          "CT chest/abdomen/pelvis with contrast",
+          "Pregnancy test (if applicable)"
+        ],
+        "during_treatment": [
+          "CBC before each cycle (watch for cytopenias)",
+          "CMP every cycle (carboplatin nephrotoxicity)",
+          "CA-125 every cycle (track response)",
+          "Imaging every 3 cycles (RECIST 1.1)",
+          "Blood pressure every visit (if on bevacizumab)",
+          "Urinalysis for proteinuria (if on bevacizumab)"
+        ],
+        "toxicity_watch": [
+          "Peripheral neuropathy (paclitaxel) - consider dose reduction if Grade \u22652",
+          "Thrombocytopenia (carboplatin) - hold if platelets <100K, reduce if persistent",
+          "GI perforation risk (bevacizumab) - educate patient on warning signs",
+          "Hypertension (bevacizumab) - target BP <140/90, add antihypertensives if needed"
+        ],
+        "response_assessment": "RECIST 1.1 criteria + CA-125 GCIG criteria (confirmed by repeat measurement)"
+      },
+      "confidence": 0.95,
+      "confidence_gate_reasons": [
+        "NCCN Category 1 recommendation for Stage IVB HGSOC",
+        "Carboplatin + Paclitaxel is standard frontline therapy",
+        "Bevacizumab add-on indicated for ascites/peritoneal disease (GOG-218, ICON7)"
+      ],
+      "rationale": "NCCN first-line for Stage IVB high-grade serous ovarian cancer",
+      "evidence": {
+        "carboplatin_paclitaxel": "Standard of care (multiple Phase III trials)",
+        "bevacizumab": "GOG-218 (HR 0.72, p<0.001), ICON7 (HR 0.81, p=0.04)"
+      },
+      "monitoring": "CA-125 every cycle, imaging every 3 cycles",
+      "nccn_guidelines": {
+        "version": "NCCN Ovarian Cancer Guidelines v2024",
+        "category": "Category 1 (uniform NCCN consensus)",
+        "url": "https://www.nccn.org/professionals/physician_gls/pdf/ovarian.pdf"
+      },
+      "clinical_notes": "This is a guideline-based recommendation (NOT prediction). Actual regimen selection should be made by treating oncologist considering patient-specific factors (performance status, organ function, comorbidities).",
+      "provenance": {
+        "source": "NCCN Ovarian Cancer Guidelines v2024",
+        "category": "Category 1 (uniform NCCN consensus)",
+        "generated_at": "2026-12-06T12:55:27.806920",
+        "guideline_source": "NCCN Guidelines v2024",
+        "engine_validation_status": "wiwfm_not_run"
+      },
+      "guideline_confidence": 0.95,
+      "confidence_kind": "guideline",
+      "engine_validation_status": "wiwfm_not_run",
+      "engine_validation": null,
+      "patient_fit_score": null,
+      "patient_fit_confidence": null,
+      "available_prediction_drugs": [],
+      "missing_backbone_drugs": [],
+      "patient_fit_note": "WIWFM overlay not computed for SOC backbone in this response (WIWFM not run or no predictions returned).",
+      "alignment_flag": {
+        "status": "not_evaluable",
+        "severity": "info",
+        "message": "WIWFM overlay was not computed for SOC backbone in this response.",
+        "guideline_confidence": 0.95,
+        "patient_fit_score": null,
+        "patient_fit_confidence": null,
+        "note": "Guideline confidence and patient-fit are different concepts; avoid patient-fit language unless WIWFM ran."
+      }
+    },
+    "ca125_intelligence": {
+      "burden_class": "EXTENSIVE",
+      "burden_score": 0.7775280682546419,
+      "forecast": {
+        "complete_response_target": 35,
+        "complete_response_target_unit": "U/mL",
+        "cycle3_expected_value": 852.6,
+        "cycle3_expected_drop_percent": 70,
+        "cycle6_expected_value": 284.2,
+        "cycle6_expected_drop_percent": 90,
+        "baseline_inferred_from_current": true,
+        "baseline_inferred_note": "No explicit baseline provided and treatment not started; using current CA-125 as baseline for cycle milestone targets."
+      },
+      "resistance_signals": [],
+      "resistance_rule": {
+        "triggered": false,
+        "trajectory": "unknown",
+        "confidence": 0.0,
+        "classification_detail": "Single-point Rustin fallback: no serial data. Trajectory cannot be computed. Provide ca125_series for full kinetics.",
+        "engine": "single_point_rustin_fallback",
+        "readings_used": 1
+      },
+      "monitoring_strategy": {
+        "frequency": "every_2_weeks",
+        "timing": "Until treatment initiation",
+        "rationale": "High baseline; track any changes before treatment",
+        "method": "Serum CA-125 (U/mL)"
+      },
+      "clinical_notes": "CA-125 of 2842.0 U/mL indicates EXTENSIVE disease burden (>1,000). CA-125 is highly trackable and suitable for response monitoring. Complete response target: <35 U/mL. Additional therapy cycles likely needed.",
+      "provenance": {
+        "method": "ca125_intelligence_v1",
+        "data_sources": [
+          "GOG-218",
+          "ICON7",
+          "NCCN Guidelines v2024"
+        ],
+        "thresholds": {
+          "MINIMAL": [
+            0,
+            100
+          ],
+          "MODERATE": [
+            100,
+            500
+          ],
+          "SIGNIFICANT": [
+            500,
+            1000
+          ],
+          "EXTENSIVE": [
+            1000,
+            null
+          ]
+        },
+        "expectations": {
+          "cycle3_drop_percent": 70,
+          "cycle6_drop_percent": 90,
+          "complete_response_threshold": 35,
+          "resistance_threshold_percent": 50
+        },
+        "analyzed_at": "2026-12-06T12:55:27.807002",
+        "run_id": "ca125_1796561727",
+        "baseline_inferred_from_current": true
+      }
+    },
+    "ngs_fast_track": {
+      "checklist": [
+        {
+          "test_name": "Guardant360 CDx",
+          "lab": "Guardant Health",
+          "sample_type": "Blood draw (2 tubes, 10mL each)",
+          "genes_covered": [
+            "BRCA1",
+            "BRCA2",
+            "PALB2",
+            "RAD51C",
+            "RAD51D",
+            "BRIP1",
+            "ATM",
+            "CHEK2",
+            "TP53",
+            "PIK3CA",
+            "KRAS",
+            "NRAS"
+          ],
+          "biomarkers_provided": [
+            "Somatic BRCA",
+            "HRR mutations",
+            "TMB",
+            "MSI"
+          ],
+          "turnaround_time_days": 7,
+          "clinical_utility": "Identifies actionable somatic mutations for PARP inhibitors, checkpoint inhibitors",
+          "cost_approximate": "$5,000-7,000 (often covered by insurance for Stage IV)",
+          "ordering_info": "Order through Guardant Health portal or call 1-855-698-8887",
+          "rationale_for_ayesha": "Somatic BRCA/HRR mutations (even if germline negative) qualify for PARP maintenance. TMB-high/MSI-H may qualify for checkpoint inhibitors.",
+          "priority": 1,
+          "recommended": true,
+          "urgency": "HIGH",
+          "reason": "Stage IV disease \u2192 ctDNA is fastest path to actionable mutations (7 days vs 10-14 for tissue)"
+        },
+        {
+          "test_name": "MyChoice CDx",
+          "lab": "Myriad Genetics",
+          "sample_type": "FFPE tumor tissue (from surgery/biopsy)",
+          "genes_covered": [
+            "BRCA1",
+            "BRCA2",
+            "plus genome-wide HRD score"
+          ],
+          "biomarkers_provided": [
+            "HRD score (0-100)",
+            "BRCA1/2 somatic mutations",
+            "LOH score"
+          ],
+          "turnaround_time_days": 10,
+          "clinical_utility": "HRD score \u226542 \u2192 PARP maintenance benefit (even without BRCA mutation)",
+          "cost_approximate": "$4,000-6,000 (often covered for ovarian cancer)",
+          "ordering_info": "Order through Myriad portal or call 1-800-469-7423",
+          "rationale_for_ayesha": "HRD-high (\u226542) predicts PARP response. GOG-0218 showed benefit in HRD+ patients regardless of BRCA status.",
+          "priority": 2,
+          "recommended": true,
+          "urgency": "HIGH",
+          "reason": "HRD score needed for PARP maintenance decision. Can run in parallel with ctDNA."
+        },
+        {
+          "test_name": "Gynecologic IHC Panel",
+          "lab": "Local pathology lab",
+          "sample_type": "FFPE tumor tissue (from surgery/biopsy)",
+          "markers_tested": [
+            "WT1",
+            "PAX8",
+            "p53",
+            "ER",
+            "PR"
+          ],
+          "biomarkers_provided": [
+            "High-grade serous confirmation",
+            "Hormone receptor status"
+          ],
+          "turnaround_time_days": 3,
+          "clinical_utility": "Confirms high-grade serous histology (WT1+, PAX8+, p53 aberrant). ER/PR for hormone therapy consideration.",
+          "cost_approximate": "$500-1,000 (typically covered)",
+          "ordering_info": "Order through hospital pathology department",
+          "rationale_for_ayesha": "Confirm HGSOC histology (affects treatment algorithms). WT1+/PAX8+/p53 aberrant = classic HGSOC pattern.",
+          "priority": 3,
+          "recommended": true,
+          "urgency": "MODERATE",
+          "reason": "Histology not confirmed. IHC panel (WT1/PAX8/p53) confirms high-grade serous (3 days)."
+        }
+      ],
+      "estimated_turnaround_days": 10,
+      "estimated_completion_date": "2026-12-16T12:55:27.807096",
+      "unlocked_capabilities": {
+        "wiwfm_drug_ranking": {
+          "enabled_by": [
+            "ctDNA",
+            "tissue_HRD"
+          ],
+          "confidence_boost": "70-85% (Evo2-powered S/P/E)",
+          "description": "Per-drug efficacy predictions with transparent S/P/E scoring"
+        },
+        "parp_maintenance_decision": {
+          "enabled_by": [
+            "tissue_HRD"
+          ],
+          "confidence_boost": "90%+ (if HRD \u226542)",
+          "description": "High-confidence PARP inhibitor recommendation for HRD-high patients"
+        },
+        "checkpoint_inhibitor_eligibility": {
+          "enabled_by": [
+            "ctDNA"
+          ],
+          "confidence_boost": "95%+ (if TMB-high or MSI-H)",
+          "description": "Pembrolizumab eligibility for TMB \u226510 or MSI-H"
+        },
+        "targeted_therapy_options": {
+          "enabled_by": [
+            "ctDNA"
+          ],
+          "confidence_boost": "Varies by mutation",
+          "description": "PIK3CA, KRAS, NRAS mutations \u2192 targeted therapy eligibility"
+        }
+      },
+      "clinical_notes": "NGS Fast-Track for Stage IVB ovarian cancer (germline unknown):\n\nRecommended tests (3):\n  \u2022 Guardant360 CDx (HIGH priority) - 7 days\n    Rationale: Stage IV disease \u2192 ctDNA is fastest path to actionable mutations (7 days vs 10-14 for tissue)\n  \u2022 MyChoice CDx (HIGH priority) - 10 days\n    Rationale: HRD score needed for PARP maintenance decision. Can run in parallel with ctDNA.\n  \u2022 Gynecologic IHC Panel (MODERATE priority) - 3 days\n    Rationale: Histology not confirmed. IHC panel (WT1/PAX8/p53) confirms high-grade serous (3 days).\n\n\u2713 Tests can run in PARALLEL. Total turnaround: ~10 days.\n\nWhat NGS unlocks:\n  \u2022 WIWFM drug ranking (Evo2-powered S/P/E) - 70-85% confidence\n  \u2022 PARP maintenance decision (HRD-based) - 90%+ confidence if HRD \u226542\n  \u2022 Checkpoint inhibitor eligibility (TMB/MSI-based) - 95%+ if TMB \u226510 or MSI-H\n  \u2022 Targeted therapy options (mutation-based) - Varies by alteration\n\nInsurance coverage:\n  \u2022 Stage IV ovarian cancer \u2192 typically covered for comprehensive genomic profiling\n  \u2022 Prior authorization may be required (oncologist's office handles)",
+      "provenance": {
+        "method": "ngs_fast_track_v1",
+        "data_sources": [
+          "FDA CDx approvals",
+          "NCCN Guidelines",
+          "Clinical trial eligibility"
+        ],
+        "generated_at": "2026-12-06T12:55:27.807116",
+        "for_patient_profile": {
+          "stage": "IVB"
+        }
+      }
+    },
+    "summary": {
+      "total_candidates": 700,
+      "hard_filtered": 104,
+      "top_results": 0,
+      "avg_match_score": 0,
+      "avg_confidence_gate": 0,
+      "freshness_metrics": {
+        "refreshed_on_login": 0,
+        "stale_count": 0,
+        "fresh_count": 0,
+        "avg_refresh_age_hours": null
+      }
+    },
+    "provenance": {
+      "search_method": "Real_SQLite_Discovery_Modular",
+      "tagging_method": "Runtime_Enrichment",
+      "scoring_formula": "Holistic_Score_Service + Mechanism_Ranker",
+      "generated_at": "2026-12-06T12:55:27.807035",
+      "refresh_applied": {
+        "bounded_refresh_on_login": false,
+        "trials_refreshed": 0,
+        "refresh_sla_hours": 24
+      },
+      "scoring_transparency": {
+        "eligibility_score": "match_score from soft boosts/mechanism ranker",
+        "mechanism_fit_score": "from mechanism_alignment if SAE vector provided",
+        "freshness_flags": "computed from last_refreshed_at with 24h SLA"
+      }
+    },
+    "kill_chain_output": {
+      "policy_ran": false,
+      "state": "baseline",
+      "active_signals": {},
+      "ca125_history": [],
+      "resistance_risk_score": 0.5,
+      "resistance_risk_conclusion_is_default": true,
+      "resistance_risk_provenance": {
+        "source": "default",
+        "ruo": true,
+        "note": "No CA-125 supplied"
+      },
+      "kill_chain_state": "baseline",
+      "ruo_banner": "Research Use Only \u2014 not clinical guidance. Resistance signals based on CA-125 kinetics (\u22653 readings) + genomic shifts (HRD/REPAIR). 2-of-3 policy. Median lead-time 82d (n=5, gated analysis, RUO gated \u2264365d pre-recurrence)."
+    }
+  },
+  "fe_consumers": [
+    "AyeshaTrialExplorer.jsx",
+    "AyeshaHolisticScoring.jsx"
+  ],
+  "blockers": []
+}

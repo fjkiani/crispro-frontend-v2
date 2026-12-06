@@ -1,0 +1,370 @@
+{
+  "note": "First live post-NGS probe (pre-cache-bust). HTTP 200 but wiwfm=null despite summary.ngs_status=available. FE would render empty WIWFM.",
+  "http_status": 200,
+  "response_excerpt": {
+    "summary": {
+      "components_included": [
+        "clinical_trials",
+        "soc_recommendation",
+        "ca125_monitoring",
+        "next_test_recommender",
+        "hint_tiles",
+        "mechanism_map"
+      ],
+      "ngs_status": "available",
+      "confidence_level": "moderate-high (70-90%)",
+      "reasoning": "Confidence is high for guideline-based recommendations (trials, SOC, CA-125). Confidence is moderate for personalized predictions (WIWFM requires NGS)."
+    },
+    "wiwfm": null,
+    "sae_features": {
+      "status": "lite_mode_deferred"
+    },
+    "resistance_playbook": null,
+    "resistance_prediction": null,
+    "trials_summary": {
+      "total_candidates": 0,
+      "hard_filtered": 0,
+      "top_results": 0,
+      "note": "Trial search unavailable - using fallback"
+    },
+    "top_keys": [
+      "ca125_intelligence",
+      "food_validation",
+      "hint_tiles",
+      "io_selection",
+      "mechanism_map",
+      "next_test_recommender",
+      "provenance",
+      "resistance_alert",
+      "resistance_playbook",
+      "resistance_prediction",
+      "sae_features",
+      "safety_alerts",
+      "soc_recommendation",
+      "summary",
+      "supplement_recommendations",
+      "trials",
+      "wiwfm"
+    ]
+  },
+  "full_response_sha256": "3468e5ec5ed1e3dae83e8b7bab1241ecac903bd0afe4e695577a64018e5e0fd3",
+  "response": {
+    "trials": {
+      "trials": [],
+      "summary": {
+        "total_candidates": 0,
+        "hard_filtered": 0,
+        "top_results": 0,
+        "note": "Trial search unavailable - using fallback"
+      },
+      "provenance": {
+        "search_method": "fallback",
+        "note": "Intent-gated ranking unavailable, using fallback",
+        "generated_at": null
+      }
+    },
+    "soc_recommendation": {
+      "regimen": "Carboplatin AUC 5-6 + Paclitaxel 175 mg/m\u00b2",
+      "confidence": null,
+      "rationale": "NCCN Category 1 for first-line Stage IVB HGSOC",
+      "add_ons": [
+        {
+          "drug": "Bevacizumab 15 mg/kg",
+          "rationale": "Ascites/peritoneal disease present \u2192 bevacizumab recommended (GOG-218, ICON7)",
+          "confidence": 0.9
+        }
+      ],
+      "evidence": [
+        "NCCN Guidelines v2024",
+        "GOG-218",
+        "ICON7"
+      ],
+      "guideline_confidence": null,
+      "confidence_kind": "guideline",
+      "engine_validation_status": "wiwfm_not_run",
+      "engine_validation": null,
+      "patient_fit_score": null,
+      "patient_fit_confidence": null,
+      "available_prediction_drugs": [],
+      "missing_backbone_drugs": [],
+      "patient_fit_note": "WIWFM overlay not computed for SOC backbone in this response (WIWFM not run or no predictions returned).",
+      "alignment_flag": {
+        "status": "not_evaluable",
+        "severity": "info",
+        "message": "WIWFM overlay was not computed for SOC backbone in this response.",
+        "guideline_confidence": null,
+        "patient_fit_score": null,
+        "patient_fit_confidence": null,
+        "note": "Guideline confidence and patient-fit are different concepts; avoid patient-fit language unless WIWFM ran."
+      },
+      "provenance": {
+        "guideline_source": "NCCN Guidelines v2024",
+        "engine_validation_status": "wiwfm_not_run"
+      }
+    },
+    "ca125_intelligence": {
+      "burden_class": "EXTENSIVE",
+      "burden_score": 0.7775280682546419,
+      "forecast": {
+        "complete_response_target": 35,
+        "complete_response_target_unit": "U/mL",
+        "cycle3_expected_value": 852.6,
+        "cycle3_expected_drop_percent": 70,
+        "cycle6_expected_value": 284.2,
+        "cycle6_expected_drop_percent": 90,
+        "baseline_inferred_from_current": true,
+        "baseline_inferred_note": "No explicit baseline provided and treatment not started; using current CA-125 as baseline for cycle milestone targets."
+      },
+      "resistance_signals": [],
+      "resistance_rule": {
+        "triggered": false,
+        "trajectory": "unknown",
+        "confidence": 0.0,
+        "classification_detail": "Single-point Rustin fallback: no serial data. Trajectory cannot be computed. Provide ca125_series for full kinetics.",
+        "engine": "single_point_rustin_fallback",
+        "readings_used": 1
+      },
+      "monitoring_strategy": {
+        "frequency": "every_2_weeks",
+        "timing": "Until treatment initiation",
+        "rationale": "High baseline; track any changes before treatment",
+        "method": "Serum CA-125 (U/mL)"
+      },
+      "clinical_notes": "CA-125 of 2842.0 U/mL indicates EXTENSIVE disease burden (>1,000). CA-125 is highly trackable and suitable for response monitoring. Complete response target: <35 U/mL. Additional therapy cycles likely needed.",
+      "provenance": {
+        "method": "ca125_intelligence_v1",
+        "data_sources": [
+          "GOG-218",
+          "ICON7",
+          "NCCN Guidelines v2024"
+        ],
+        "thresholds": {
+          "MINIMAL": [
+            0,
+            100
+          ],
+          "MODERATE": [
+            100,
+            500
+          ],
+          "SIGNIFICANT": [
+            500,
+            1000
+          ],
+          "EXTENSIVE": [
+            1000,
+            null
+          ]
+        },
+        "expectations": {
+          "cycle3_drop_percent": 70,
+          "cycle6_drop_percent": 90,
+          "complete_response_threshold": 35,
+          "resistance_threshold_percent": 50
+        },
+        "analyzed_at": "2026-12-06T12:53:14.050365",
+        "run_id": "ca125_1796561594",
+        "baseline_inferred_from_current": true
+      }
+    },
+    "wiwfm": null,
+    "io_selection": null,
+    "food_validation": null,
+    "supplement_recommendations": null,
+    "resistance_playbook": null,
+    "next_test_recommender": {
+      "recommendations": [
+        {
+          "test_name": "SLFN11 IHC (Immunohistochemistry)",
+          "priority": 3,
+          "turnaround_days": null,
+          "cost_estimate": null,
+          "impact_if_positive": "SLFN11+ \u2192 Normal PARP sensitivity maintained.",
+          "impact_if_negative": "SLFN11- \u2192 Reduced PARP sensitivity. Consider ATR/CHK1.",
+          "rationale": "SLFN11 expression correlates with PARP inhibitor response.",
+          "urgency": "medium",
+          "test_type": "ihc",
+          "ordering_info": "Order via pathology lab IHC panel. Requires FFPE tissue."
+        }
+      ],
+      "top_priority": {
+        "test_name": "SLFN11 IHC (Immunohistochemistry)",
+        "priority": 3,
+        "turnaround_days": null,
+        "cost_estimate": null,
+        "impact_if_positive": "SLFN11+ \u2192 Normal PARP sensitivity maintained.",
+        "impact_if_negative": "SLFN11- \u2192 Reduced PARP sensitivity. Consider ATR/CHK1.",
+        "rationale": "SLFN11 expression correlates with PARP inhibitor response.",
+        "urgency": "medium",
+        "test_type": "ihc",
+        "ordering_info": "Order via pathology lab IHC panel. Requires FFPE tissue."
+      },
+      "total_tests": 1,
+      "high_priority_count": 0,
+      "checklist_markdown": "## \ud83d\udccb NGS Fast-Track Checklist\n\n### Priority 3: SLFN11 IHC\n- **Test**: SLFN11 IHC (Immunohistochemistry)\n- **Urgency**: MEDIUM\n\n**What This Unlocks**:\n- \u2705 If Positive: SLFN11+ \u2192 Normal PARP sensitivity maintained....\n- \u26a0\ufe0f If Negative: SLFN11- \u2192 Reduced PARP sensitivity. Consider ATR/CHK1....\n\n**Why**: SLFN11 expression correlates with PARP inhibitor response....\n\n**Ordering**: Order via pathology lab IHC panel. Requires FFPE tissue.\n\n---\n",
+      "provenance": {
+        "version": "v1.1",
+        "policy_source": "MANAGER_ANSWERS_TO_ZO_SAE_QUESTIONS.md (P1, C6) + Resistance Prophet",
+        "manager": "SR + Zo",
+        "date": "2025-01-28",
+        "note": "Includes Resistance Prophet Integration"
+      }
+    },
+    "hint_tiles": {
+      "hint_tiles": [
+        {
+          "category": "next_test",
+          "title": "\ud83d\udccb Recommended Next Test",
+          "message": "Consider ordering SLFN11 IHC",
+          "reasons": [
+            "SLFN11 expression correlates with PARP inhibitor response....",
+            "Turnaround: None days",
+            "Unlocks: SLFN11+ \u2192 Normal PARP sensitivity maintained...."
+          ],
+          "priority": 1,
+          "icon": "\ud83e\uddea",
+          "action_link": "/ngs-fast-track",
+          "provenance": "next_test_recommender.priority_1"
+        }
+      ],
+      "total_tiles": 1,
+      "categories": [
+        "next_test"
+      ],
+      "by_category": {
+        "next_test": {
+          "category": "next_test",
+          "title": "\ud83d\udccb Recommended Next Test",
+          "message": "Consider ordering SLFN11 IHC",
+          "reasons": [
+            "SLFN11 expression correlates with PARP inhibitor response....",
+            "Turnaround: None days",
+            "Unlocks: SLFN11+ \u2192 Normal PARP sensitivity maintained...."
+          ],
+          "priority": 1,
+          "icon": "\ud83e\uddea",
+          "action_link": "/ngs-fast-track",
+          "provenance": "next_test_recommender.priority_1"
+        }
+      },
+      "summary_text": "## \ud83c\udfaf Recommended Actions\n\n### \ud83e\uddea \ud83d\udccb Recommended Next Test\n**Consider ordering SLFN11 IHC**\n\n**Why:**\n- SLFN11 expression correlates with PARP inhibitor response....\n- Turnaround: None days\n- Unlocks: SLFN11+ \u2192 Normal PARP sensitivity maintained....\n",
+      "provenance": {
+        "version": "v1.0",
+        "policy_source": "MANAGER_ANSWERS_TO_ZO_SAE_QUESTIONS.md (P5, C8)",
+        "manager": "SR",
+        "date": "2025-01-13",
+        "max_tiles": 4,
+        "tone": "suggestive",
+        "note": "Priority: Test \u2192 Trials \u2192 Monitor \u2192 Avoid. Pre-NGS excludes 'avoid' tile."
+      }
+    },
+    "mechanism_map": {
+      "contract_version": "cic.v1",
+      "status": "computed",
+      "chips": [
+        {
+          "pathway": "DDR",
+          "burden": 0.0,
+          "color": "default",
+          "label": "0%",
+          "tooltip": "DNA damage repair (BRCA1/2, RAD51, PALB2, ATM, etc.): Low burden (0%). Lower priority for DDR-targeted monotherapy. Consider alternative mechanisms or broad-spectrum approaches.",
+          "status": "computed"
+        },
+        {
+          "pathway": "MAPK",
+          "burden": 0.0,
+          "color": "default",
+          "label": "0%",
+          "tooltip": "RAS/RAF/MEK pathway (KRAS, BRAF, NRAS, etc.): Low burden (0%). Lower priority for MAPK-targeted monotherapy. Consider alternative mechanisms or broad-spectrum approaches.",
+          "status": "computed"
+        },
+        {
+          "pathway": "PI3K",
+          "burden": 0.0,
+          "color": "default",
+          "label": "0%",
+          "tooltip": "PI3K/AKT/mTOR pathway: Low burden (0%). Lower priority for PI3K-targeted monotherapy. Consider alternative mechanisms or broad-spectrum approaches.",
+          "status": "computed"
+        },
+        {
+          "pathway": "VEGF",
+          "burden": 0.0,
+          "color": "default",
+          "label": "0%",
+          "tooltip": "Angiogenesis pathway: Low burden (0%). Lower priority for VEGF-targeted monotherapy. Consider alternative mechanisms or broad-spectrum approaches.",
+          "status": "computed"
+        },
+        {
+          "pathway": "IO",
+          "burden": 0.0,
+          "color": "default",
+          "label": "Unknown",
+          "tooltip": "MSI status unknown - order ctDNA to assess immunotherapy eligibility. IO mechanism chip GRAY.",
+          "status": "awaiting_ngs"
+        },
+        {
+          "pathway": "Efflux",
+          "burden": 0.0,
+          "color": "default",
+          "label": "Unknown",
+          "tooltip": "ABCB1 status unknown - may be included in comprehensive NGS panel or order IHC.",
+          "status": "awaiting_ngs"
+        }
+      ],
+      "message": "Mechanism burden computed from tumor NGS + SAE features",
+      "provenance": {
+        "sae_version": "unknown",
+        "pathway_burden_source": "sae_service.pathway_burden",
+        "policy_source": "MANAGER_ANSWERS (C9)"
+      }
+    },
+    "sae_features": {
+      "status": "lite_mode_deferred"
+    },
+    "resistance_alert": {
+      "status": "lite_mode_deferred"
+    },
+    "resistance_prediction": null,
+    "safety_alerts": [],
+    "summary": {
+      "components_included": [
+        "clinical_trials",
+        "soc_recommendation",
+        "ca125_monitoring",
+        "next_test_recommender",
+        "hint_tiles",
+        "mechanism_map"
+      ],
+      "ngs_status": "available",
+      "confidence_level": "moderate-high (70-90%)",
+      "reasoning": "Confidence is high for guideline-based recommendations (trials, SOC, CA-125). Confidence is moderate for personalized predictions (WIWFM requires NGS)."
+    },
+    "provenance": {
+      "orchestrator": "complete_care_v2_modular",
+      "for_patient": "AK (Stage IVB ovarian cancer)",
+      "endpoints_called": [
+        "clinical_trials",
+        "soc_recommendation",
+        "ca125_monitoring",
+        "next_test_recommender",
+        "hint_tiles",
+        "mechanism_map"
+      ],
+      "ngs_status": "available",
+      "generated_at": "2026-12-06T12:53:14.057127",
+      "run_id": "complete_care_v2_1796561594",
+      "note": "This is NOT a demo. Real clinical decision support for Ayesha's life.",
+      "sae_phase1_enabled": true,
+      "sae_services": [
+        "next_test_recommender",
+        "hint_tiles",
+        "mechanism_map"
+      ],
+      "resistance_prophet_enabled": true,
+      "resistance_prophet_phase": "phase1_retrospective_no_ca125",
+      "manager_policy_sae": "MANAGER_ANSWERS_TO_ZO_SAE_QUESTIONS.md (Jan 13, 2025)",
+      "manager_policy_prophet": "MANAGER_ANSWERS_TO_RESISTANCE_PROPHET_QUESTIONS.md (Jan 14, 2025)",
+      "architecture": "modular_service_based"
+    }
+  }
+}

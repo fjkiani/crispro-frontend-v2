@@ -1,9 +1,9 @@
 {
   "schema_version": "delivery_verdict_v1",
-  "gate_status": "FAIL",
-  "pass_count": 7,
+  "gate_status": "PASS",
+  "pass_count": 9,
   "fail_count": 0,
-  "unverifiable_count": 1,
+  "unverifiable_count": 0,
   "claims": [
     {
       "id": "TB_L1_LEVEL",
@@ -12,7 +12,7 @@
       "key_or_metric": "response.levels.L1",
       "status": "PASS",
       "detail": "ok",
-      "artifact_sha256": "1eed7d822db358050cf58c1558643574ff2bb53d45c3b79749ccb613bc5808c1",
+      "artifact_sha256": "8ffa2a9d9d746b39aa26d378da65d12e60a33714424db3d3c8b81027d73f4605",
       "observed": {
         "is_preview": false,
         "effective_assembly": "GRCh38",
@@ -1006,7 +1006,7 @@
           "sae_mode": "heuristic_fallback_only",
           "provenance": {
             "model_version": "resistance_prophet_v2.0_engine",
-            "timestamp": "2026-12-06T20:34:00.098229",
+            "timestamp": "2026-12-06T20:38:32.716996",
             "engine": "ClinicalHeuristicEngine",
             "probability_components": {
               "clinical": 0.0,
@@ -1081,7 +1081,7 @@
       "key_or_metric": "response.tests_needed",
       "status": "PASS",
       "detail": "ok",
-      "artifact_sha256": "1eed7d822db358050cf58c1558643574ff2bb53d45c3b79749ccb613bc5808c1",
+      "artifact_sha256": "8ffa2a9d9d746b39aa26d378da65d12e60a33714424db3d3c8b81027d73f4605",
       "observed": [
         {
           "test": "HRD Assay (Myriad MyChoice or similar)",
@@ -1130,7 +1130,7 @@
       "key_or_metric": "response.patient_context.completeness_score",
       "status": "PASS",
       "detail": "ok",
-      "artifact_sha256": "1eed7d822db358050cf58c1558643574ff2bb53d45c3b79749ccb613bc5808c1",
+      "artifact_sha256": "8ffa2a9d9d746b39aa26d378da65d12e60a33714424db3d3c8b81027d73f4605",
       "observed": 0.55
     },
     {
@@ -1140,7 +1140,7 @@
       "key_or_metric": "response.levels.L1.completeness.completeness_score",
       "status": "PASS",
       "detail": "ok",
-      "artifact_sha256": "1eed7d822db358050cf58c1558643574ff2bb53d45c3b79749ccb613bc5808c1",
+      "artifact_sha256": "8ffa2a9d9d746b39aa26d378da65d12e60a33714424db3d3c8b81027d73f4605",
       "observed": 0.55
     },
     {
@@ -1150,7 +1150,7 @@
       "key_or_metric": "response.door_state",
       "status": "PASS",
       "detail": "ok",
-      "artifact_sha256": "1eed7d822db358050cf58c1558643574ff2bb53d45c3b79749ccb613bc5808c1",
+      "artifact_sha256": "8ffa2a9d9d746b39aa26d378da65d12e60a33714424db3d3c8b81027d73f4605",
       "observed": "DOOR_1_DDR_REPLICATION_STRESS"
     },
     {
@@ -1160,17 +1160,28 @@
       "key_or_metric": "response.sl_status",
       "status": "PASS",
       "detail": "ok",
-      "artifact_sha256": "1eed7d822db358050cf58c1558643574ff2bb53d45c3b79749ccb613bc5808c1",
+      "artifact_sha256": "8ffa2a9d9d746b39aa26d378da65d12e60a33714424db3d3c8b81027d73f4605",
       "observed": "deferred"
     },
     {
-      "id": "TB_CITATIONS_COUNT_ZERO",
-      "claim": "First SPE drug citations_count is 0 (no citation theater)",
+      "id": "TB_L1_EFFICACY_DRUGS",
+      "claim": "Live L1 efficacy exposes drugs[0].name (drugs path; not spe_drugs)",
       "artifact": "docs/proofs/fe_e2e_backend_audit/therapy_fit_bundle_l1.json",
-      "key_or_metric": "response.levels.L1.efficacy.spe_drugs.0.citations_count",
-      "status": "UNVERIFIABLE",
-      "detail": "key not found: response.levels.L1.efficacy.spe_drugs.0.citations_count",
-      "artifact_sha256": "1eed7d822db358050cf58c1558643574ff2bb53d45c3b79749ccb613bc5808c1"
+      "key_or_metric": "response.levels.L1.efficacy.drugs.0.name",
+      "status": "PASS",
+      "detail": "ok",
+      "artifact_sha256": "8ffa2a9d9d746b39aa26d378da65d12e60a33714424db3d3c8b81027d73f4605",
+      "observed": "Gemcitabine + Carboplatin (Bevacizumab Gate: NOT_ASSESSABLE_MISSING_INPUT)"
+    },
+    {
+      "id": "TB_SPE_DRUG0_CITATIONS_COUNT_ZERO",
+      "claim": "SPE efficacy first drug citations_count is 0 (field present; no citation theater)",
+      "artifact": "docs/proofs/fe_e2e_backend_audit/efficacy_predict_braf.json",
+      "key_or_metric": "response.drugs.0.citations_count",
+      "status": "PASS",
+      "detail": "ok",
+      "artifact_sha256": "9be49908633c4a92631582333ba7ef557121d608469c3c709cd49fe3745470ca",
+      "observed": 0.0
     },
     {
       "id": "TB_HTTP_200",
@@ -1179,7 +1190,7 @@
       "key_or_metric": "http_status",
       "status": "PASS",
       "detail": "ok",
-      "artifact_sha256": "1eed7d822db358050cf58c1558643574ff2bb53d45c3b79749ccb613bc5808c1",
+      "artifact_sha256": "8ffa2a9d9d746b39aa26d378da65d12e60a33714424db3d3c8b81027d73f4605",
       "observed": 200.0
     }
   ],

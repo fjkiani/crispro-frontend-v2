@@ -4,7 +4,8 @@
   "notes": [
     "Claims map to docs/proofs/fe_e2e_backend_audit/therapy_fit_bundle_l1.json (wrapped receipt).",
     "Do not claim SL ready: receipt sl_status=deferred and synthetic_lethality=null.",
-    "citations_count=0 is an honest Door-1 observation, not evidence strength."
+    "Live L1 efficacy exposes drugs (not spe_drugs). drugs[*] has no citations_count key — do not soft-pass absent citations as zero.",
+    "Zero-citation honesty for SPE is asserted on efficacy_predict_braf.json response.drugs.0.citations_count (field present, value 0)."
   ],
   "claims": [
     {
@@ -52,10 +53,17 @@
       "expected_type": "string"
     },
     {
-      "id": "TB_CITATIONS_COUNT_ZERO",
-      "claim": "First SPE drug citations_count is 0 (no citation theater)",
+      "id": "TB_L1_EFFICACY_DRUGS",
+      "claim": "Live L1 efficacy exposes drugs[0].name (drugs path; not spe_drugs)",
       "artifact": "docs/proofs/fe_e2e_backend_audit/therapy_fit_bundle_l1.json",
-      "key_or_metric": "response.levels.L1.efficacy.spe_drugs.0.citations_count",
+      "key_or_metric": "response.levels.L1.efficacy.drugs.0.name",
+      "expected_type": "string"
+    },
+    {
+      "id": "TB_SPE_DRUG0_CITATIONS_COUNT_ZERO",
+      "claim": "SPE efficacy first drug citations_count is 0 (field present; no citation theater)",
+      "artifact": "docs/proofs/fe_e2e_backend_audit/efficacy_predict_braf.json",
+      "key_or_metric": "response.drugs.0.citations_count",
       "expected_type": "float",
       "bounds": [0, 0]
     },

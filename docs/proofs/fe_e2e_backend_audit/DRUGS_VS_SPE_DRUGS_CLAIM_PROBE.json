@@ -1,0 +1,45 @@
+{
+  "schema_version": "drugs_vs_spe_drugs_claim_probe.v1",
+  "therapy_fit_l1_efficacy_keys": [
+    "drugs",
+    "error",
+    "honesty",
+    "pathway_scores",
+    "pathway_scores_meta",
+    "provenance"
+  ],
+  "probes": [
+    {
+      "path": "response.levels.L1.efficacy.spe_drugs.0.citations_count",
+      "status": "UNVERIFIABLE",
+      "detail": "spe_drugs absent"
+    },
+    {
+      "path": "response.levels.L1.efficacy.drugs.0.citations_count",
+      "status": "UNVERIFIABLE",
+      "detail": "citations_count absent on live drugs \u2014 fail-closed (not soft-passed as 0)"
+    },
+    {
+      "path": "response.levels.L1.efficacy.drugs.0.name",
+      "status": "PASS",
+      "detail": "live drugs path"
+    },
+    {
+      "path": "efficacy_predict_braf.response.drugs.0.citations_count",
+      "status": "PASS",
+      "observed": 0.0
+    }
+  ],
+  "claims_after_patch": {
+    "TB_L1_EFFICACY_DRUGS": "response.levels.L1.efficacy.drugs.0.name",
+    "TB_SPE_DRUG0_CITATIONS_COUNT_ZERO": "efficacy_predict_braf.json response.drugs.0.citations_count bounds[0,0]",
+    "removed": "TB_CITATIONS_COUNT_ZERO response.levels.L1.efficacy.spe_drugs.0.citations_count"
+  },
+  "delivery_gate": "PASS",
+  "fe_e2e_overall": "FAIL",
+  "skill_gates": "PASS",
+  "fe_e2e_critical_failed": [
+    "complete_care_v2_pre_ngs",
+    "complete_care_v2_post_ngs"
+  ]
+}

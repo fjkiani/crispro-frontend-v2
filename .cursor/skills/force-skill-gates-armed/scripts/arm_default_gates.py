@@ -81,16 +81,14 @@ def resolve_skill_md(name: str, roots: List[Path]) -> Optional[Path]:
     return None
 
 
-def resolve_gate_script(rel: str, roots: List[Path], repo_scripts: List[Path]) -> Optional[Path]:
-    # Prefer skill-packaged script
+def resolve_gate_script(rel: str, roots: List[Path]) -> Optional[Path]:
+    """Fail-closed: gate scripts must live under an armed skill pack.
+
+    No basename mirror into repo scripts/ — that was a comfort path that let a
+    loose copy satisfy ARMED without the skill tree being present.
+    """
     for root in roots:
         p = root / rel
-        if p.is_file():
-            return p
-    # Fallback: repo scripts/ copies if someone mirrored them
-    script_name = Path(rel).name
-    for d in repo_scripts:
-        p = d / script_name
         if p.is_file():
             return p
     return None
@@ -124,13 +122,6 @@ def main() -> int:
         print("--exclusive-skills-root requires --skills-root", file=sys.stderr)
         return 2
     roots = candidate_skill_roots(explicit, start, exclusive=args.exclusive_skills_root)
-    repo_script_dirs = []
-    if not args.exclusive_skills_root:
-        repo_script_dirs = [
-            start / "scripts",
-            start / "scripts" / "audit",
-            start / ".cursor" / "skills",
-        ]
 
     required = list(DEFAULT_SKILLS) + list(args.extra_skill)
     skills_read: List[Dict] = []
@@ -154,7 +145,7 @@ def main() -> int:
 
     gate_scripts_present: List[Dict] = []
     for script_name, rel in GATE_SCRIPTS:
-        path = resolve_gate_script(rel, roots, repo_script_dirs)
+        path = resolve_gate_script(rel, roots)
         if path is None:
             blockers.append(f"MISSING_GATE_SCRIPT:{script_name}")
             gate_scripts_present.append(

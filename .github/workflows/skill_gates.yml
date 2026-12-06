@@ -47,3 +47,30 @@ jobs:
           print(json.dumps({"path_b_ok": ok, "path_b": {"verdict": b.get("verdict"), "exit_code": b.get("exit_code"), "blockers": b.get("blockers")}}, indent=2))
           sys.exit(0 if ok else 1)
           PY
+      - name: Utilize skill gates on tumor-board / FE E2E receipts
+        run: |
+          # Catalog arm alone is insufficient — run iron-cage + delivery verifier on committed receipts.
+          set -euo pipefail
+          RECEIPT=docs/proofs/fe_e2e_backend_audit/therapy_fit_bundle_l1.json
+          test -f "$RECEIPT"
+          python3 .cursor/skills/anti-sandbagging-iron-cage/scripts/audit_receipt_gate.py \
+            --receipt "$RECEIPT" \
+            --required-keys response \
+            --out docs/proofs/fe_e2e_backend_audit/AUDIT_GATE_therapy_fit_bundle_l1.json
+          for r in \
+            docs/proofs/fe_e2e_backend_audit/complete_care_v2_pre_ngs.json \
+            docs/proofs/fe_e2e_backend_audit/complete_care_v2_post_ngs.json
+          do
+            if [ -f "$r" ]; then
+              base=$(basename "$r" .json)
+              python3 .cursor/skills/anti-sandbagging-iron-cage/scripts/audit_receipt_gate.py \
+                --receipt "$r" \
+                --required-keys response \
+                --out "docs/proofs/fe_e2e_backend_audit/AUDIT_GATE_${base}.json"
+            fi
+          done
+          python3 .cursor/skills/delivery-claim-verifier/scripts/verify_delivery_claims.py \
+            --claims docs/proofs/fe_e2e_backend_audit/delivery_claims.json \
+            --out docs/proofs/fe_e2e_backend_audit/delivery_verdict.json
+          # Full utilization harness (GATE_ONLY skips live HTTP; still requires gate exit 0)
+          GATE_ONLY=1 python3 docs/proofs/fe_e2e_backend_audit/run_fe_backend_e2e_audit.py

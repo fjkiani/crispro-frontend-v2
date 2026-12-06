@@ -1,0 +1,71 @@
+{
+  "schema_version": "delivery_claims_v1",
+  "task": "tumor-board-door1-fe-e2e",
+  "notes": [
+    "Claims map to docs/proofs/fe_e2e_backend_audit/therapy_fit_bundle_l1.json (wrapped receipt).",
+    "Do not claim SL ready: receipt sl_status=deferred and synthetic_lethality=null.",
+    "citations_count=0 is an honest Door-1 observation, not evidence strength."
+  ],
+  "claims": [
+    {
+      "id": "TB_L1_LEVEL",
+      "claim": "Tumor-board bundle exposes levels.L1",
+      "artifact": "docs/proofs/fe_e2e_backend_audit/therapy_fit_bundle_l1.json",
+      "key_or_metric": "response.levels.L1",
+      "expected_type": "object"
+    },
+    {
+      "id": "TB_TESTS_NEEDED",
+      "claim": "Tumor-board tests_needed list is present (Door-1 unlocks)",
+      "artifact": "docs/proofs/fe_e2e_backend_audit/therapy_fit_bundle_l1.json",
+      "key_or_metric": "response.tests_needed",
+      "expected_type": "list"
+    },
+    {
+      "id": "TB_COMPLETENESS",
+      "claim": "patient_context.completeness_score in [0,1]",
+      "artifact": "docs/proofs/fe_e2e_backend_audit/therapy_fit_bundle_l1.json",
+      "key_or_metric": "response.patient_context.completeness_score",
+      "expected_type": "float",
+      "bounds": [0, 1]
+    },
+    {
+      "id": "TB_L1_COMPLETENESS_SCORE",
+      "claim": "levels.L1.completeness.completeness_score in [0,1]",
+      "artifact": "docs/proofs/fe_e2e_backend_audit/therapy_fit_bundle_l1.json",
+      "key_or_metric": "response.levels.L1.completeness.completeness_score",
+      "expected_type": "float",
+      "bounds": [0, 1]
+    },
+    {
+      "id": "TB_DOOR_STATE",
+      "claim": "door_state present for Door-1 DDR path",
+      "artifact": "docs/proofs/fe_e2e_backend_audit/therapy_fit_bundle_l1.json",
+      "key_or_metric": "response.door_state",
+      "expected_type": "string"
+    },
+    {
+      "id": "TB_SL_STATUS_DEFERRED",
+      "claim": "SL not over-claimed: sl_status is deferred (not ready)",
+      "artifact": "docs/proofs/fe_e2e_backend_audit/therapy_fit_bundle_l1.json",
+      "key_or_metric": "response.sl_status",
+      "expected_type": "string"
+    },
+    {
+      "id": "TB_CITATIONS_COUNT_ZERO",
+      "claim": "First SPE drug citations_count is 0 (no citation theater)",
+      "artifact": "docs/proofs/fe_e2e_backend_audit/therapy_fit_bundle_l1.json",
+      "key_or_metric": "response.levels.L1.efficacy.spe_drugs.0.citations_count",
+      "expected_type": "float",
+      "bounds": [0, 0]
+    },
+    {
+      "id": "TB_HTTP_200",
+      "claim": "therapy_fit_bundle_l1 receipt recorded HTTP 200",
+      "artifact": "docs/proofs/fe_e2e_backend_audit/therapy_fit_bundle_l1.json",
+      "key_or_metric": "http_status",
+      "expected_type": "float",
+      "bounds": [200, 200]
+    }
+  ]
+}

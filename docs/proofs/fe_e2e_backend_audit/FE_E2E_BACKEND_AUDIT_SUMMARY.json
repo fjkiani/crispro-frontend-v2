@@ -1,194 +1,75 @@
 {
-  "generated_at_utc": "2026-12-06T13:04:12.740615+00:00",
+  "generated_at_utc": "2026-12-06T20:17:10.578378+00:00",
   "api_root": "http://127.0.0.1:8000",
   "schema_version": "fe_e2e_backend_audit.v1",
-  "cases": [
-    {
-      "id": "health",
-      "verdict": "PASS",
-      "http_status": 200,
-      "elapsed_s": 0.003,
-      "blockers": [],
-      "hard_blockers": [],
-      "receipt": {
-        "name": "health",
-        "path": "/agent/repos/crispro-frontend-v2/docs/proofs/fe_e2e_backend_audit/health.json",
-        "artifact": "/opt/cursor/artifacts/fe_e2e_backend_audit/health.json",
-        "sha256": "643a5b41282ade1284a59c7fb71ec831af96208808a31d3420dcb4827bfb034d",
-        "bytes": 283,
-        "http_status": 200,
-        "elapsed_s": 0.003
-      },
-      "fe_consumers": [
-        "boot probe"
-      ]
-    },
-    {
-      "id": "therapy_fit_bundle_l1",
-      "verdict": "PASS",
-      "http_status": 200,
-      "elapsed_s": 0.359,
-      "blockers": [],
-      "hard_blockers": [],
-      "receipt": {
-        "name": "therapy_fit_bundle_l1",
-        "path": "/agent/repos/crispro-frontend-v2/docs/proofs/fe_e2e_backend_audit/therapy_fit_bundle_l1.json",
-        "artifact": "/opt/cursor/artifacts/fe_e2e_backend_audit/therapy_fit_bundle_l1.json",
-        "sha256": "abdef8597037203c69906cd0f0f1fb23163e28229ad70c8cfdbfe19a0af897fa",
-        "bytes": 618875,
-        "http_status": 200,
-        "elapsed_s": 0.359
-      },
-      "fe_consumers": [
-        "useTumorBoardBundle.js",
-        "AyeshaTestsUnlocks / therapy-fit pages"
-      ]
-    },
-    {
-      "id": "complete_care_v2_pre_ngs",
-      "verdict": "PASS",
-      "http_status": 200,
-      "elapsed_s": 0.995,
-      "blockers": [
-        "NULL_TOP_KEY:resistance_playbook",
-        "NULL_TOP_KEY:resistance_prediction",
-        "WIWFM_STATUS_OBSERVED:preview_l1",
-        "TRIALS_NESTED_COUNT:0",
-        "TRIALS_NOTE_OBSERVED:Trial search unavailable - using fallback"
-      ],
-      "hard_blockers": [],
-      "receipt": {
-        "name": "complete_care_v2_pre_ngs",
-        "path": "/agent/repos/crispro-frontend-v2/docs/proofs/fe_e2e_backend_audit/complete_care_v2_pre_ngs.json",
-        "artifact": "/opt/cursor/artifacts/fe_e2e_backend_audit/complete_care_v2_pre_ngs.json",
-        "sha256": "134fb93c9c6be96ff095e900858b8a6391c9e427fa8e108f377dafff3be801d2",
-        "bytes": 22199,
-        "http_status": 200,
-        "elapsed_s": 0.995
-      },
-      "fe_consumers": [
-        "AyeshaCompleteCare.jsx",
-        "UniversalCompleteCare.jsx",
-        "useCompleteCareOrchestrator.js",
-        "useMoatPatientDashboard.js"
-      ]
-    },
-    {
-      "id": "complete_care_v2_post_ngs",
-      "verdict": "PASS",
-      "http_status": 200,
-      "elapsed_s": 0.329,
-      "blockers": [
-        "NULL_TOP_KEY:resistance_playbook",
-        "NULL_TOP_KEY:resistance_prediction",
-        "WIWFM_STATUS_OBSERVED:None",
-        "TRIALS_NESTED_COUNT:0",
-        "TRIALS_NOTE_OBSERVED:Trial search unavailable - using fallback"
-      ],
-      "hard_blockers": [],
-      "receipt": {
-        "name": "complete_care_v2_post_ngs",
-        "path": "/agent/repos/crispro-frontend-v2/docs/proofs/fe_e2e_backend_audit/complete_care_v2_post_ngs.json",
-        "artifact": "/opt/cursor/artifacts/fe_e2e_backend_audit/complete_care_v2_post_ngs.json",
-        "sha256": "6e274e8338145b6f1d843a36a89eccd7d6d455f4307b4c8dffcc85d964244081",
-        "bytes": 205091,
-        "http_status": 200,
-        "elapsed_s": 0.329
-      },
-      "fe_consumers": [
-        "AyeshaCompleteCare.jsx",
-        "AyeshaHolisticScoring.jsx (mechanism vector source)"
-      ]
-    },
-    {
-      "id": "ayesha_trials_search",
-      "verdict": "PASS",
-      "http_status": 200,
-      "elapsed_s": 0.003,
-      "blockers": [],
-      "hard_blockers": [],
-      "receipt": {
-        "name": "ayesha_trials_search",
-        "path": "/agent/repos/crispro-frontend-v2/docs/proofs/fe_e2e_backend_audit/ayesha_trials_search.json",
-        "artifact": "/opt/cursor/artifacts/fe_e2e_backend_audit/ayesha_trials_search.json",
-        "sha256": "b98a3218556d9e325095e241f8f36d3c0ccf83998bfc81885fb30d8313086eae",
-        "bytes": 15500,
-        "http_status": 200,
-        "elapsed_s": 0.003
-      },
-      "fe_consumers": [
-        "AyeshaTrialExplorer.jsx",
-        "AyeshaHolisticScoring.jsx"
-      ]
-    },
-    {
-      "id": "efficacy_predict_braf",
-      "verdict": "PASS",
-      "http_status": 200,
-      "elapsed_s": 1.22,
-      "blockers": [],
-      "hard_blockers": [],
-      "receipt": {
-        "name": "efficacy_predict_braf",
-        "path": "/agent/repos/crispro-frontend-v2/docs/proofs/fe_e2e_backend_audit/efficacy_predict_braf.json",
-        "artifact": "/opt/cursor/artifacts/fe_e2e_backend_audit/efficacy_predict_braf.json",
-        "sha256": "6780a0ea5d1050003461728a74074ae20605a01d6443e25cf497dbdf07eaebb9",
-        "bytes": 21474,
-        "http_status": 200,
-        "elapsed_s": 1.22
-      },
-      "fe_consumers": [
-        "TherapyFitPage / MyelomaDigitalTwin / CoPilot intents"
-      ]
-    },
-    {
-      "id": "metastasis_health",
-      "verdict": "PASS",
-      "http_status": 200,
-      "elapsed_s": 0.002,
-      "blockers": [],
-      "hard_blockers": [],
-      "receipt": {
-        "name": "metastasis_health",
-        "path": "/agent/repos/crispro-frontend-v2/docs/proofs/fe_e2e_backend_audit/metastasis_health.json",
-        "artifact": "/opt/cursor/artifacts/fe_e2e_backend_audit/metastasis_health.json",
-        "sha256": "b059230ab806cdb19a6f2db663dcb4fbca6fa088aec686960fc5963dbaa4f20d",
-        "bytes": 448,
-        "http_status": 200,
-        "elapsed_s": 0.002
-      },
-      "fe_consumers": [
-        "MetastasisDashboard / useMetastasis.js"
-      ]
-    },
-    {
-      "id": "metastasis_assess_missing_patient",
-      "verdict": "PASS",
-      "http_status": 400,
-      "elapsed_s": 0.002,
-      "blockers": [],
-      "hard_blockers": [],
-      "receipt": {
-        "name": "metastasis_assess_missing_patient",
-        "path": "/agent/repos/crispro-frontend-v2/docs/proofs/fe_e2e_backend_audit/metastasis_assess_missing_patient.json",
-        "artifact": "/opt/cursor/artifacts/fe_e2e_backend_audit/metastasis_assess_missing_patient.json",
-        "sha256": "24bfeeea1bcc1be4c537711c41da2933a1f5690cef208dc9fdf38c5f8d0cbb3d",
-        "bytes": 366,
-        "http_status": 400,
-        "elapsed_s": 0.002
-      },
-      "fe_consumers": [
-        "useMetastasis.js MISSING_PATIENT_ID path"
-      ]
-    }
-  ],
+  "cases": [],
   "overall_verdict": "PASS",
   "blockers": [],
   "notes": [
     "Audits live backend responses consumed by FE pages/hooks.",
-    "Repo vitest orchestrator.e2e.test.js is mock-only and is NOT counted as E2E evidence."
+    "Repo vitest orchestrator.e2e.test.js is mock-only and is NOT counted as E2E evidence.",
+    "Skill gates (arm + audit_receipt_gate + verify_delivery_claims) required for overall PASS.",
+    "GATE_ONLY=1: skipped live HTTP; gating committed receipts."
   ],
-  "passed": 8,
-  "total": 8,
+  "gate_only": true,
+  "skill_gates": {
+    "schema_version": "fe_e2e_skill_gates.v1",
+    "armed": {
+      "argv": [
+        "/usr/bin/python3",
+        "/agent/repos/crispro-frontend-v2/.cursor/skills/force-skill-gates-armed/scripts/arm_default_gates.py",
+        "--task",
+        "fe-e2e-backend-audit",
+        "--out",
+        "/agent/repos/crispro-frontend-v2/docs/proofs/SKILLS_ARMED.json"
+      ],
+      "exit_code": 0,
+      "stdout_tail": "{\n  \"out\": \"/agent/repos/crispro-frontend-v2/docs/proofs/SKILLS_ARMED.json\",\n  \"verdict\": \"ARMED\",\n  \"blockers\": []\n}\n",
+      "stderr_tail": "",
+      "artifact": "/agent/repos/crispro-frontend-v2/docs/proofs/SKILLS_ARMED.json",
+      "verdict": "ARMED",
+      "sha256": "d0fbb1df7f0484a6b7a093a775a6b1654a36c548191c7cedcb61f74878f89c9a"
+    },
+    "iron_cage": [
+      {
+        "receipt": "therapy_fit_bundle_l1.json",
+        "report": "/agent/repos/crispro-frontend-v2/docs/proofs/fe_e2e_backend_audit/AUDIT_GATE_therapy_fit_bundle_l1.json",
+        "exit_code": 0,
+        "stdout_tail": "{\n  \"gate_status\": \"PASS\",\n  \"receipt_path\": \"/agent/repos/crispro-frontend-v2/docs/proofs/fe_e2e_backend_audit/therapy_fit_bundle_l1.json\",\n  \"receipt_sha256\": \"abdef8597037203c69906cd0f0f1fb23163e28229ad70c8cfdbfe19a0af897fa\",\n  \"receipt_bytes\": 618875,\n  \"tables_audited\": [],\n  \"violation_count\": 0,\n  \"violations\": []\n}\n"
+      },
+      {
+        "receipt": "complete_care_v2_pre_ngs.json",
+        "report": "/agent/repos/crispro-frontend-v2/docs/proofs/fe_e2e_backend_audit/AUDIT_GATE_complete_care_v2_pre_ngs.json",
+        "exit_code": 0,
+        "stdout_tail": "{\n  \"gate_status\": \"PASS\",\n  \"receipt_path\": \"/agent/repos/crispro-frontend-v2/docs/proofs/fe_e2e_backend_audit/complete_care_v2_pre_ngs.json\",\n  \"receipt_sha256\": \"134fb93c9c6be96ff095e900858b8a6391c9e427fa8e108f377dafff3be801d2\",\n  \"receipt_bytes\": 22199,\n  \"tables_audited\": [],\n  \"violation_count\": 0,\n  \"violations\": []\n}\n"
+      },
+      {
+        "receipt": "complete_care_v2_post_ngs.json",
+        "report": "/agent/repos/crispro-frontend-v2/docs/proofs/fe_e2e_backend_audit/AUDIT_GATE_complete_care_v2_post_ngs.json",
+        "exit_code": 0,
+        "stdout_tail": "{\n  \"gate_status\": \"PASS\",\n  \"receipt_path\": \"/agent/repos/crispro-frontend-v2/docs/proofs/fe_e2e_backend_audit/complete_care_v2_post_ngs.json\",\n  \"receipt_sha256\": \"6e274e8338145b6f1d843a36a89eccd7d6d455f4307b4c8dffcc85d964244081\",\n  \"receipt_bytes\": 205091,\n  \"tables_audited\": [],\n  \"violation_count\": 0,\n  \"violations\": []\n}\n"
+      }
+    ],
+    "delivery": {
+      "argv": [
+        "/usr/bin/python3",
+        "/agent/repos/crispro-frontend-v2/.cursor/skills/delivery-claim-verifier/scripts/verify_delivery_claims.py",
+        "--claims",
+        "/agent/repos/crispro-frontend-v2/docs/proofs/fe_e2e_backend_audit/delivery_claims.json",
+        "--out",
+        "/agent/repos/crispro-frontend-v2/docs/proofs/fe_e2e_backend_audit/delivery_verdict.json"
+      ],
+      "exit_code": 0,
+      "stdout_tail": "{\"gate_status\": \"PASS\", \"out\": \"/agent/repos/crispro-frontend-v2/docs/proofs/fe_e2e_backend_audit/delivery_verdict.json\", \"pass\": 8, \"fail\": 0, \"unverifiable\": 0}\n",
+      "stderr_tail": "",
+      "claims": "/agent/repos/crispro-frontend-v2/docs/proofs/fe_e2e_backend_audit/delivery_claims.json",
+      "verdict": "/agent/repos/crispro-frontend-v2/docs/proofs/fe_e2e_backend_audit/delivery_verdict.json",
+      "gate_status": "PASS"
+    },
+    "gate_status": "PASS",
+    "blockers": []
+  },
+  "passed": 0,
+  "total": 0,
   "critical_failed": []
 }

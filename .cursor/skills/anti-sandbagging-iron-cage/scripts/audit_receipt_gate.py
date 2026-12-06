@@ -29,6 +29,16 @@ PLACEHOLDER_PATTERNS = [
 
 CORR_KEY_RE = re.compile(r"(^|_)(rho|spearman|pearson|corr|r_value|r_stat|ci95?_lo|ci95?_hi|ci_low|ci_high)(_|$)", re.I)
 PROB_KEY_RE = re.compile(r"(^|_)(p_val|p_value|p_2s|p_1s|pvalue|pval|q_val|q_fdr|fdr|padj|auroc|auprc|auc)(_|$)", re.I)
+# Cardinality/count keys may embed "rho" (e.g. positive_rho_rows=186) — not correlation coefficients.
+CORR_COUNT_KEY_RE = re.compile(r"(rho_.*)?(rows|counts?|n_obs|n_rows|cardinality)(_|$)", re.I)
+
+
+def _is_correlation_coefficient_key(key: str) -> bool:
+    """True only for coefficient/CI keys; false for count fields that mention rho."""
+    k = str(key)
+    if CORR_COUNT_KEY_RE.search(k) and "ci" not in k.lower():
+        return False
+    return bool(CORR_KEY_RE.search(k))
 
 
 def sha256_file(path: Path) -> str:
@@ -49,7 +59,13 @@ def walk_json(obj: Any, prefix: str, violations: List[Dict[str, Any]]) -> None:
                 else:
                     if PROB_KEY_RE.search(str(k)) and not (0.0 <= float(v) <= 1.0):
                         violations.append({"code": "SAB_CORRUPT_NUMERIC", "path": path, "detail": f"Probability/AUC key out of [0,1]: {v}"})
-                    if CORR_KEY_RE.search(str(k)) and ("ci" not in str(k).lower() or "corr" in prefix.lower() or "rho" in prefix.lower() or "spearman" in prefix.lower() or "pearson" in prefix.lower()):
+                    if _is_correlation_coefficient_key(str(k)) and (
+                        "ci" not in str(k).lower()
+                        or "corr" in prefix.lower()
+                        or "rho" in prefix.lower()
+                        or "spearman" in prefix.lower()
+                        or "pearson" in prefix.lower()
+                    ):
                         if not (-1.000001 <= float(v) <= 1.000001):
                             violations.append({"code": "SAB_CORRUPT_NUMERIC", "path": path, "detail": f"Correlation/CI out of [-1,1]: {v}"})
             elif isinstance(v, str):
@@ -57,7 +73,7 @@ def walk_json(obj: Any, prefix: str, violations: List[Dict[str, Any]]) -> None:
                     if pat.search(v):
                         violations.append({"code": "SAB_CHAT_RECEIPT_STRIP", "path": path, "detail": f"Placeholder/stub string detected: {v[:120]}"})
                         break
-                if PROB_KEY_RE.search(str(k)) or CORR_KEY_RE.search(str(k)):
+                if PROB_KEY_RE.search(str(k)) or _is_correlation_coefficient_key(str(k)):
                     try:
                         float(v)
                     except ValueError:

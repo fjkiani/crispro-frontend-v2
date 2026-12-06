@@ -14,26 +14,26 @@
     "stderr_tail": "",
     "artifact": "/agent/repos/crispro-frontend-v2/docs/proofs/SKILLS_ARMED.json",
     "verdict": "ARMED",
-    "sha256": "f265f57e78430364bf18a285d4df4c13f640517b0c2b14a8d57312d0ee4fd679"
+    "sha256": "726294f7ecf785fd6bb95226ff1e7ac11d49659602c4de9c51c592c818074ff6"
   },
   "iron_cage": [
     {
       "receipt": "therapy_fit_bundle_l1.json",
       "report": "/agent/repos/crispro-frontend-v2/docs/proofs/fe_e2e_backend_audit/AUDIT_GATE_therapy_fit_bundle_l1.json",
       "exit_code": 0,
-      "stdout_tail": "{\n  \"gate_status\": \"PASS\",\n  \"receipt_path\": \"/agent/repos/crispro-frontend-v2/docs/proofs/fe_e2e_backend_audit/therapy_fit_bundle_l1.json\",\n  \"receipt_sha256\": \"abdef8597037203c69906cd0f0f1fb23163e28229ad70c8cfdbfe19a0af897fa\",\n  \"receipt_bytes\": 618875,\n  \"tables_audited\": [],\n  \"violation_count\": 0,\n  \"violations\": []\n}\n"
+      "stdout_tail": "{\n  \"gate_status\": \"PASS\",\n  \"receipt_path\": \"/agent/repos/crispro-frontend-v2/docs/proofs/fe_e2e_backend_audit/therapy_fit_bundle_l1.json\",\n  \"receipt_sha256\": \"1eed7d822db358050cf58c1558643574ff2bb53d45c3b79749ccb613bc5808c1\",\n  \"receipt_bytes\": 342744,\n  \"tables_audited\": [],\n  \"violation_count\": 0,\n  \"violations\": []\n}\n"
     },
     {
       "receipt": "complete_care_v2_pre_ngs.json",
       "report": "/agent/repos/crispro-frontend-v2/docs/proofs/fe_e2e_backend_audit/AUDIT_GATE_complete_care_v2_pre_ngs.json",
       "exit_code": 0,
-      "stdout_tail": "{\n  \"gate_status\": \"PASS\",\n  \"receipt_path\": \"/agent/repos/crispro-frontend-v2/docs/proofs/fe_e2e_backend_audit/complete_care_v2_pre_ngs.json\",\n  \"receipt_sha256\": \"134fb93c9c6be96ff095e900858b8a6391c9e427fa8e108f377dafff3be801d2\",\n  \"receipt_bytes\": 22199,\n  \"tables_audited\": [],\n  \"violation_count\": 0,\n  \"violations\": []\n}\n"
+      "stdout_tail": "{\n  \"gate_status\": \"PASS\",\n  \"receipt_path\": \"/agent/repos/crispro-frontend-v2/docs/proofs/fe_e2e_backend_audit/complete_care_v2_pre_ngs.json\",\n  \"receipt_sha256\": \"cfa2be9d872200440a61fc85abfba42e957e557d8f16a07afa3639739a08ff85\",\n  \"receipt_bytes\": 22202,\n  \"tables_audited\": [],\n  \"violation_count\": 0,\n  \"violations\": []\n}\n"
     },
     {
       "receipt": "complete_care_v2_post_ngs.json",
       "report": "/agent/repos/crispro-frontend-v2/docs/proofs/fe_e2e_backend_audit/AUDIT_GATE_complete_care_v2_post_ngs.json",
       "exit_code": 0,
-      "stdout_tail": "{\n  \"gate_status\": \"PASS\",\n  \"receipt_path\": \"/agent/repos/crispro-frontend-v2/docs/proofs/fe_e2e_backend_audit/complete_care_v2_post_ngs.json\",\n  \"receipt_sha256\": \"6e274e8338145b6f1d843a36a89eccd7d6d455f4307b4c8dffcc85d964244081\",\n  \"receipt_bytes\": 205091,\n  \"tables_audited\": [],\n  \"violation_count\": 0,\n  \"violations\": []\n}\n"
+      "stdout_tail": "{\n  \"gate_status\": \"PASS\",\n  \"receipt_path\": \"/agent/repos/crispro-frontend-v2/docs/proofs/fe_e2e_backend_audit/complete_care_v2_post_ngs.json\",\n  \"receipt_sha256\": \"6fb0db0d8cbba2d56b4ce98a4ddf761eb4688076866ee9545e50dea2a258f531\",\n  \"receipt_bytes\": 205094,\n  \"tables_audited\": [],\n  \"violation_count\": 0,\n  \"violations\": []\n}\n"
     }
   ],
   "delivery": {
@@ -45,13 +45,14 @@
       "--out",
       "/agent/repos/crispro-frontend-v2/docs/proofs/fe_e2e_backend_audit/delivery_verdict.json"
     ],
-    "exit_code": 0,
-    "stdout_tail": "{\"gate_status\": \"PASS\", \"out\": \"/agent/repos/crispro-frontend-v2/docs/proofs/fe_e2e_backend_audit/delivery_verdict.json\", \"pass\": 8, \"fail\": 0, \"unverifiable\": 0}\n",
+    "exit_code": 1,
+    "stdout_tail": "{\"gate_status\": \"FAIL\", \"out\": \"/agent/repos/crispro-frontend-v2/docs/proofs/fe_e2e_backend_audit/delivery_verdict.json\", \"pass\": 7, \"fail\": 0, \"unverifiable\": 1}\n",
     "stderr_tail": "",
     "claims": "/agent/repos/crispro-frontend-v2/docs/proofs/fe_e2e_backend_audit/delivery_claims.json",
-    "verdict": "/agent/repos/crispro-frontend-v2/docs/proofs/fe_e2e_backend_audit/delivery_verdict.json",
-    "gate_status": "PASS"
+    "verdict": "/agent/repos/crispro-frontend-v2/docs/proofs/fe_e2e_backend_audit/delivery_verdict.json"
   },
-  "gate_status": "PASS",
-  "blockers": []
+  "gate_status": "FAIL",
+  "blockers": [
+    "DELIVERY_GATE_FAIL"
+  ]
 }

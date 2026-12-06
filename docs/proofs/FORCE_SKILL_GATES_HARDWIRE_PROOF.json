@@ -1,0 +1,87 @@
+{
+  "generated_at_utc": "2026-12-06T01:27:22.370694+00:00",
+  "hardwire_surfaces": [
+    {
+      "needle_found": true,
+      "path": "/agent/repos/crispro-frontend-v2/AGENTS.md",
+      "present": true,
+      "required_needle": "FORCE SKILL GATES",
+      "status": "PASS",
+      "surface": "AGENTS.md"
+    },
+    {
+      "needle_found": true,
+      "path": "/agent/repos/crispro-frontend-v2/.cursor/rules/doctrine/FORCE_SKILL_GATES_DEFAULT.mdc",
+      "present": true,
+      "required_needle": "alwaysApply: true",
+      "status": "PASS",
+      "surface": "FORCE_SKILL_GATES_DEFAULT.mdc"
+    },
+    {
+      "needle_found": true,
+      "path": "/agent/repos/crispro-frontend-v2/.cursor/skills/force-skill-gates-armed/SKILL.md",
+      "present": true,
+      "required_needle": "force-skill-gates-armed",
+      "status": "PASS",
+      "surface": "force-skill-gates-armed/SKILL.md"
+    },
+    {
+      "needle_found": true,
+      "path": "/agent/repos/crispro-frontend-v2/.cursor/skills/force-skill-gates-armed/scripts/arm_default_gates.py",
+      "present": true,
+      "required_needle": "skills_armed_v1",
+      "status": "PASS",
+      "surface": "arm_default_gates.py"
+    },
+    {
+      "needle_found": true,
+      "path": "/agent/repos/crispro-frontend-v2/.github/workflows/skill_gates.yml",
+      "present": true,
+      "required_needle": "arm_default_gates.py",
+      "status": "PASS",
+      "surface": "ci_skill_gates.yml"
+    },
+    {
+      "needle_found": true,
+      "path": "/agent/repos/crispro-frontend-v2/.cursorrules",
+      "present": true,
+      "required_needle": "AGENT HARDWIRE: FORCE SKILL GATES",
+      "status": "PASS",
+      "surface": ".cursorrules"
+    }
+  ],
+  "overall_verdict": "PASS",
+  "path_a_armed": {
+    "blockers": [],
+    "exit_code": 0,
+    "expected": {
+      "exit_code": 0,
+      "verdict": "ARMED"
+    },
+    "out_exists": true,
+    "pass": true,
+    "receipt_sha256": "01f150df69742051bffe61ccff77a4692bc38066ae3f479aeb692df1f65f7fe8",
+    "stderr": "",
+    "stdout": "{\n  \"out\": \"/agent/repos/crispro-frontend-v2/docs/proofs/SKILLS_ARMED.json\",\n  \"verdict\": \"ARMED\",\n  \"blockers\": []\n}",
+    "verdict": "ARMED"
+  },
+  "path_b_not_armed": {
+    "blockers": [
+      "MISSING_SKILL_MD:delivery-claim-verifier"
+    ],
+    "exit_code": 1,
+    "expected": {
+      "exit_code": 1,
+      "verdict": "NOT_ARMED"
+    },
+    "out_exists": true,
+    "pass": true,
+    "receipt_sha256": "c6f9b4eabe5354af1aec558fa2ac6889f6b0f06de8656f5d2f0eba184abfc5fa",
+    "sabotage": "deleted delivery-claim-verifier/SKILL.md in isolated skills root",
+    "stderr": "",
+    "stdout": "{\n  \"out\": \"/agent/repos/crispro-frontend-v2/docs/proofs/SKILLS_ARMED_SABOTAGE.json\",\n  \"verdict\": \"NOT_ARMED\",\n  \"blockers\": [\n    \"MISSING_SKILL_MD:delivery-claim-verifier\"\n  ]\n}",
+    "verdict": "NOT_ARMED"
+  },
+  "repo": "/agent/repos/crispro-frontend-v2",
+  "schema_version": "force_skill_gates_hardwire_proof_v1"
+}

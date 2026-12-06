@@ -1,0 +1,34 @@
+name: skill-gates
+
+on:
+  push:
+    paths:
+      - "docs/proofs/**"
+      - ".cursor/skills/**"
+      - "AGENTS.md"
+      - ".cursor/rules/doctrine/FORCE_SKILL_GATES_DEFAULT.mdc"
+      - "scripts/audit/**"
+  pull_request:
+    paths:
+      - "docs/proofs/**"
+      - ".cursor/skills/**"
+      - "AGENTS.md"
+      - ".cursor/rules/doctrine/FORCE_SKILL_GATES_DEFAULT.mdc"
+      - "scripts/audit/**"
+
+jobs:
+  force-skill-gates-armed:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Arm default skill gates
+        run: |
+          python3 .cursor/skills/force-skill-gates-armed/scripts/arm_default_gates.py \
+            --task "ci-skill-gates" \
+            --out docs/proofs/SKILLS_ARMED.json
+      - name: Prove hardwire (ARMED + NOT_ARMED paths)
+        run: |
+          python3 .cursor/skills/force-skill-gates-armed/scripts/prove_hardwire.py

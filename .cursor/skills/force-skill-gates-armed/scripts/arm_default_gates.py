@@ -36,10 +36,16 @@ def sha256_file(path: Path) -> str:
     return h.hexdigest()
 
 
-def candidate_skill_roots(explicit: Optional[Path], start: Path) -> List[Path]:
+def candidate_skill_roots(
+    explicit: Optional[Path],
+    start: Path,
+    exclusive: bool = False,
+) -> List[Path]:
     roots: List[Path] = []
     if explicit is not None:
         roots.append(explicit.resolve())
+        if exclusive:
+            return roots
     # Walk up from CWD / start for .cursor/skills
     cur = start.resolve()
     for p in [cur, *cur.parents]:
@@ -100,6 +106,11 @@ def main() -> int:
         help="Optional explicit .cursor/skills directory",
     )
     ap.add_argument(
+        "--exclusive-skills-root",
+        action="store_true",
+        help="Only search --skills-root (for sabotage/negative proofs)",
+    )
+    ap.add_argument(
         "--extra-skill",
         action="append",
         default=[],
@@ -109,12 +120,17 @@ def main() -> int:
 
     start = Path.cwd()
     explicit = Path(args.skills_root) if args.skills_root else None
-    roots = candidate_skill_roots(explicit, start)
-    repo_script_dirs = [
-        start / "scripts",
-        start / "scripts" / "audit",
-        start / ".cursor" / "skills",
-    ]
+    if args.exclusive_skills_root and explicit is None:
+        print("--exclusive-skills-root requires --skills-root", file=sys.stderr)
+        return 2
+    roots = candidate_skill_roots(explicit, start, exclusive=args.exclusive_skills_root)
+    repo_script_dirs = []
+    if not args.exclusive_skills_root:
+        repo_script_dirs = [
+            start / "scripts",
+            start / "scripts" / "audit",
+            start / ".cursor" / "skills",
+        ]
 
     required = list(DEFAULT_SKILLS) + list(args.extra_skill)
     skills_read: List[Dict] = []

@@ -16,20 +16,12 @@ if (import.meta.env.DEV) {
   console.log('[Context] All env vars:', JSON.stringify(import.meta.env, null, 2));
 }
 
-// Mock current user data if no login system is active
-const MOCK_USER = {
-  id: "mock_user_001", // Or any preferred mock ID, like "dr_a"
-  name: "Dr. Mock A.",
-  email: "mock.user@example.com",
-  // Add any other fields your components might expect on currentUser
-};
-
+// Fail-closed: no mock identity. Auth must set currentUser explicitly.
 // Provider component
 export const StateContextProvider = ({ children }) => {
   const [users, setUsers] = useState([]);
   const [records, setRecords] = useState([]);
-  // Initialize currentUser with mock data if there's no login
-  const [currentUser, setCurrentUser] = useState(MOCK_USER);
+  const [currentUser, setCurrentUser] = useState(null);
   
   console.log("[StateContext Provider] Initial currentUser:", currentUser);
 
@@ -148,7 +140,7 @@ export const StateContextProvider = ({ children }) => {
         createUser,
         fetchUserRecords,
         createRecord,
-        currentUser, // This will now be the MOCK_USER initially
+        currentUser, // null until auth sets identity (fail-closed)
         setCurrentUser, // Provide setCurrentUser if you want to manually override mock later
         updateRecord,
         mainWsUrl, // Provide mainWsUrl in the context

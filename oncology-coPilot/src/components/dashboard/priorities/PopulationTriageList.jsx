@@ -1,15 +1,21 @@
 import React from 'react';
 import TriageListItem from './TriageListItem';
 
-// Mock data will be replaced by props in Phase III
-const mockTriageData = [
-    { patientId: 'PAT78901', summary: 'Potential treatment resistance detected (AR-V7).', risk: 'Critical' },
-    { patientId: 'PAT23456', summary: 'Rapid PSA velocity post-radiation.', risk: 'High' },
-    { patientId: 'PAT34567', summary: 'Newly detected TP53 mutation.', risk: 'High' },
-    { patientId: 'PAT45678', summary: 'Overdue for follow-up scan.', risk: 'Medium' },
-];
+/**
+ * Fail-closed: no mock triage defaults. Empty list until real cohort data is passed.
+ */
+const PopulationTriageList = ({ data = [] }) => {
+    if (!Array.isArray(data) || data.length === 0) {
+        return (
+            <div className="bg-gray-800 p-6 rounded-lg shadow-lg">
+                <h2 className="text-xl font-semibold mb-4">Strategic Priorities</h2>
+                <p className="text-sm text-gray-400">
+                    No triage data. Pass a real cohort list via props — mock patients were removed.
+                </p>
+            </div>
+        );
+    }
 
-const PopulationTriageList = ({ data = mockTriageData }) => {
     return (
         <div className="bg-gray-800 p-6 rounded-lg shadow-lg">
             <h2 className="text-xl font-semibold mb-4">Strategic Priorities</h2>
@@ -22,4 +28,4 @@ const PopulationTriageList = ({ data = mockTriageData }) => {
     );
 };
 
-export default PopulationTriageList; 
+export default PopulationTriageList;

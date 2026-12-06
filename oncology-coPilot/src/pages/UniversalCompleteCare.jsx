@@ -59,88 +59,38 @@ export default function UniversalCompleteCare() {
   const { patientId } = useParams();
   const navigate = useNavigate();
   
-  // State - Initialize with main patient profile constant if no patientId
+  // Fail-closed: no silent Ayesha swap. Explicit demo seed only when route has no patientId.
   const [patientProfile, setPatientProfile] = useState(patientId ? null : AYESHA_11_17_25_PROFILE);
   const [result, setResult] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const [provenanceModalOpen, setProvenanceModalOpen] = useState(false);
 
-  // Load patient profile if patientId provided
   useEffect(() => {
     if (patientId) {
       loadPatientProfile(patientId);
     }
-    // If no patientId, we already initialized with AYESHA_11_17_25_PROFILE
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [patientId]); // Only depend on patientId
+  }, [patientId]);
 
   // Note: Auto-generation removed - user must click "Generate" button explicitly
 
   const loadPatientProfile = async (id) => {
+    setError(null);
     try {
       const response = await fetch(`${API_ROOT}/api/patients/${id}`);
       if (response.ok) {
         const data = await response.json();
         setPatientProfile(data);
       } else {
-        // Fallback to main patient profile constant
-        setPatientProfile(AYESHA_11_17_25_PROFILE);
+        setPatientProfile(null);
+        setError(`Patient ${id} not found (HTTP ${response.status}). No profile fallback.`);
       }
     } catch (err) {
       console.error('Failed to load patient profile:', err);
-      setPatientProfile(AYESHA_11_17_25_PROFILE);
+      setPatientProfile(null);
+      setError(`Failed to load patient ${id}: ${err.message || 'network error'}. No profile fallback.`);
     }
-  };
-
-  /**
-   * Compute SAE mechanism vector from tumor_context
-   * Returns 7D vector: [DDR, MAPK, PI3K, VEGF, HER2, IO, Efflux]
-   */
-  const computeSAEVector = (tumorContext) => {
-    if (!tumorContext) return [0, 0, 0, 0, 0, 0, 0];
-    
-    const vector = [0, 0, 0, 0, 0, 0, 0];
-    
-    // DDR inference (BRCA, HRD, p53 mutant, MBD4)
-    const mutations = tumorContext.somatic_mutations || [];
-    const hasBRCA = mutations.some(m => ['BRCA1', 'BRCA2'].includes(m.gene?.toUpperCase()));
-    const hasP53 = mutations.some(m => m.gene?.toUpperCase() === 'TP53');
-    const hasMBD4 = mutations.some(m => m.gene?.toUpperCase() === 'MBD4');
-    const hrdScore = tumorContext.hrd_score || 0;
-    
-    if (hasBRCA || hrdScore >= 42 || hasP53 || hasMBD4) {
-      vector[0] = Math.min(0.95, 0.5 + (hrdScore / 100) + (hasBRCA ? 0.2 : 0) + (hasP53 ? 0.1 : 0));
-    }
-    
-    // MAPK inference (KRAS, NRAS, BRAF)
-    const hasMAPK = mutations.some(m => ['KRAS', 'NRAS', 'BRAF'].includes(m.gene?.toUpperCase()));
-    if (hasMAPK) vector[1] = 0.75;
-    
-    // PI3K inference (PIK3CA, PTEN)
-    const hasPI3K = mutations.some(m => ['PIK3CA', 'PTEN'].includes(m.gene?.toUpperCase()));
-    if (hasPI3K) vector[2] = 0.70;
-    
-    // VEGF inference (ascites, peritoneal disease)
-    if (tumorContext.has_ascites || tumorContext.has_peritoneal_disease) {
-      vector[3] = 0.60;
-    }
-    
-    // HER2 inference
-    const hasHER2 = mutations.some(m => ['ERBB2', 'HER2'].includes(m.gene?.toUpperCase()));
-    if (hasHER2 || tumorContext.her2_status === 'positive') {
-      vector[4] = 0.85;
-    }
-    
-    // IO inference (PD-L1, TMB, MSI)
-    const tmb = tumorContext.tmb || 0;
-    const msiHigh = tumorContext.msi_status === 'high';
-    const pdl1Positive = (tumorContext.pd_l1?.cps >= 1) || (tumorContext.pd_l1?.tps >= 1);
-    if (pdl1Positive || tmb >= 20 || msiHigh) {
-      vector[5] = Math.min(0.90, 0.5 + (tmb / 50) + (msiHigh ? 0.2 : 0));
-    }
-    
-    return vector;
   };
 
   const handleGeneratePlan = async () => {
@@ -151,10 +101,8 @@ export default function UniversalCompleteCare() {
     setResult(null);
 
     try {
-      // Compute SAE mechanism vector from tumor context
-      const saeVector = computeSAEVector(patientProfile.tumor_context);
-      
-      // Create AbortController for timeout (60 seconds)
+      // SAE mechanism vector is computed server-side from tumor_context.
+      // Client-side gene→magic-number inventing was gutted (fail-closed).
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), 60000);
       

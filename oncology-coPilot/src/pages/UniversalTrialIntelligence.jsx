@@ -52,53 +52,23 @@ import { API_ROOT } from '../lib/apiConfig';
 
 
 /**
- * Compute SAE mechanism vector from tumor_context
- * Returns 7D vector: [DDR, MAPK, PI3K, VEGF, HER2, IO, Efflux]
+ * Resolve mechanism vector from backend-authored fields only.
+ * Fail-closed: no client gene→magic-number invention.
  */
-const computeSAEVector = (tumorContext) => {
-  if (!tumorContext) return [0, 0, 0, 0, 0, 0, 0];
-  
-  const vector = [0, 0, 0, 0, 0, 0, 0];
-  
-  // DDR inference (BRCA, HRD, p53 mutant, MBD4)
-  const mutations = tumorContext.somatic_mutations || [];
-  const hasBRCA = mutations.some(m => ['BRCA1', 'BRCA2'].includes(m.gene?.toUpperCase()));
-  const hasP53 = mutations.some(m => m.gene?.toUpperCase() === 'TP53');
-  const hasMBD4 = mutations.some(m => m.gene?.toUpperCase() === 'MBD4');
-  const hrdScore = tumorContext.hrd_score || 0;
-  
-  if (hasBRCA || hrdScore >= 42 || hasP53 || hasMBD4) {
-    vector[0] = Math.min(0.95, 0.5 + (hrdScore / 100) + (hasBRCA ? 0.2 : 0) + (hasP53 ? 0.1 : 0));
+const resolveMechanismVector = (profile) => {
+  if (!profile) return null;
+  const candidates = [
+    profile.mechanism_vector,
+    profile.sae_features?.mechanism_vector,
+    profile.sae_features?.mechanism_vector_7d,
+    profile.tumor_context?.mechanism_vector,
+  ];
+  for (const v of candidates) {
+    if (Array.isArray(v) && v.length >= 7 && v.every((n) => typeof n === 'number' && Number.isFinite(n))) {
+      return v.slice(0, 7);
+    }
   }
-  
-  // MAPK inference (KRAS, NRAS, BRAF)
-  const hasMAPK = mutations.some(m => ['KRAS', 'NRAS', 'BRAF'].includes(m.gene?.toUpperCase()));
-  if (hasMAPK) vector[1] = 0.75;
-  
-  // PI3K inference (PIK3CA, PTEN)
-  const hasPI3K = mutations.some(m => ['PIK3CA', 'PTEN'].includes(m.gene?.toUpperCase()));
-  if (hasPI3K) vector[2] = 0.70;
-  
-  // VEGF inference (ascites, peritoneal disease)
-  if (tumorContext.has_ascites || tumorContext.has_peritoneal_disease) {
-    vector[3] = 0.60;
-  }
-  
-  // HER2 inference
-  const hasHER2 = mutations.some(m => ['ERBB2', 'HER2'].includes(m.gene?.toUpperCase()));
-  if (hasHER2 || tumorContext.her2_status === 'positive') {
-    vector[4] = 0.85;
-  }
-  
-  // IO inference (PD-L1, TMB, MSI)
-  const tmb = tumorContext.tmb || 0;
-  const msiHigh = tumorContext.msi_status === 'high';
-  const pdl1Positive = (tumorContext.pd_l1?.cps >= 1) || (tumorContext.pd_l1?.tps >= 1);
-  if (pdl1Positive || tmb >= 20 || msiHigh) {
-    vector[5] = Math.min(0.90, 0.5 + (tmb / 50) + (msiHigh ? 0.2 : 0));
-  }
-  
-  return vector;
+  return null;
 };
 
 const UniversalTrialIntelligence = () => {
@@ -121,10 +91,10 @@ const UniversalTrialIntelligence = () => {
 
   const handleProfileSave = (profile) => {
     setPatientProfile(profile);
-    // Compute SAE vector when profile is saved
-    if (profile?.tumor_context) {
-      const vector = computeSAEVector(profile.tumor_context);
-      setSaeVector(vector);
+    const vector = resolveMechanismVector(profile);
+    setSaeVector(vector);
+    if ((searchMode === 'mechanism' || searchMode === 'holistic') && !vector) {
+      setError('MISSING_MECHANISM_VECTOR: mechanism/holistic search requires a backend-authored 7D vector (sae_features.mechanism_vector). Client inventing scores is disabled.');
     }
   };
 
@@ -317,8 +287,10 @@ const UniversalTrialIntelligence = () => {
             signal: controller.signal
           });
         } else if (searchMode === 'mechanism') {
-          // Mechanism search - use SAE vector for matching
-          const mechanismVector = saeVector || computeSAEVector(patientProfile?.tumor_context);
+          const mechanismVector = saeVector || resolveMechanismVector(patientProfile);
+          if (!mechanismVector) {
+            throw new Error('MISSING_MECHANISM_VECTOR: provide sae_features.mechanism_vector from complete_care / SAE backend. Client inventing scores is disabled.');
+          }
           
           // First get candidates, then rank by mechanism
           const searchRes = await fetch(`${API_ROOT}/api/trials/agent/search`, {
@@ -350,8 +322,10 @@ const UniversalTrialIntelligence = () => {
             signal: controller.signal
           });
         } else if (searchMode === 'holistic') {
-          // Holistic search - full SAE + PGx ranking
-          const mechanismVector = saeVector || computeSAEVector(patientProfile?.tumor_context);
+          const mechanismVector = saeVector || resolveMechanismVector(patientProfile);
+          if (!mechanismVector) {
+            throw new Error('MISSING_MECHANISM_VECTOR: provide sae_features.mechanism_vector from complete_care / SAE backend. Client inventing scores is disabled.');
+          }
           
           // Get candidates first
           const searchRes = await fetch(`${API_ROOT}/api/trials/agent/search`, {

@@ -20,14 +20,14 @@ const Index = () => {
   const [isModalOpen, setIsModalOpen] = useState(false);
 
   useEffect(() => {
-    // Placeholder: Need a way to get the current user's email without Privy
-    const currentUserEmail = 'dummy@example.com'; // Replace with actual user email source
-
-    // if (user) { // Comment out check for Privy user
-      fetchUserByEmail(currentUserEmail); // Use placeholder email
-      fetchUserRecords(currentUserEmail); // Use placeholder email
-    // }
-  }, [fetchUserByEmail, fetchUserRecords]); // Keep other dependencies
+    // Fail-closed: no dummy@example.com. Require authenticated identity from context.
+    const currentUserEmail = currentUser?.email || currentUser?.createdBy || null;
+    if (!currentUserEmail) {
+      return;
+    }
+    fetchUserByEmail(currentUserEmail);
+    fetchUserRecords(currentUserEmail);
+  }, [currentUser, fetchUserByEmail, fetchUserRecords]);
 
   useEffect(() => {
     setUserRecords(records);
@@ -44,21 +44,23 @@ const Index = () => {
 
   const createFolder = async (foldername) => {
     try {
-      if (currentUser) {
-        const newRecord = await createRecord({
-          userId: currentUser.id,
-          recordName: foldername,
-          analysisResult: "",
-          kanbanRecords: "",
-          // createdBy: user.email.address,
-          createdBy: currentUser?.createdBy || 'dummy@example.com', // Use context user or placeholder
-        });
+      const createdBy = currentUser?.createdBy || currentUser?.email || null;
+      if (!currentUser?.id || !createdBy) {
+        console.error('MISSING_USER_IDENTITY: cannot create record without authenticated user email');
+        handleCloseModal();
+        return;
+      }
+      const newRecord = await createRecord({
+        userId: currentUser.id,
+        recordName: foldername,
+        analysisResult: "",
+        kanbanRecords: "",
+        createdBy,
+      });
 
-        if (newRecord) {
-          // fetchUserRecords(user.email.address);
-          fetchUserRecords(currentUser?.createdBy || 'dummy@example.com'); // Use context user or placeholder
-          handleCloseModal();
-        }
+      if (newRecord) {
+        fetchUserRecords(createdBy);
+        handleCloseModal();
       }
     } catch (e) {
       console.log(e);

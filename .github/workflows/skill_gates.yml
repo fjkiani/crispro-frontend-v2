@@ -1,0 +1,76 @@
+name: skill-gates
+
+on:
+  push:
+    paths:
+      - "docs/proofs/**"
+      - ".cursor/skills/**"
+      - "AGENTS.md"
+      - ".cursor/rules/doctrine/FORCE_SKILL_GATES_DEFAULT.mdc"
+      - "scripts/audit/**"
+  pull_request:
+    paths:
+      - "docs/proofs/**"
+      - ".cursor/skills/**"
+      - "AGENTS.md"
+      - ".cursor/rules/doctrine/FORCE_SKILL_GATES_DEFAULT.mdc"
+      - "scripts/audit/**"
+
+jobs:
+  force-skill-gates-armed:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Arm default skill gates
+        run: |
+          python3 .cursor/skills/force-skill-gates-armed/scripts/arm_default_gates.py \
+            --task "ci-skill-gates" \
+            --out docs/proofs/SKILLS_ARMED.json
+      - name: Prove hardwire (Path A ARMED + Path B exclusive sabotage NOT_ARMED)
+        run: |
+          # Path B must emit NOT_ARMED / exit 1 / MISSING_SKILL_MD:delivery-claim-verifier
+          python3 .cursor/skills/force-skill-gates-armed/scripts/prove_hardwire.py
+          python3 - <<'PY'
+          import json, sys
+          from pathlib import Path
+          p = json.loads(Path("docs/proofs/FORCE_SKILL_GATES_HARDWIRE_PROOF.json").read_text())
+          b = p["path_b_not_armed"]
+          ok = (
+              p.get("overall_verdict") == "PASS"
+              and b.get("verdict") == "NOT_ARMED"
+              and b.get("exit_code") == 1
+              and "MISSING_SKILL_MD:delivery-claim-verifier" in (b.get("blockers") or [])
+          )
+          print(json.dumps({"path_b_ok": ok, "path_b": {"verdict": b.get("verdict"), "exit_code": b.get("exit_code"), "blockers": b.get("blockers")}}, indent=2))
+          sys.exit(0 if ok else 1)
+          PY
+      - name: Utilize skill gates on tumor-board / FE E2E receipts
+        run: |
+          # Catalog arm alone is insufficient — run iron-cage + delivery verifier on committed receipts.
+          set -euo pipefail
+          RECEIPT=docs/proofs/fe_e2e_backend_audit/therapy_fit_bundle_l1.json
+          test -f "$RECEIPT"
+          python3 .cursor/skills/anti-sandbagging-iron-cage/scripts/audit_receipt_gate.py \
+            --receipt "$RECEIPT" \
+            --required-keys response \
+            --out docs/proofs/fe_e2e_backend_audit/AUDIT_GATE_therapy_fit_bundle_l1.json
+          for r in \
+            docs/proofs/fe_e2e_backend_audit/complete_care_v2_pre_ngs.json \
+            docs/proofs/fe_e2e_backend_audit/complete_care_v2_post_ngs.json
+          do
+            if [ -f "$r" ]; then
+              base=$(basename "$r" .json)
+              python3 .cursor/skills/anti-sandbagging-iron-cage/scripts/audit_receipt_gate.py \
+                --receipt "$r" \
+                --required-keys response \
+                --out "docs/proofs/fe_e2e_backend_audit/AUDIT_GATE_${base}.json"
+            fi
+          done
+          python3 .cursor/skills/delivery-claim-verifier/scripts/verify_delivery_claims.py \
+            --claims docs/proofs/fe_e2e_backend_audit/delivery_claims.json \
+            --out docs/proofs/fe_e2e_backend_audit/delivery_verdict.json
+          # Full utilization harness (GATE_ONLY skips live HTTP; still requires gate exit 0)
+          GATE_ONLY=1 python3 docs/proofs/fe_e2e_backend_audit/run_fe_backend_e2e_audit.py

@@ -1,0 +1,121 @@
+{
+  "id": "ayesha_holistic_scoring",
+  "url": "http://127.0.0.1:5173/ayesha/holistic-scoring",
+  "navStatus": 200,
+  "clicked": [
+    "Run",
+    "Search"
+  ],
+  "matchedExpect": [
+    "Holistic",
+    "Mechanism",
+    "Trial",
+    "MoA",
+    "vector"
+  ],
+  "findings": [
+    "SOFT:AUTH_401_COUNT:3"
+  ],
+  "apiHits": [
+    {
+      "url": "http://127.0.0.1:5173/src/services/api/orchestrator.ts",
+      "status": 200,
+      "ok": true,
+      "bodyPreview": null
+    },
+    {
+      "url": "http://127.0.0.1:8000/api/efficacy/config",
+      "status": 200,
+      "ok": true,
+      "bodyPreview": {
+        "top_keys": [
+          "panel",
+          "feature_flags",
+          "scoring_modes",
+          "default_options"
+        ],
+        "wiwfm_status": "null_or_absent",
+        "drugs_len": null,
+        "trials_len": null,
+        "tests_needed_len": null
+      }
+    },
+    {
+      "url": "http://127.0.0.1:8000/api/auth/profile",
+      "status": 401,
+      "ok": false,
+      "bodyPreview": {
+        "top_keys": [
+          "detail"
+        ],
+        "wiwfm_status": "null_or_absent",
+        "drugs_len": null,
+        "trials_len": null,
+        "tests_needed_len": null
+      }
+    },
+    {
+      "url": "http://127.0.0.1:8000/api/agents",
+      "status": 401,
+      "ok": false,
+      "bodyPreview": {
+        "top_keys": [
+          "detail"
+        ],
+        "wiwfm_status": "null_or_absent",
+        "drugs_len": null,
+        "trials_len": null,
+        "tests_needed_len": null
+      }
+    },
+    {
+      "url": "http://127.0.0.1:8000/api/agents/alerts?unread_only=true&limit=50",
+      "status": 401,
+      "ok": false,
+      "bodyPreview": {
+        "top_keys": [
+          "detail"
+        ],
+        "wiwfm_status": "null_or_absent",
+        "drugs_len": null,
+        "trials_len": null,
+        "tests_needed_len": null
+      }
+    },
+    {
+      "url": "http://127.0.0.1:8000/api/ayesha/therapy-fit/scenarios",
+      "status": 200,
+      "ok": true,
+      "bodyPreview": {
+        "top_keys": [
+          "l2_scenarios",
+          "l3_scenarios",
+          "preview_cache"
+        ],
+        "wiwfm_status": "null_or_absent",
+        "drugs_len": null,
+        "trials_len": null,
+        "tests_needed_len": null
+      }
+    }
+  ],
+  "consoleErrors": [
+    "[Fetch protection] Fetch error: TypeError: Failed to fetch\n    at window.fetch (http://127.0.0.1:5173/ayesha-trials:64:43)\n    at fetchStrictBundle (http://127.0.0.1:5173/src/hooks/useAyeshaTherapyFitBundle.js:52:5)\n    at Object.queryFn (http://127.0.0.1:5173/src/hooks/useAyeshaTherapyFitBundle.js:98:20)\n    at Object.fetchFn [as fn] (http://127.0.0.1:5173/node_modules/.vite/deps/@tanstack_react-query.js?v=7a84fda9:917:27)\n    at run (http://127.0.0.1:5173/node_modules/.vite/deps/@tanstack_react-query.js?v=7a84fda9:582:31)\n    at createRetryer (http://127.0.0.1:5173/node_modules/.vite/deps/@tanstack_react-query.js?v=7a84fda9:616:5)\n    at Query.fetch (http://127.0.0.1:5173/node_modules/.vite/deps/@tanstack_react-query.js?v=7a84fda9:956:20)\n    at QueryObserver.executeFetch (http://127.0.0.1:5173/node_modules/.vite/deps/@tanstack_react-query.js?v=7a84fda9:2089:37)\n    at QueryObserver.onSubscribe (http://127.0.0.1:5173/node_modules/.vite/deps/@tanstack_react-query.js?v=7a84fda9:1971:14)\n    at QueryObserver.subscribe (http://127.0.0.1:5173/node_modules/.vite/deps/@tanstack_react-query.js?v=7a84fda9:99:10)",
+    "[Fetch protection] Fetch error: TypeError: Failed to fetch\n    at window.fetch (http://127.0.0.1:5173/ayesha-trials:64:43)\n    at http://127.0.0.1:5173/src/hooks/useSyntheticLethality.js:120:30\n    at http://127.0.0.1:5173/src/pages/ayesha/AyeshaTrialExplorer.jsx:148:5\n    at commitHookEffectListMount (http://127.0.0.1:5173/node_modules/.vite/deps/chunk-YCOEJRGR.js?v=7a84fda9:16915:34)\n    at commitPassiveMountOnFiber (http://127.0.0.1:5173/node_modules/.vite/deps/chunk-YCOEJRGR.js?v=7a84fda9:18156:19)\n    at commitPassiveMountEffects_complete (http://127.0.0.1:5173/node_modules/.vite/deps/chunk-YCOEJRGR.js?v=7a84fda9:18129:17)\n    at commitPassiveMountEffects_begin (http://127.0.0.1:5173/node_modules/.vite/deps/chunk-YCOEJRGR.js?v=7a84fda9:18119:15)\n    at commitPassiveMountEffects (http://127.0.0.1:5173/node_modules/.vite/deps/chunk-YCOEJRGR.js?v=7a84fda9:18109:11)\n    at flushPassiveEffectsImpl (http://127.0.0.1:5173/node_modules/.vite/deps/chunk-YCOEJRGR.js?v=7a84fda9:19490:11)\n    at flushPassiveEffects (http://127.0.0.1:5173/node_modules/.vite/deps/chunk-YCOEJRGR.js?v=7a84fda9:19447:22)",
+    "[useSyntheticLethality] Error: TypeError: Failed to fetch\n    at window.fetch (http://127.0.0.1:5173/ayesha-trials:64:43)\n    at http://127.0.0.1:5173/src/hooks/useSyntheticLethality.js:120:30\n    at http://127.0.0.1:5173/src/pages/ayesha/AyeshaTrialExplorer.jsx:148:5\n    at commitHookEffectListMount (http://127.0.0.1:5173/node_modules/.vite/deps/chunk-YCOEJRGR.js?v=7a84fda9:16915:34)\n    at commitPassiveMountOnFiber (http://127.0.0.1:5173/node_modules/.vite/deps/chunk-YCOEJRGR.js?v=7a84fda9:18156:19)\n    at commitPassiveMountEffects_complete (http://127.0.0.1:5173/node_modules/.vite/deps/chunk-YCOEJRGR.js?v=7a84fda9:18129:17)\n    at commitPassiveMountEffects_begin (http://127.0.0.1:5173/node_modules/.vite/deps/chunk-YCOEJRGR.js?v=7a84fda9:18119:15)\n    at commitPassiveMountEffects (http://127.0.0.1:5173/node_modules/.vite/deps/chunk-YCOEJRGR.js?v=7a84fda9:18109:11)\n    at flushPassiveEffectsImpl (http://127.0.0.1:5173/node_modules/.vite/deps/chunk-YCOEJRGR.js?v=7a84fda9:19490:11)\n    at flushPassiveEffects (http://127.0.0.1:5173/node_modules/.vite/deps/chunk-YCOEJRGR.js?v=7a84fda9:19447:22)",
+    "Warning: validateDOMNesting(...): %s cannot appear as a descendant of <%s>.%s <ul> p \n    at ul\n    at p\n    at http://127.0.0.1:5173/node_modules/.vite/deps/chunk-XJF62CAK.js?v=7a84fda9:1648:45\n    at Typography2 (http://127.0.0.1:5173/node_modules/.vite/deps/chunk-MUANNZIG.js?v=7a84fda9:2353:7)\n    at div\n    at http://127.0.0.1:5173/node_modules/.vite/deps/chunk-XJF62CAK.js?v=7a84fda9:1648:45\n    at CardContent2 (http://127.0.0.1:5173/node_modules/.vite/deps/@mui_material.js?v=7a84fda9:3890:17)\n    at div\n    at http://127.0.0.1:5173/node_modules/.vite/deps/chunk-XJF62CAK.js?v=7a84fda9:1648:45\n    at Paper2 (http://127.0.0.1:5173/node_modules/.vite/deps/chunk-MUANNZIG.js?v=7a84fda9:162:17)\n    at http://127.0.0.1:5173/node_modules/.vite/deps/chunk-XJF62CAK.js?v=7a84fda9:1648:45\n    at Card2 (http://127.0.0.1:5173/node_modules/.vite/deps/@mui_material.js?v=7a84fda9:3546:17)\n    at div\n    at http://127.0.0.1:5173/node_modules/.vite/deps/chunk-XJF62CAK.js?v=7a84fda9:1648:45\n    at Grid2 (http://127.0.0.1:5173/node_modules/.vite/deps/@mui_material.js?v=7a84fda9:10220:22)\n    at div\n    at http://127.0.0.1:5173/node_modules/.vite/deps/chunk-XJF62CAK.js?v=7a84fda9:1648:45\n    at Grid2 (http://127.0.0.1:5173/node_modules/.vite/deps/@mui_material.js?v=7a84fda9:10220:22)\n    at div\n    at http://127.0.0.1:5173/node_modules/.vite/deps/chunk-XJF62CAK.js?v=7a84fda9:1648:45\n    at Container3 (http://127.0.0.1:5173/node_modules/.vite/deps/chunk-XJF62CAK.js?v=7a84fda9:7361:19)\n    at AyeshaHolisticScoring (http://127.0.0.1:5173/src/pages/ayesha/AyeshaHolisticScoring.jsx:79:74)\n    at PatientRoute (http://127.0.0.1:5173/src/components/auth/PatientRoute.jsx:21:25)\n    at RenderedRoute (http://127.0.0.1:5173/node_modules/.vite/deps/react-router-dom.js?v=7a84fda9:4122:5)\n    at Routes (http://127.0.0.1:5173/node_modules/.vite/deps/react-router-dom.js?v=7a84fda9:4592:5)\n    at main\n    at http://127.0.0.1:5173/node_modules/.vite/deps/chunk-XJF62CAK.js?v=7a84fda9:1648:45\n    at Box3 (http://127.0.0.1:5173/node_modules/.vite/deps/chunk-XJF62CAK.js?v=7a84fda9:4425:19)\n    at div\n    at http://127.0.0.1:5173/node_modules/.vite/deps/chunk-XJF62CAK.js?v=7a84fda9:1648:45\n    at Box3 (http://127.0.0.1:5173/node_modules/.vite/deps/chunk-XJF62CAK.js?v=7a84fda9:4425:19)\n    at div\n    at http://127.0.0.1:5173/node_modules/.vite/deps/chunk-XJF62CAK.js?v=7a84fda9:1648:45\n    at Box3 (http://127.0.0.1:5173/node_modules/.vite/deps/chunk-XJF62CAK.js?v=7a84fda9:4425:19)\n    at AppContent (http://127.0.0.1:5173/src/App.jsx:38:27)\n    at ActivityProvider (http://127.0.0.1:5173/src/context/ActivityContext.jsx:52:36)\n    at AnalysisHistoryProvider (http://127.0.0.1:5173/src/context/AnalysisHistoryContext.jsx:23:43)\n    at CoPilotProvider (http://127.0.0.1:5173/src/components/CoPilot/context/CoPilotContext.jsx:20:35)\n    at SporadicProvider (http://127.0.0.1:5173/src/context/SporadicContext.jsx:30:36)\n    at AgentProvider (http://127.0.0.1:5173/src/context/AgentContext.jsx:31:33)\n    at PatientProvider (http://127.0.0.1:5173/src/context/PatientContext.jsx:29:35)\n    at PersonaProvider (http://127.0.0.1:5173/src/context/PersonaContext.jsx:138:35)\n    at AuthProvider (http://127.0.0.1:5173/src/context/AuthContext.jsx:32:32)\n    at ErrorBoundary (http://127.0.0.1:5173/src/components/ErrorBoundary.jsx:10:5)\n    at QueryClientProvider (http://127.0.0.1:5173/node_modules/.vite/deps/@tanstack_react-query.js?v=7a84fda9:2838:3)\n    at App\n    at StateContextProvider (http://127.0.0.1:5173/src/context/index.jsx:27:40)\n    at Router (http://127.0.0.1:5173/node_modules/.vite/deps/react-router-dom.js?v=7a84fda9:4535:15)\n    at BrowserRouter (http://127.0.0.1:5173/node_modules/.vite/deps/react-router-dom.js?v=7a84fda9:5273:5)",
+    "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+    "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+    "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+  ],
+  "bodyPreview": "🧬\nCrisPRO\nMOAT\nDossiers\nAyesha Care\nAyesha 360°\nAyesha Dossiers\nAyesha Digital Twin\nResistance Lab\nTherapy Fit\nTumor Board\nHolistic Scoring\nTests (Axes Coverage)\nTests & Unlocks (Legacy)\nTheme\n\nak@ak.com\n\nAyesha — Holistic Scoring (Patient ↔ Trial Feasibility)\nResearch Use Only (RUO): This page explains and visualizes feasibility scoring. It is not clinical advice.\nLoading Ayesha context (therapy-fit)…\nWhat drives the Holistic Score\n\nThe score is computed server-side by combining:\nMechanism fit: patient 7D vector vs trial 7D MoA vector\nEligibility: trial criteria checks (currently conservative)\nPGx safety: germline pharmacogene contraindications/dose risk\nResistance risk: optional; requires SAE features\n\nMechanism vector source\nAuto (recommended)\nManual\nVector: Auto (derived from therapy-fit pathway scores + tumor context)\nCompleteness: 0/7 dimensions populated\nMISSING_MECHANISM_VECTOR: Run Holistic Trials blocked until all 7 dims are numbers (no invented zeros).\nWhat Ayesha needs to provide (to make this dynamic)\nMissing\n\nTumor NGS (somatic mutations + report JSON)\n\nNeeded for true mechanism & resistance features.\nMissing\n\nHRD score\n\nGates PARP-axis and DDR confidence.\nMissing\n\nTMB score\n\nSupports IO eligibility (IO axis).\nMissing\n\nMSI status\n\nSupports IO eligibility (IO axis).\nMissing\n\nPGx germline variants (DPYD/UGT1A1/TPMT/etc.)\n\nEnables PGx safety term (contraindications/dose).\nMissing\n\nCA-125 (baseline + trend)\n\nImproves resistance/monitoring terms when present.\nRun Holistic Scoring on Ayesha Trials\n\nThis calls /api/ayesha/trials/search and passes the mechanism vector. Trials are enriched with MoA vectors and scored with a full breakdown.\n\nRUN SCORING\nCLEAR\nMISSING_MECHANISM_VECTOR: auto/manual 7D vector incomplete. Backend pathway scores required for auto mode; inventing zeros is disabled.\nNo trials scored yet. Click “Run scoring”. If this fails, confirm the backend is running and VITE_API_ROOT points to it.\n0",
+  "screenshot": {
+    "name": "ui_ayesha_holistic_scoring.png",
+    "path": "/agent/repos/crispro-frontend-v2/docs/proofs/fe_e2e_backend_audit/ui_ayesha_holistic_scoring.png",
+    "artifact": "/opt/cursor/artifacts/fe_e2e_backend_audit/ui_ayesha_holistic_scoring.png",
+    "sha256": "4cfdf80c1721c53ec702b02d9872149d886027026c921da9236f5a1fc41af183",
+    "bytes": 193132
+  },
+  "api_root_expected": "http://127.0.0.1:8000",
+  "verdict": "PASS"
+}

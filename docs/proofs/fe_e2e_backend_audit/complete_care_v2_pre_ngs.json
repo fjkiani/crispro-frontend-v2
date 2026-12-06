@@ -1,0 +1,553 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/api/ayesha/complete_care_v2",
+    "params": null,
+    "body": {
+      "stage": "IVB",
+      "treatment_line": "either",
+      "germline_status": "negative",
+      "location_state": "NY",
+      "ca125_value": 2842.0,
+      "has_ascites": true,
+      "has_peritoneal_disease": true,
+      "tumor_context": {
+        "msi_status": "MSS",
+        "pd_l1_cps": 10,
+        "er_percent": 50,
+        "hrd_score": null,
+        "tmb": null,
+        "somatic_mutations": [
+          {
+            "gene": "TP53",
+            "hgvs_p": null,
+            "evidence": "IHC mutant-type favored"
+          }
+        ]
+      },
+      "germline_variants": [
+        {
+          "gene": "MBD4",
+          "variant": "p.K431Nfs*54",
+          "classification": "pathogenic",
+          "zygosity": "homozygous"
+        }
+      ],
+      "include_trials": true,
+      "include_soc": true,
+      "include_ca125": true,
+      "include_wiwfm": true,
+      "include_io_selection": false,
+      "include_food": false,
+      "include_resistance": true,
+      "include_resistance_prediction": false,
+      "max_trials": 5,
+      "skip_auxiliary_parallel_requests": true
+    }
+  },
+  "http_status": 200,
+  "elapsed_s": 0.004,
+  "response": {
+    "trials": {
+      "trials": [],
+      "summary": {
+        "total_candidates": 0,
+        "hard_filtered": 0,
+        "top_results": 0,
+        "note": "Trial search unavailable - using fallback"
+      },
+      "provenance": {
+        "search_method": "fallback",
+        "note": "Intent-gated ranking unavailable, using fallback",
+        "generated_at": null
+      }
+    },
+    "soc_recommendation": {
+      "regimen": "Carboplatin AUC 5-6 + Paclitaxel 175 mg/m\u00b2",
+      "confidence": null,
+      "rationale": "NCCN Category 1 for first-line Stage IVB HGSOC",
+      "add_ons": [
+        {
+          "drug": "Bevacizumab 15 mg/kg",
+          "rationale": "Ascites/peritoneal disease present \u2192 bevacizumab recommended (GOG-218, ICON7)",
+          "confidence": 0.9
+        }
+      ],
+      "evidence": [
+        "NCCN Guidelines v2024",
+        "GOG-218",
+        "ICON7"
+      ],
+      "guideline_confidence": null,
+      "confidence_kind": "guideline",
+      "engine_validation_status": "wiwfm_not_run",
+      "engine_validation": null,
+      "patient_fit_score": null,
+      "patient_fit_confidence": null,
+      "available_prediction_drugs": [],
+      "missing_backbone_drugs": [],
+      "patient_fit_note": "WIWFM overlay not computed for SOC backbone in this response (WIWFM not run or no predictions returned).",
+      "alignment_flag": {
+        "status": "not_evaluable",
+        "severity": "info",
+        "message": "WIWFM overlay was not computed for SOC backbone in this response.",
+        "guideline_confidence": null,
+        "patient_fit_score": null,
+        "patient_fit_confidence": null,
+        "note": "Guideline confidence and patient-fit are different concepts; avoid patient-fit language unless WIWFM ran."
+      },
+      "provenance": {
+        "guideline_source": "NCCN Guidelines v2024",
+        "engine_validation_status": "wiwfm_not_run"
+      }
+    },
+    "ca125_intelligence": {
+      "burden_class": "EXTENSIVE",
+      "burden_score": 0.7775280682546419,
+      "forecast": {
+        "complete_response_target": 35,
+        "complete_response_target_unit": "U/mL",
+        "cycle3_expected_value": 852.6,
+        "cycle3_expected_drop_percent": 70,
+        "cycle6_expected_value": 284.2,
+        "cycle6_expected_drop_percent": 90,
+        "baseline_inferred_from_current": true,
+        "baseline_inferred_note": "No explicit baseline provided and treatment not started; using current CA-125 as baseline for cycle milestone targets."
+      },
+      "resistance_signals": [],
+      "resistance_rule": {
+        "triggered": false,
+        "trajectory": "unknown",
+        "confidence": 0.0,
+        "classification_detail": "Single-point Rustin fallback: no serial data. Trajectory cannot be computed. Provide ca125_series for full kinetics.",
+        "engine": "single_point_rustin_fallback",
+        "readings_used": 1
+      },
+      "monitoring_strategy": {
+        "frequency": "every_2_weeks",
+        "timing": "Until treatment initiation",
+        "rationale": "High baseline; track any changes before treatment",
+        "method": "Serum CA-125 (U/mL)"
+      },
+      "clinical_notes": "CA-125 of 2842.0 U/mL indicates EXTENSIVE disease burden (>1,000). CA-125 is highly trackable and suitable for response monitoring. Complete response target: <35 U/mL. Additional therapy cycles likely needed.",
+      "provenance": {
+        "method": "ca125_intelligence_v1",
+        "data_sources": [
+          "GOG-218",
+          "ICON7",
+          "NCCN Guidelines v2024"
+        ],
+        "thresholds": {
+          "MINIMAL": [
+            0,
+            100
+          ],
+          "MODERATE": [
+            100,
+            500
+          ],
+          "SIGNIFICANT": [
+            500,
+            1000
+          ],
+          "EXTENSIVE": [
+            1000,
+            null
+          ]
+        },
+        "expectations": {
+          "cycle3_drop_percent": 70,
+          "cycle6_drop_percent": 90,
+          "complete_response_threshold": 35,
+          "resistance_threshold_percent": 50
+        },
+        "analyzed_at": "2026-12-06T20:34:01.847397",
+        "run_id": "ca125_1796589241",
+        "baseline_inferred_from_current": true
+      }
+    },
+    "wiwfm": {
+      "drugs": [],
+      "run_signature": "74e12c5c-df9a-4f85-8d40-93684eab24f2",
+      "scoring_strategy": {},
+      "evidence_tier": "insufficient",
+      "provenance": {
+        "run_id": "74e12c5c-df9a-4f85-8d40-93684eab24f2",
+        "profile": "baseline",
+        "cache": "miss",
+        "flags": {
+          "fusion_active": false,
+          "evo_use_delta_only": true,
+          "evidence_enabled": true,
+          "confidence_v2": false
+        },
+        "panel_disease_resolution": {
+          "requested_disease": "ovarian_cancer_hgs",
+          "matched_branch": "ovarian",
+          "panel_names_served": [
+            "gemcitabine",
+            "olaparib",
+            "niraparib",
+            "rucaparib",
+            "talazoparib",
+            "carboplatin",
+            "cisplatin",
+            "paclitaxel",
+            "ceralasertib",
+            "adavosertib",
+            "trametinib",
+            "bevacizumab",
+            "pembrolizumab",
+            "ivermectin"
+          ],
+          "panel_names_withheld_by_biomarker_gate": [],
+          "panel_is_disease_specific": true,
+          "silent_fallback_to_mm_panel": false,
+          "served_panel_identity": "branch_panel",
+          "drug_ranking_interpretable_as_disease_specific": true
+        },
+        "sequence_scoring": {
+          "engine_used": "none",
+          "true_scoring_required": false,
+          "allow_heuristic_sequence": false,
+          "heuristic_used": false,
+          "variants_sent_to_engine": [],
+          "variants_excluded": [
+            {
+              "variant": {
+                "gene": "TP53",
+                "hgvs_p": null,
+                "hgvs_c": null
+              },
+              "reason": "missing_chrom_or_pos"
+            },
+            {
+              "variant": {
+                "gene": "MBD4",
+                "hgvs_p": null,
+                "hgvs_c": "p.K431Nfs*54"
+              },
+              "reason": "missing_chrom_or_pos"
+            }
+          ],
+          "coordinate_resolution": {
+            "resolver": "myvariant.info+ensembl_vep_hgvs",
+            "enabled": true,
+            "assembly_requested": "GRCh38",
+            "n_input": 2,
+            "n_already_complete": 0,
+            "n_attempted": 1,
+            "n_resolved": 0,
+            "n_failed": 2,
+            "resolutions": [],
+            "failures": [
+              {
+                "gene": "TP53",
+                "failure_code": "NOT_ATTEMPTED_NO_HGVS"
+              },
+              {
+                "resolved": false,
+                "vep_fallback": {
+                  "resolved": false,
+                  "failure_code": "VEP_HTTP_ERROR",
+                  "gene": "MBD4",
+                  "hgvs_attempted": "MBD4:p.K431Nfs*54",
+                  "vep_receipt": {
+                    "ok": false,
+                    "status": 400,
+                    "url": "https://rest.ensembl.org/vep/human/hgvs/MBD4%3Ap.K431Nfs%2A54?content-type=application/json",
+                    "error": "{\"error\":\"Unable to parse HGVS notation 'MBD4:p.K431Nfs*54': Frameshifts are not supported for HGVS protein input\"}"
+                  }
+                }
+              }
+            ],
+            "policy": "fail closed; coordinates are never guessed and never overwritten"
+          },
+          "mode": "none",
+          "count": 0,
+          "scored_variants": []
+        },
+        "hgvs_resolution": {
+          "resolver": "myvariant.info+ensembl_vep_hgvs",
+          "enabled": true,
+          "assembly_requested": "GRCh38",
+          "n_input": 2,
+          "n_already_complete": 0,
+          "n_attempted": 1,
+          "n_resolved": 0,
+          "n_failed": 2,
+          "resolutions": [],
+          "failures": [
+            {
+              "gene": "TP53",
+              "failure_code": "NOT_ATTEMPTED_NO_HGVS"
+            },
+            {
+              "resolved": false,
+              "vep_fallback": {
+                "resolved": false,
+                "failure_code": "VEP_HTTP_ERROR",
+                "gene": "MBD4",
+                "hgvs_attempted": "MBD4:p.K431Nfs*54",
+                "vep_receipt": {
+                  "ok": false,
+                  "status": 400,
+                  "url": "https://rest.ensembl.org/vep/human/hgvs/MBD4%3Ap.K431Nfs%2A54?content-type=application/json",
+                  "error": "{\"error\":\"Unable to parse HGVS notation 'MBD4:p.K431Nfs*54': Frameshifts are not supported for HGVS protein input\"}"
+                }
+              }
+            }
+          ],
+          "policy": "fail closed; coordinates are never guessed and never overwritten"
+        },
+        "wiwfm_status": "preview_l1",
+        "inputs_kind": "L1_preview",
+        "note": "Preview computed from germline + IHC context (no HRD/TMB/allele-complete somatic coords)."
+      },
+      "status": "preview_l1",
+      "message": "Preview computed from currently available inputs (germline + IHC). Full personalized WIWFM requires tumor NGS (somatic variants/HRD/TMB/MSI).",
+      "ngs_fast_track": {
+        "ctDNA": "Guardant360 - somatic BRCA/HRR, TMB, MSI",
+        "tissue_HRD": "MyChoice - HRD score for PARP maintenance planning (7-14 days)",
+        "IHC": "WT1/PAX8/p53 - confirm high-grade serous histology (1-3 days)"
+      }
+    },
+    "io_selection": null,
+    "food_validation": null,
+    "supplement_recommendations": null,
+    "resistance_playbook": null,
+    "next_test_recommender": {
+      "recommendations": [
+        {
+          "test_name": "HRD Score (MyChoice CDx or tissue-based NGS)",
+          "priority": 1,
+          "turnaround_days": null,
+          "cost_estimate": null,
+          "impact_if_positive": "HRD \u226542 \u2192 PARP maintenance eligible (NCCN Category 1). Unlock mechanism map DDR chip.",
+          "impact_if_negative": "HRD <42 \u2192 PARP reduced benefit. Consider ATR/CHK1 combo or platinum-only.",
+          "rationale": "HRD score determines PARP inhibitor eligibility and confidence level.",
+          "urgency": "high",
+          "test_type": "tissue",
+          "ordering_info": "Order via Myriad Genetics (MyChoice CDx) or comprehensive tumor NGS."
+        },
+        {
+          "test_name": "ctDNA Comprehensive Panel (Guardant360 CDx or FoundationOne Liquid CDx)",
+          "priority": 2,
+          "turnaround_days": null,
+          "cost_estimate": null,
+          "impact_if_positive": "MSI-High/TMB\u226520 \u2192 IO eligible. Somatic HRR \u2192 PARP confidence 90%.",
+          "impact_if_negative": "MSI-Stable/TMB<20 \u2192 IO lower priority. No somatic HRR \u2192 Standard care.",
+          "rationale": "MSI/TMB unlock immunotherapy. Somatic HRR mutations enable PARP strategies.",
+          "urgency": "high",
+          "test_type": "blood",
+          "ordering_info": "Order via Guardant Health or Foundation Medicine. 2-3 tubes blood (EDTA)."
+        },
+        {
+          "test_name": "SLFN11 IHC (Immunohistochemistry)",
+          "priority": 3,
+          "turnaround_days": null,
+          "cost_estimate": null,
+          "impact_if_positive": "SLFN11+ \u2192 Normal PARP sensitivity maintained.",
+          "impact_if_negative": "SLFN11- \u2192 Reduced PARP sensitivity. Consider ATR/CHK1.",
+          "rationale": "SLFN11 expression correlates with PARP inhibitor response.",
+          "urgency": "medium",
+          "test_type": "ihc",
+          "ordering_info": "Order via pathology lab IHC panel. Requires FFPE tissue."
+        }
+      ],
+      "top_priority": {
+        "test_name": "HRD Score (MyChoice CDx or tissue-based NGS)",
+        "priority": 1,
+        "turnaround_days": null,
+        "cost_estimate": null,
+        "impact_if_positive": "HRD \u226542 \u2192 PARP maintenance eligible (NCCN Category 1). Unlock mechanism map DDR chip.",
+        "impact_if_negative": "HRD <42 \u2192 PARP reduced benefit. Consider ATR/CHK1 combo or platinum-only.",
+        "rationale": "HRD score determines PARP inhibitor eligibility and confidence level.",
+        "urgency": "high",
+        "test_type": "tissue",
+        "ordering_info": "Order via Myriad Genetics (MyChoice CDx) or comprehensive tumor NGS."
+      },
+      "total_tests": 3,
+      "high_priority_count": 2,
+      "checklist_markdown": "## \ud83d\udccb NGS Fast-Track Checklist\n\n### Priority 1: HRD Score\n- **Test**: HRD Score (MyChoice CDx or tissue-based NGS)\n- **Urgency**: HIGH\n\n**What This Unlocks**:\n- \u2705 If Positive: HRD \u226542 \u2192 PARP maintenance eligible (NCCN Category 1). Unlock mechanism map DDR chip....\n- \u26a0\ufe0f If Negative: HRD <42 \u2192 PARP reduced benefit. Consider ATR/CHK1 combo or platinum-only....\n\n**Why**: HRD score determines PARP inhibitor eligibility and confidence level....\n\n**Ordering**: Order via Myriad Genetics (MyChoice CDx) or comprehensive tumor NGS.\n\n---\n\n### Priority 2: ctDNA Comprehensive Panel\n- **Test**: ctDNA Comprehensive Panel (Guardant360 CDx or FoundationOne Liquid CDx)\n- **Urgency**: HIGH\n\n**What This Unlocks**:\n- \u2705 If Positive: MSI-High/TMB\u226520 \u2192 IO eligible. Somatic HRR \u2192 PARP confidence 90%....\n- \u26a0\ufe0f If Negative: MSI-Stable/TMB<20 \u2192 IO lower priority. No somatic HRR \u2192 Standard care....\n\n**Why**: MSI/TMB unlock immunotherapy. Somatic HRR mutations enable PARP strategies....\n\n**Ordering**: Order via Guardant Health or Foundation Medicine. 2-3 tubes blood (EDTA).\n\n---\n\n### Priority 3: SLFN11 IHC\n- **Test**: SLFN11 IHC (Immunohistochemistry)\n- **Urgency**: MEDIUM\n\n**What This Unlocks**:\n- \u2705 If Positive: SLFN11+ \u2192 Normal PARP sensitivity maintained....\n- \u26a0\ufe0f If Negative: SLFN11- \u2192 Reduced PARP sensitivity. Consider ATR/CHK1....\n\n**Why**: SLFN11 expression correlates with PARP inhibitor response....\n\n**Ordering**: Order via pathology lab IHC panel. Requires FFPE tissue.\n\n---\n",
+      "provenance": {
+        "version": "v1.1",
+        "policy_source": "MANAGER_ANSWERS_TO_ZO_SAE_QUESTIONS.md (P1, C6) + Resistance Prophet",
+        "manager": "SR + Zo",
+        "date": "2025-01-28",
+        "note": "Includes Resistance Prophet Integration"
+      }
+    },
+    "hint_tiles": {
+      "hint_tiles": [
+        {
+          "category": "next_test",
+          "title": "\ud83d\udccb Recommended Next Test",
+          "message": "Consider ordering HRD Score",
+          "reasons": [
+            "HRD score determines PARP inhibitor eligibility and confidence level....",
+            "Turnaround: None days",
+            "Unlocks: HRD \u226542 \u2192 PARP maintenance eligible (NCCN Category 1). Unlock mechanism map DDR chip...."
+          ],
+          "priority": 1,
+          "icon": "\ud83e\uddea",
+          "action_link": "/ngs-fast-track",
+          "provenance": "next_test_recommender.priority_1"
+        }
+      ],
+      "total_tiles": 1,
+      "categories": [
+        "next_test"
+      ],
+      "by_category": {
+        "next_test": {
+          "category": "next_test",
+          "title": "\ud83d\udccb Recommended Next Test",
+          "message": "Consider ordering HRD Score",
+          "reasons": [
+            "HRD score determines PARP inhibitor eligibility and confidence level....",
+            "Turnaround: None days",
+            "Unlocks: HRD \u226542 \u2192 PARP maintenance eligible (NCCN Category 1). Unlock mechanism map DDR chip...."
+          ],
+          "priority": 1,
+          "icon": "\ud83e\uddea",
+          "action_link": "/ngs-fast-track",
+          "provenance": "next_test_recommender.priority_1"
+        }
+      },
+      "summary_text": "## \ud83c\udfaf Recommended Actions\n\n### \ud83e\uddea \ud83d\udccb Recommended Next Test\n**Consider ordering HRD Score**\n\n**Why:**\n- HRD score determines PARP inhibitor eligibility and confidence level....\n- Turnaround: None days\n- Unlocks: HRD \u226542 \u2192 PARP maintenance eligible (NCCN Category 1). Unlock mechanism map DDR chip....\n",
+      "provenance": {
+        "version": "v1.0",
+        "policy_source": "MANAGER_ANSWERS_TO_ZO_SAE_QUESTIONS.md (P5, C8)",
+        "manager": "SR",
+        "date": "2025-01-13",
+        "max_tiles": 4,
+        "tone": "suggestive",
+        "note": "Priority: Test \u2192 Trials \u2192 Monitor \u2192 Avoid. Pre-NGS excludes 'avoid' tile."
+      }
+    },
+    "mechanism_map": {
+      "contract_version": "cic.v1",
+      "status": "computed",
+      "chips": [
+        {
+          "pathway": "DDR",
+          "burden": 0.0,
+          "color": "default",
+          "label": "0%",
+          "tooltip": "DNA damage repair (BRCA1/2, RAD51, PALB2, ATM, etc.): Low burden (0%). Lower priority for DDR-targeted monotherapy. Consider alternative mechanisms or broad-spectrum approaches.",
+          "status": "computed"
+        },
+        {
+          "pathway": "MAPK",
+          "burden": 0.0,
+          "color": "default",
+          "label": "0%",
+          "tooltip": "RAS/RAF/MEK pathway (KRAS, BRAF, NRAS, etc.): Low burden (0%). Lower priority for MAPK-targeted monotherapy. Consider alternative mechanisms or broad-spectrum approaches.",
+          "status": "computed"
+        },
+        {
+          "pathway": "PI3K",
+          "burden": 0.0,
+          "color": "default",
+          "label": "0%",
+          "tooltip": "PI3K/AKT/mTOR pathway: Low burden (0%). Lower priority for PI3K-targeted monotherapy. Consider alternative mechanisms or broad-spectrum approaches.",
+          "status": "computed"
+        },
+        {
+          "pathway": "VEGF",
+          "burden": 0.0,
+          "color": "default",
+          "label": "0%",
+          "tooltip": "Angiogenesis pathway: Low burden (0%). Lower priority for VEGF-targeted monotherapy. Consider alternative mechanisms or broad-spectrum approaches.",
+          "status": "computed"
+        },
+        {
+          "pathway": "IO",
+          "burden": 0.0,
+          "color": "default",
+          "label": "Unknown",
+          "tooltip": "MSI status unknown - order ctDNA to assess immunotherapy eligibility. IO mechanism chip GRAY.",
+          "status": "awaiting_ngs"
+        },
+        {
+          "pathway": "Efflux",
+          "burden": 0.0,
+          "color": "default",
+          "label": "Unknown",
+          "tooltip": "ABCB1 status unknown - may be included in comprehensive NGS panel or order IHC.",
+          "status": "awaiting_ngs"
+        }
+      ],
+      "message": "Mechanism burden computed from tumor NGS + SAE features",
+      "provenance": {
+        "sae_version": "unknown",
+        "pathway_burden_source": "sae_service.pathway_burden",
+        "policy_source": "MANAGER_ANSWERS (C9)"
+      }
+    },
+    "sae_features": {
+      "status": "lite_mode_deferred"
+    },
+    "resistance_alert": {
+      "status": "lite_mode_deferred"
+    },
+    "resistance_prediction": null,
+    "safety_alerts": [],
+    "summary": {
+      "components_included": [
+        "clinical_trials",
+        "soc_recommendation",
+        "ca125_monitoring",
+        "wiwfm",
+        "next_test_recommender",
+        "hint_tiles",
+        "mechanism_map"
+      ],
+      "ngs_status": "available",
+      "confidence_level": "moderate-high (70-90%)",
+      "reasoning": "Confidence is high for guideline-based recommendations (trials, SOC, CA-125). Confidence is moderate for personalized predictions (WIWFM requires NGS)."
+    },
+    "provenance": {
+      "orchestrator": "complete_care_v2_modular",
+      "for_patient": "AK (Stage IVB ovarian cancer)",
+      "endpoints_called": [
+        "clinical_trials",
+        "soc_recommendation",
+        "ca125_monitoring",
+        "wiwfm",
+        "next_test_recommender",
+        "hint_tiles",
+        "mechanism_map"
+      ],
+      "ngs_status": "available",
+      "generated_at": "2026-12-06T20:34:01.853122",
+      "run_id": "complete_care_v2_1796589241",
+      "note": "This is NOT a demo. Real clinical decision support for Ayesha's life.",
+      "sae_phase1_enabled": true,
+      "sae_services": [
+        "next_test_recommender",
+        "hint_tiles",
+        "mechanism_map"
+      ],
+      "resistance_prophet_enabled": false,
+      "resistance_prophet_phase": "phase1_retrospective_no_ca125",
+      "manager_policy_sae": "MANAGER_ANSWERS_TO_ZO_SAE_QUESTIONS.md (Jan 13, 2025)",
+      "manager_policy_prophet": "MANAGER_ANSWERS_TO_RESISTANCE_PROPHET_QUESTIONS.md (Jan 14, 2025)",
+      "architecture": "modular_service_based"
+    }
+  },
+  "fe_consumers": [
+    "AyeshaCompleteCare.jsx",
+    "UniversalCompleteCare.jsx",
+    "useCompleteCareOrchestrator.js",
+    "useMoatPatientDashboard.js"
+  ],
+  "blockers": [
+    "NULL_TOP_KEY:resistance_playbook",
+    "NULL_TOP_KEY:resistance_prediction",
+    "WIWFM_STATUS_OBSERVED:preview_l1",
+    "TRIALS_NESTED_COUNT:0",
+    "TRIALS_NOTE_OBSERVED:Trial search unavailable - using fallback"
+  ]
+}

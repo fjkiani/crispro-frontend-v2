@@ -1,0 +1,145 @@
+{
+  "id": "ayesha_tests",
+  "url": "http://127.0.0.1:5173/ayesha/tests",
+  "navStatus": 200,
+  "clicked": [],
+  "matchedExpect": [
+    "Tests",
+    "Unlock",
+    "HRD",
+    "RUO"
+  ],
+  "findings": [
+    "SOFT:AUTH_401_COUNT:3"
+  ],
+  "apiHits": [
+    {
+      "url": "http://127.0.0.1:5173/src/services/api/orchestrator.ts",
+      "status": 200,
+      "ok": true,
+      "bodyPreview": null
+    },
+    {
+      "url": "http://127.0.0.1:8000/api/efficacy/config",
+      "status": 200,
+      "ok": true,
+      "bodyPreview": {
+        "top_keys": [
+          "panel",
+          "feature_flags",
+          "scoring_modes",
+          "default_options"
+        ],
+        "wiwfm_status": "null_or_absent",
+        "drugs_len": null,
+        "trials_len": null,
+        "tests_needed_len": null
+      }
+    },
+    {
+      "url": "http://127.0.0.1:8000/api/ayesha/therapy-fit/scenarios",
+      "status": 200,
+      "ok": true,
+      "bodyPreview": {
+        "top_keys": [
+          "l2_scenarios",
+          "l3_scenarios",
+          "preview_cache"
+        ],
+        "wiwfm_status": "null_or_absent",
+        "drugs_len": null,
+        "trials_len": null,
+        "tests_needed_len": null
+      }
+    },
+    {
+      "url": "http://127.0.0.1:8000/api/auth/profile",
+      "status": 401,
+      "ok": false,
+      "bodyPreview": {
+        "top_keys": [
+          "detail"
+        ],
+        "wiwfm_status": "null_or_absent",
+        "drugs_len": null,
+        "trials_len": null,
+        "tests_needed_len": null
+      }
+    },
+    {
+      "url": "http://127.0.0.1:8000/api/agents",
+      "status": 401,
+      "ok": false,
+      "bodyPreview": {
+        "top_keys": [
+          "detail"
+        ],
+        "wiwfm_status": "null_or_absent",
+        "drugs_len": null,
+        "trials_len": null,
+        "tests_needed_len": null
+      }
+    },
+    {
+      "url": "http://127.0.0.1:8000/api/agents/alerts?unread_only=true&limit=50",
+      "status": 401,
+      "ok": false,
+      "bodyPreview": {
+        "top_keys": [
+          "detail"
+        ],
+        "wiwfm_status": "null_or_absent",
+        "drugs_len": null,
+        "trials_len": null,
+        "tests_needed_len": null
+      }
+    },
+    {
+      "url": "http://127.0.0.1:8000/api/ayesha/therapy-fit/scenarios",
+      "status": 200,
+      "ok": true,
+      "bodyPreview": {
+        "top_keys": [
+          "l2_scenarios",
+          "l3_scenarios",
+          "preview_cache"
+        ],
+        "wiwfm_status": "null_or_absent",
+        "drugs_len": null,
+        "trials_len": null,
+        "tests_needed_len": null
+      }
+    },
+    {
+      "url": "http://127.0.0.1:8000/api/ayesha/therapy-fit/analyze?level=all&efficacy_mode=comprehensive",
+      "status": 200,
+      "ok": true,
+      "bodyPreview": {
+        "top_keys": [
+          "L1",
+          "L2",
+          "L3"
+        ],
+        "wiwfm_status": "null_or_absent",
+        "drugs_len": null,
+        "trials_len": null,
+        "tests_needed_len": null
+      }
+    }
+  ],
+  "consoleErrors": [
+    "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+    "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+    "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+  ],
+  "bodyPreview": "🧬\nCrisPRO\nMOAT\nDossiers\nAyesha Care\nAyesha 360°\nAyesha Dossiers\nAyesha Digital Twin\nResistance Lab\nTherapy Fit\nTumor Board\nHolistic Scoring\nTests (Axes Coverage)\nTests & Unlocks (Legacy)\nTheme\n\nak@ak.com\n\nResearch Use Only (RUO). This is a data-readiness and coverage report, not medical advice.\nAYESHA · YOUR TEST RESULTS\nWe analyzed 7 of 7 biological pathways\n\nUsing your baseline record only. Select a scenario to see what additional tests would show.\n\nMode: L1\nWhat if we had more data?\n\nThese scenarios show how your analysis would change with additional test results. Each represents a different combination of biomarker findings.\n\n⬅ Return to baseline (current data only)\n+ DNA REPAIR & MUTATION TESTING (HRD + TMB)\nStrong repair deficiency + high mutations\nDNA repair is broken and mutation load is high — best chance for targeted + immunotherapy\nL2B_HRDhighTMBlow\nResearch scenario\nL2C_HRDlowTMBlow\nResearch scenario\nHigh mutations only\nHigh mutation burden may trigger immune response — immunotherapy candidate\nL2E_PARPOnIOOff\nResearch scenario\nBest possible outcome\nAll favorable markers present — strongest therapy options available\nDrug resistance present\nResistance markers detected — requires careful therapy selection to overcome resistance\n+ GENE EXPRESSION & CA-125 (RNA + TUMOR MARKERS)\nHigh blood vessel growth + elevated CA-125\nActive tumor blood vessel supply + elevated marker — anti-VEGF therapy + monitoring\nL3B_EffluxHigh_CA125High\nResearch scenario\nL3C_Inflamed_CA125Low\nResearch scenario\nAdvanced: show raw scenario IDs\nPathway overview\n0 of 7 evaluated · Mode: L1\n🧬\nDDR\nNot tested\n📡\nMAPK\nNot tested\n🔬\nPI3K\nNot tested\n🩸\nVEGF\nNot tested\n🎯\nHER2\nNot tested\n🛡️\nIO\nNot tested\n💊\nEfflux\nNot tested\nYour biological pathways\n\nEach card below represents one way we can analyze your tumor. Pathways with data show what we found; untested pathways show which tests could reveal more.\n\n⏳ Not yet tested\n7 pathways\n\nThese pathways need additional tests before we can analyze them. Each card below tells you which test to ask your doctor about.\n\n🧬 DDR\nDNA repair\nNot tested\nHow well your tumor can repair its own DNA\n\nWe haven't checked this yet. An HRD test would measure DNA repair deficiency.\n\n📡 MAPK\nGrowth signaling\nNot tested\nA growth signaling pathway that tells cancer cells to multiply\n\nSomatic mutation testing would check for BRAF/KRAS/NRAS mutations.\n\n🔬 PI3K\nSurvival signaling\nNot tested\nA survival pathway that helps cancer cells resist cell death\n\nMutation test",
+  "screenshot": {
+    "name": "ui_ayesha_tests.png",
+    "path": "/agent/repos/crispro-frontend-v2/docs/proofs/fe_e2e_backend_audit/ui_ayesha_tests.png",
+    "artifact": "/opt/cursor/artifacts/fe_e2e_backend_audit/ui_ayesha_tests.png",
+    "sha256": "a1f8f2d150dcef1c44060eaf81336c1f1be6eb0b329acd04ea96e8fb87fd862d",
+    "bytes": 512962
+  },
+  "api_root_expected": "http://127.0.0.1:8000",
+  "verdict": "PASS"
+}

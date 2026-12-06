@@ -21,6 +21,12 @@ export function useMetastasisInterception(params, enabled = true) {
       return;
     }
 
+    if (!params.patientId) {
+      setError('MISSING_PATIENT_ID: metastasis interception refuses DEMO_PATIENT soft-id');
+      setData(null);
+      return;
+    }
+
     // Check cache freshness
     const now = Date.now();
     if (lastFetch && (now - lastFetch) < CACHE_TTL_MS && data) {
@@ -38,7 +44,7 @@ export function useMetastasisInterception(params, enabled = true) {
           mission_step: params.missionStep,
           mutations: params.mutations,
           disease: params.disease || 'PanCancer',
-          patient_id: params.patientId || 'DEMO_PATIENT',
+          patient_id: params.patientId,
           options: params.options || {}
         })
       });

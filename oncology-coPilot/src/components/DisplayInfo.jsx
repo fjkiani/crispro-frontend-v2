@@ -14,7 +14,7 @@ import { useStateContext } from "../context"; // Ensure correct import path
 const DisplayInfo = () => {
   const navigate = useNavigate();
   // const { user } = usePrivy(); // Comment out Privy hook
-  const { fetchUserRecords, records, fetchUserByEmail } = useStateContext();
+  const { fetchUserRecords, records, fetchUserByEmail, currentUser } = useStateContext();
   const [metrics, setMetrics] = useState({
     totalFolders: 0,
     aiPersonalizedTreatment: 0,
@@ -25,10 +25,19 @@ const DisplayInfo = () => {
   });
 
   useEffect(() => {
-    // if (user) { // Comment out check for Privy user
-      // Simulating fetching user data without Privy for now
-      // Replace 'dummy@example.com' with actual user identification if available elsewhere
-      const userEmail = 'dummy@example.com'; // Placeholder email
+      // Fail-closed: no dummy@example.com identity.
+      const userEmail = currentUser?.email || currentUser?.createdBy || null;
+      if (!userEmail) {
+        setMetrics({
+          totalFolders: 0,
+          aiPersonalizedTreatment: 0,
+          totalScreenings: 0,
+          completedScreenings: 0,
+          pendingScreenings: 0,
+          overdueScreenings: 0,
+        });
+        return;
+      }
 
       fetchUserByEmail(userEmail)
         .then(() => {
@@ -77,8 +86,7 @@ const DisplayInfo = () => {
         .catch((e) => {
           console.log(e);
         });
-    // } // Comment out check for Privy user
-  }, [fetchUserRecords, records, fetchUserByEmail]); // Remove user from dependency array
+  }, [currentUser, fetchUserRecords, records, fetchUserByEmail]);
 
   const metricsData = [
     {

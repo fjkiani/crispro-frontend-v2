@@ -1,0 +1,1200 @@
+{
+  "schema_version": "delivery_verdict_v1",
+  "gate_status": "PASS",
+  "pass_count": 9,
+  "fail_count": 0,
+  "unverifiable_count": 0,
+  "claims": [
+    {
+      "id": "TB_L1_LEVEL",
+      "claim": "Tumor-board bundle exposes levels.L1",
+      "artifact": "docs/proofs/fe_e2e_backend_audit/therapy_fit_bundle_l1.json",
+      "key_or_metric": "response.levels.L1",
+      "status": "PASS",
+      "detail": "ok",
+      "artifact_sha256": "8ffa2a9d9d746b39aa26d378da65d12e60a33714424db3d3c8b81027d73f4605",
+      "observed": {
+        "is_preview": false,
+        "effective_assembly": "GRCh38",
+        "inputs_used": {
+          "mutations": [
+            {
+              "gene": "MBD4",
+              "hgvs_p": "p.K431Nfs*54",
+              "hgvs_c": "c.1293delA",
+              "consequence": "frameshift_variant",
+              "classification": "pathogenic",
+              "origin": "germline"
+            },
+            {
+              "gene": "PDGFRA",
+              "hgvs_p": "p.S755P",
+              "hgvs_c": "c.2263T>C",
+              "consequence": "missense_variant",
+              "classification": "VUS",
+              "origin": "germline"
+            },
+            {
+              "gene": "TP53",
+              "hgvs_p": "p.R175H",
+              "hgvs_c": "c.524G>A",
+              "consequence": "missense_variant",
+              "origin": "somatic",
+              "chrom": "17",
+              "pos": 7675088,
+              "ref": "C",
+              "alt": "T",
+              "build": "GRCh38"
+            }
+          ],
+          "tumor_context": {
+            "completeness_score": 0.55,
+            "somatic_mutations": [
+              {
+                "gene": "TP53",
+                "hgvs_p": "p.R175H",
+                "consequence": "missense_variant"
+              }
+            ],
+            "msi_status": "MSS",
+            "pd_l1_status": "POSITIVE",
+            "pd_l1_cps": 10,
+            "er_status": "WEAKLY_POSITIVE",
+            "er_percent": 50
+          },
+          "germline_status": "positive"
+        },
+        "efficacy": {
+          "drugs": [
+            {
+              "name": "Gemcitabine + Carboplatin (Bevacizumab Gate: NOT_ASSESSABLE_MISSING_INPUT)",
+              "drug_name": "Gemcitabine + Carboplatin (Bevacizumab Gate: NOT_ASSESSABLE_MISSING_INPUT)",
+              "drug_class": "Nucleoside Analog (BER SL) + Platinum (Bevacizumab Gate Requires Measured S_sen/H_clean RNA)",
+              "door": "DOOR_1",
+              "fda_approved": true,
+              "efficacy_score": 0.8307,
+              "bilinear_8d_score": 0.9296,
+              "confidence": 0.85,
+              "bh_q": null,
+              "evidence_tier": "DOOR_1_PRIMARY_SL",
+              "evidence_summary": "Artifact-backed SL ML + de-confounded GDSC2/DepMap empirical matrix + ICON7 PFS gate (NOT_ASSESSABLE_MISSING_INPUT).",
+              "badges": [
+                "DOOR_1",
+                "DOOR_1_PRIMARY_SL"
+              ],
+              "statistical_receipts": {
+                "regimen_combination_mode": "combination",
+                "calibrated_response_prob": 0.82988,
+                "sl_ml_loao_score": null,
+                "sl_ml_by_gene": {},
+                "sl_dosage_weights": {
+                  "MBD4": 1.0,
+                  "TP53": 0.8475
+                },
+                "empirical_net_signal": 0.9514,
+                "h_plus_v2": 1.8687,
+                "h_minus_v2": 0.0,
+                "p_kill_v2": 0.8299,
+                "contradiction_score_v2": 0.0,
+                "g_contra_v2": 0.9992,
+                "v2_cumulative_hazard_h_plus": 1.86867,
+                "v2_noisy_or_p_kill": 0.82988,
+                "v2_per_drug_hazards": {
+                  "gemcitabine": {
+                    "assessed": true,
+                    "h_plus": 1.08665,
+                    "h_minus": 0.0,
+                    "max_contradiction": 0.0,
+                    "g_contra": 1.0,
+                    "p_kill": 0.64382
+                  },
+                  "carboplatin": {
+                    "assessed": true,
+                    "h_plus": 0.78202,
+                    "h_minus": 0.00097,
+                    "max_contradiction": 0.0,
+                    "g_contra": 0.99918,
+                    "p_kill": 0.52384
+                  }
+                },
+                "v2_genomic_bin_contributions": {
+                  "gemcitabine": {
+                    "chr3:64": {
+                      "winning_alteration": "MBD4:LOF",
+                      "effective_delta_plus": 1.08665,
+                      "lfsr": 1e-05
+                    }
+                  },
+                  "carboplatin": {
+                    "chr3:64": {
+                      "winning_alteration": "MBD4:LOF",
+                      "effective_delta_plus": 0.78202,
+                      "lfsr": 0.16658
+                    }
+                  }
+                },
+                "pillar_e_v14_prob": null,
+                "v14_head_status": "missing_rna_panel",
+                "cin_rna_prob": null,
+                "signed_bilinear_contribution": 0.000868,
+                "warnings": [],
+                "kelim_k": null,
+                "bevacizumab_gate_decision": "NOT_ASSESSABLE_MISSING_INPUT",
+                "bevacizumab_gate_status": "NOT_ASSESSABLE_MISSING_INPUT",
+                "mesenchymal_rebound_watch": false,
+                "icon7_s_sen_x_bev_pfs_hr_adj": 1.5813,
+                "icon7_s_sen_x_bev_pfs_p_adj": 0.00108,
+                "icon7_h_clean_x_bev_pfs_hr_adj": 1.4132,
+                "icon7_h_clean_x_bev_pfs_p_adj": 0.00822,
+                "icon7_std_risk_s_sen_low_pfs_hr": 0.5365,
+                "icon7_high_risk_s_sen_low_pfs_hr": 0.4124,
+                "icon7_high_risk_h_clean_low_pfs_hr": 0.4086,
+                "icon7_high_risk_h_clean_low_os_hr": 0.3818,
+                "icon7_overall_os_interaction_status": "NULL_AFTER_CONTROLLING_FOR_HIGH_RISK_CLINICAL",
+                "ml_fusion": {
+                  "claim8_active_regime": "DENSE_8D_BILINEAR_AND_PILLAR_E_ML",
+                  "claim8_n_eff": 5.1194,
+                  "pillar_e_v14_probability": null,
+                  "pillar_e_v12_probability": null,
+                  "empirical_matrix_tier": "TIER_A_SL_ML",
+                  "empirical_support_score": 0.9514,
+                  "empirical_contradiction_score": 0.0,
+                  "empirical_net_signal": 0.9514,
+                  "h_plus_v2": 1.86867,
+                  "h_minus_v2": 0.0,
+                  "p_kill_v2": 0.82988,
+                  "contradiction_score_v2": 0.0,
+                  "g_contra_v2": 0.99918,
+                  "universal_admissibility": null
+                }
+              },
+              "provenance": {
+                "source": "therapy_fit_v4.pillar_e_v14"
+              }
+            },
+            {
+              "name": "Ceralasertib (AZD6738)",
+              "drug_name": "Ceralasertib (AZD6738)",
+              "drug_class": "ATR Kinase Inhibitor (Replication Stress Synthetic Lethality)",
+              "door": "DOOR_1",
+              "fda_approved": false,
+              "efficacy_score": 0.6637,
+              "bilinear_8d_score": 0.8855,
+              "confidence": 0.85,
+              "bh_q": null,
+              "evidence_tier": "DOOR_1_PRIMARY_SL",
+              "evidence_summary": "Artifact-backed ATR synthetic lethality (crispro_sl_ml_v1_portable + GDSC2 empirical matrix).",
+              "badges": [
+                "DOOR_1",
+                "DOOR_1_PRIMARY_SL"
+              ],
+              "statistical_receipts": {
+                "regimen_combination_mode": "monotherapy",
+                "calibrated_response_prob": 0.66283,
+                "sl_ml_loao_score": null,
+                "sl_ml_by_gene": {},
+                "sl_dosage_weights": {
+                  "MBD4": 1.0,
+                  "TP53": 0.8475
+                },
+                "empirical_net_signal": 0.9469,
+                "h_plus_v2": 1.1444,
+                "h_minus_v2": 0.0,
+                "p_kill_v2": 0.6628,
+                "contradiction_score_v2": 0.0,
+                "g_contra_v2": 1.0,
+                "v2_cumulative_hazard_h_plus": 1.14439,
+                "v2_noisy_or_p_kill": 0.66283,
+                "v2_per_drug_hazards": {
+                  "azd6738": {
+                    "assessed": true,
+                    "h_plus": 1.14439,
+                    "h_minus": 0.0,
+                    "max_contradiction": 0.0,
+                    "g_contra": 1.0,
+                    "p_kill": 0.66283
+                  }
+                },
+                "v2_genomic_bin_contributions": {
+                  "azd6738": {
+                    "chr3:64": {
+                      "winning_alteration": "MBD4:LOF",
+                      "effective_delta_plus": 1.14439,
+                      "lfsr": 0.0
+                    }
+                  }
+                },
+                "pillar_e_v14_prob": null,
+                "v14_head_status": "missing_rna_panel",
+                "cin_rna_prob": null,
+                "signed_bilinear_contribution": 0.000832,
+                "warnings": [],
+                "bilinear_loto_auroc": 0.6646,
+                "ml_fusion": {
+                  "claim8_active_regime": "DENSE_8D_BILINEAR_AND_PILLAR_E_ML",
+                  "claim8_n_eff": 5.1194,
+                  "pillar_e_v14_probability": null,
+                  "pillar_e_v12_probability": null,
+                  "empirical_matrix_tier": "TIER_A_SL_ML",
+                  "empirical_support_score": 0.9469,
+                  "empirical_contradiction_score": 0.0,
+                  "empirical_net_signal": 0.9469,
+                  "h_plus_v2": 1.14439,
+                  "h_minus_v2": 0.0,
+                  "p_kill_v2": 0.66283,
+                  "contradiction_score_v2": 0.0,
+                  "g_contra_v2": 1.0,
+                  "universal_admissibility": null
+                }
+              },
+              "provenance": {
+                "source": "therapy_fit_v4.pillar_e_v14"
+              }
+            },
+            {
+              "name": "APR-1051 / Zenosertib (ZN-c3) / Debio 0123",
+              "drug_name": "APR-1051 / Zenosertib (ZN-c3) / Debio 0123",
+              "drug_class": "PLK1/2-Sparing Selective WEE1 Kinase Inhibitor",
+              "door": "DOOR_1",
+              "fda_approved": false,
+              "efficacy_score": 0.6474,
+              "bilinear_8d_score": 0.9375,
+              "confidence": 0.85,
+              "bh_q": null,
+              "evidence_tier": "DOOR_1_PRIMARY_SL",
+              "evidence_summary": "Selective PLK1/2-sparing WEE1 class scored via WEE1 SL ensemble + empirical matrix + 8D bilinear decoder.",
+              "badges": [
+                "DOOR_1",
+                "DOOR_1_PRIMARY_SL"
+              ],
+              "statistical_receipts": {
+                "regimen_combination_mode": "class_alternatives",
+                "calibrated_response_prob": 0.6465,
+                "sl_ml_loao_score": null,
+                "sl_ml_by_gene": {},
+                "sl_dosage_weights": {
+                  "MBD4": 1.0,
+                  "TP53": 0.8475
+                },
+                "empirical_net_signal": 0.7994,
+                "h_plus_v2": 1.0947,
+                "h_minus_v2": 0.0,
+                "p_kill_v2": 0.6465,
+                "contradiction_score_v2": 0.0,
+                "g_contra_v2": 1.0,
+                "v2_cumulative_hazard_h_plus": 1.09466,
+                "v2_noisy_or_p_kill": 0.6465,
+                "v2_per_drug_hazards": {
+                  "mk1775": {
+                    "assessed": true,
+                    "h_plus": 1.09466,
+                    "h_minus": 4e-05,
+                    "max_contradiction": 0.0,
+                    "g_contra": 0.99996,
+                    "p_kill": 0.6465
+                  },
+                  "wee1inhibitor": {
+                    "assessed": true,
+                    "h_plus": 0.0,
+                    "h_minus": 0.00095,
+                    "max_contradiction": 0.0,
+                    "g_contra": 0.99919,
+                    "p_kill": 0.0
+                  }
+                },
+                "v2_genomic_bin_contributions": {
+                  "mk1775": {
+                    "chr3:64": {
+                      "winning_alteration": "MBD4:LOF",
+                      "effective_delta_plus": 0.80173,
+                      "lfsr": 0.00049
+                    },
+                    "chr17:3": {
+                      "winning_alteration": "TP53:LOF",
+                      "effective_delta_plus": 0.29293,
+                      "lfsr": 0.0673
+                    }
+                  },
+                  "wee1inhibitor": {}
+                },
+                "pillar_e_v14_prob": null,
+                "v14_head_status": "v14_head_unavailable",
+                "cin_rna_prob": null,
+                "signed_bilinear_contribution": 0.000874,
+                "warnings": [],
+                "ml_fusion": {
+                  "claim8_active_regime": "DENSE_8D_BILINEAR_AND_PILLAR_E_ML",
+                  "claim8_n_eff": 5.1194,
+                  "pillar_e_v14_probability": null,
+                  "pillar_e_v12_probability": null,
+                  "empirical_matrix_tier": "TIER_C_PATHWAY_FALLBACK",
+                  "empirical_support_score": 0.0,
+                  "empirical_contradiction_score": 0.0,
+                  "empirical_net_signal": 0.0,
+                  "h_plus_v2": 0.0,
+                  "h_minus_v2": 0.0,
+                  "p_kill_v2": 0.0,
+                  "contradiction_score_v2": 0.0,
+                  "g_contra_v2": 1.0,
+                  "universal_admissibility": null
+                }
+              },
+              "provenance": {
+                "source": "therapy_fit_v4.pillar_e_v14"
+              }
+            },
+            {
+              "name": "Adavosertib (MK-1775)",
+              "drug_name": "Adavosertib (MK-1775)",
+              "drug_class": "1st-Gen WEE1 Kinase Inhibitor (G2/M Checkpoint Abrogation)",
+              "door": "DOOR_1",
+              "fda_approved": false,
+              "efficacy_score": 0.6473,
+              "bilinear_8d_score": 0.8855,
+              "confidence": 0.85,
+              "bh_q": null,
+              "evidence_tier": "DOOR_1_PRIMARY_SL",
+              "evidence_summary": "Artifact-backed WEE1 checkpoint abrogation (crispro_sl_ml_v1_portable + GDSC2).",
+              "badges": [
+                "DOOR_1",
+                "DOOR_1_PRIMARY_SL"
+              ],
+              "statistical_receipts": {
+                "regimen_combination_mode": "monotherapy",
+                "calibrated_response_prob": 0.6465,
+                "sl_ml_loao_score": null,
+                "sl_ml_by_gene": {},
+                "sl_dosage_weights": {
+                  "MBD4": 1.0,
+                  "TP53": 0.8475
+                },
+                "empirical_net_signal": 0.7994,
+                "h_plus_v2": 1.0947,
+                "h_minus_v2": 0.0,
+                "p_kill_v2": 0.6465,
+                "contradiction_score_v2": 0.0,
+                "g_contra_v2": 1.0,
+                "v2_cumulative_hazard_h_plus": 1.09466,
+                "v2_noisy_or_p_kill": 0.6465,
+                "v2_per_drug_hazards": {
+                  "mk1775": {
+                    "assessed": true,
+                    "h_plus": 1.09466,
+                    "h_minus": 4e-05,
+                    "max_contradiction": 0.0,
+                    "g_contra": 0.99996,
+                    "p_kill": 0.6465
+                  }
+                },
+                "v2_genomic_bin_contributions": {
+                  "mk1775": {
+                    "chr3:64": {
+                      "winning_alteration": "MBD4:LOF",
+                      "effective_delta_plus": 0.80173,
+                      "lfsr": 0.00049
+                    },
+                    "chr17:3": {
+                      "winning_alteration": "TP53:LOF",
+                      "effective_delta_plus": 0.29293,
+                      "lfsr": 0.0673
+                    }
+                  }
+                },
+                "pillar_e_v14_prob": null,
+                "v14_head_status": "missing_rna_panel",
+                "cin_rna_prob": null,
+                "signed_bilinear_contribution": 0.000832,
+                "warnings": [],
+                "ml_fusion": {
+                  "claim8_active_regime": "DENSE_8D_BILINEAR_AND_PILLAR_E_ML",
+                  "claim8_n_eff": 5.1194,
+                  "pillar_e_v14_probability": null,
+                  "pillar_e_v12_probability": null,
+                  "empirical_matrix_tier": "TIER_A_SL_ML",
+                  "empirical_support_score": 0.7994,
+                  "empirical_contradiction_score": 0.0,
+                  "empirical_net_signal": 0.7994,
+                  "h_plus_v2": 1.09466,
+                  "h_minus_v2": 0.0,
+                  "p_kill_v2": 0.64649,
+                  "contradiction_score_v2": 0.0,
+                  "g_contra_v2": 0.99996,
+                  "universal_admissibility": null
+                }
+              },
+              "provenance": {
+                "source": "therapy_fit_v4.pillar_e_v14"
+              }
+            },
+            {
+              "name": "ECI-830 (CDK2i) / Lunresertib (PKMYT1i) / Camonsertib",
+              "drug_name": "ECI-830 (CDK2i) / Lunresertib (PKMYT1i) / Camonsertib",
+              "drug_class": "G1/S & Mitotic Chromosomal Instability (CCNE1 / CIN) Synthetic Lethality",
+              "door": "DOOR_1",
+              "fda_approved": false,
+              "efficacy_score": 0.0911,
+              "bilinear_8d_score": 0.6955,
+              "confidence": 0.85,
+              "bh_q": null,
+              "evidence_tier": "DOOR_1_PRIMARY_SL",
+              "evidence_summary": "CDK2/PKMYT1 synthetic lethality scored from SL ensemble + empirical matrix + CIN transcriptomic sub-gate + 8D bilinear decoder.",
+              "badges": [
+                "DOOR_1",
+                "DOOR_1_PRIMARY_SL"
+              ],
+              "statistical_receipts": {
+                "regimen_combination_mode": "class_alternatives",
+                "calibrated_response_prob": 0.09039,
+                "sl_ml_loao_score": null,
+                "sl_ml_by_gene": {},
+                "sl_dosage_weights": {
+                  "MBD4": 1.0,
+                  "TP53": 0.8475
+                },
+                "empirical_net_signal": 0.7658,
+                "h_plus_v2": 0.0998,
+                "h_minus_v2": 0.0,
+                "p_kill_v2": 0.0904,
+                "contradiction_score_v2": 0.0,
+                "g_contra_v2": 0.9995,
+                "v2_cumulative_hazard_h_plus": 0.09978,
+                "v2_noisy_or_p_kill": 0.09039,
+                "v2_per_drug_hazards": {
+                  "tagtociclib": {
+                    "assessed": false,
+                    "h_plus": 0.0,
+                    "h_minus": 0.0,
+                    "max_contradiction": 0.0,
+                    "g_contra": 1.0,
+                    "p_kill": 0.0
+                  },
+                  "lunresertib": {
+                    "assessed": true,
+                    "h_plus": 0.09978,
+                    "h_minus": 0.00058,
+                    "max_contradiction": 0.0,
+                    "g_contra": 0.9995,
+                    "p_kill": 0.09039
+                  }
+                },
+                "v2_genomic_bin_contributions": {
+                  "tagtociclib": {},
+                  "lunresertib": {
+                    "chr17:3": {
+                      "winning_alteration": "TP53:LOF",
+                      "effective_delta_plus": 0.09978,
+                      "lfsr": 0.49422
+                    }
+                  }
+                },
+                "pillar_e_v14_prob": null,
+                "v14_head_status": "v14_head_unavailable",
+                "cin_rna_prob": null,
+                "signed_bilinear_contribution": 0.000669,
+                "warnings": [],
+                "ml_fusion": {
+                  "claim8_active_regime": "DENSE_8D_BILINEAR_AND_PILLAR_E_ML",
+                  "claim8_n_eff": 5.1194,
+                  "pillar_e_v14_probability": null,
+                  "pillar_e_v12_probability": null,
+                  "empirical_matrix_tier": "TIER_C_PATHWAY_FALLBACK",
+                  "empirical_support_score": 0.0,
+                  "empirical_contradiction_score": 0.0,
+                  "empirical_net_signal": 0.0,
+                  "h_plus_v2": 0.09978,
+                  "h_minus_v2": 0.0,
+                  "p_kill_v2": 0.09039,
+                  "contradiction_score_v2": 0.0,
+                  "g_contra_v2": 0.9995,
+                  "universal_admissibility": null
+                }
+              },
+              "provenance": {
+                "source": "therapy_fit_v4.pillar_e_v14"
+              }
+            },
+            {
+              "name": "Berzosertib (VX-970 / M6620)",
+              "drug_name": "Berzosertib (VX-970 / M6620)",
+              "drug_class": "ATR Kinase Inhibitor (IV Replication Fork Collapse)",
+              "door": "DOOR_1",
+              "fda_approved": false,
+              "efficacy_score": 0.0004,
+              "bilinear_8d_score": 0.8855,
+              "confidence": 0.85,
+              "bh_q": null,
+              "evidence_tier": "DOOR_1_PRIMARY_SL",
+              "evidence_summary": "Artifact-backed ATR kinase synthetic lethality (scored from Berzosertib SL/GDSC2 records; v14_head_unavailable).",
+              "badges": [
+                "DOOR_1",
+                "DOOR_1_PRIMARY_SL"
+              ],
+              "statistical_receipts": {
+                "regimen_combination_mode": "monotherapy",
+                "calibrated_response_prob": 0.0,
+                "sl_ml_loao_score": null,
+                "sl_ml_by_gene": {},
+                "sl_dosage_weights": {
+                  "MBD4": 1.0,
+                  "TP53": 0.8475
+                },
+                "empirical_net_signal": 0.9369,
+                "h_plus_v2": 0.0,
+                "h_minus_v2": 0.0,
+                "p_kill_v2": 0.0,
+                "contradiction_score_v2": 0.0,
+                "g_contra_v2": 1.0,
+                "v2_cumulative_hazard_h_plus": 0.0,
+                "v2_noisy_or_p_kill": 0.0,
+                "v2_per_drug_hazards": {
+                  "ve822": {
+                    "assessed": false,
+                    "h_plus": 0.0,
+                    "h_minus": 0.0,
+                    "max_contradiction": 0.0,
+                    "g_contra": 1.0,
+                    "p_kill": 0.0
+                  }
+                },
+                "v2_genomic_bin_contributions": {
+                  "ve822": {}
+                },
+                "pillar_e_v14_prob": null,
+                "v14_head_status": "v14_head_unavailable",
+                "cin_rna_prob": null,
+                "signed_bilinear_contribution": 0.000416,
+                "warnings": [
+                  "NO_DIRECT_SL_OR_EMPIRICAL_PAIR_COVERAGE"
+                ],
+                "ml_fusion": {
+                  "claim8_active_regime": "DENSE_8D_BILINEAR_AND_PILLAR_E_ML",
+                  "claim8_n_eff": 5.1194,
+                  "pillar_e_v14_probability": null,
+                  "pillar_e_v12_probability": null,
+                  "empirical_matrix_tier": "TIER_A_SL_ML",
+                  "empirical_support_score": 0.9369,
+                  "empirical_contradiction_score": 0.0,
+                  "empirical_net_signal": 0.9369,
+                  "h_plus_v2": 0.0,
+                  "h_minus_v2": 0.0,
+                  "p_kill_v2": 0.0,
+                  "contradiction_score_v2": 0.0,
+                  "g_contra_v2": 1.0,
+                  "universal_admissibility": null
+                }
+              },
+              "provenance": {
+                "source": "therapy_fit_v4.pillar_e_v14"
+              }
+            },
+            {
+              "name": "Pembrolizumab / Dostarlimab",
+              "drug_name": "Pembrolizumab / Dostarlimab",
+              "drug_class": "Anti-PD-1 Immune Checkpoint Blockade",
+              "door": "DOOR_1",
+              "fda_approved": true,
+              "efficacy_score": 0.0002,
+              "bilinear_8d_score": 0.4542,
+              "confidence": 0.85,
+              "bh_q": null,
+              "evidence_tier": "DOOR_1_PRIMARY_SL",
+              "evidence_summary": "Immune checkpoint blockade scored via 8D bilinear decoder (requires intact B2M/CGAS/JAK1/2).",
+              "badges": [
+                "DOOR_1",
+                "DOOR_1_PRIMARY_SL"
+              ],
+              "statistical_receipts": {
+                "regimen_combination_mode": "monotherapy",
+                "calibrated_response_prob": 0.0,
+                "sl_ml_loao_score": null,
+                "sl_ml_by_gene": {},
+                "sl_dosage_weights": {
+                  "MBD4": 1.0,
+                  "TP53": 0.8475
+                },
+                "empirical_net_signal": null,
+                "h_plus_v2": 0.0,
+                "h_minus_v2": 0.0,
+                "p_kill_v2": 0.0,
+                "contradiction_score_v2": 0.0,
+                "g_contra_v2": 1.0,
+                "v2_cumulative_hazard_h_plus": 0.0,
+                "v2_noisy_or_p_kill": 0.0,
+                "v2_per_drug_hazards": {
+                  "pembrolizumab": {
+                    "assessed": false,
+                    "h_plus": 0.0,
+                    "h_minus": 0.0,
+                    "max_contradiction": 0.0,
+                    "g_contra": 1.0,
+                    "p_kill": 0.0
+                  }
+                },
+                "v2_genomic_bin_contributions": {
+                  "pembrolizumab": {}
+                },
+                "pillar_e_v14_prob": null,
+                "v14_head_status": "v14_head_unavailable",
+                "cin_rna_prob": null,
+                "signed_bilinear_contribution": 0.000223,
+                "warnings": [
+                  "NO_DIRECT_SL_OR_EMPIRICAL_PAIR_COVERAGE"
+                ],
+                "b2m_cgas_wt": true,
+                "ml_fusion": {
+                  "claim8_active_regime": "DENSE_8D_BILINEAR_AND_PILLAR_E_ML",
+                  "claim8_n_eff": 5.1194,
+                  "pillar_e_v14_probability": null,
+                  "pillar_e_v12_probability": null,
+                  "empirical_matrix_tier": "TIER_C_PATHWAY_FALLBACK",
+                  "empirical_support_score": 0.0,
+                  "empirical_contradiction_score": 0.0,
+                  "empirical_net_signal": 0.0,
+                  "h_plus_v2": 0.0,
+                  "h_minus_v2": 0.0,
+                  "p_kill_v2": 0.0,
+                  "contradiction_score_v2": 0.0,
+                  "g_contra_v2": 1.0,
+                  "universal_admissibility": null
+                }
+              },
+              "provenance": {
+                "source": "therapy_fit_v4.pillar_e_v14"
+              }
+            },
+            {
+              "name": "Sofetabart mipitecan (LY4170156) / Raludotatug deruxtecan",
+              "drug_name": "Sofetabart mipitecan (LY4170156) / Raludotatug deruxtecan",
+              "drug_class": "TOP1i-Payload Surface ADC (Requires Measured FOLR1 / CDH6 RNA)",
+              "door": "DOOR_1",
+              "fda_approved": false,
+              "efficacy_score": 0.0,
+              "bilinear_8d_score": 0.2463,
+              "confidence": 0.85,
+              "bh_q": null,
+              "evidence_tier": "NOT_ASSESSABLE_MISSING_INPUT",
+              "evidence_summary": "2-Gate FOLR1/CDH6 surface + TOP1_Payload_Index ADC (returns NOT_ASSESSABLE_MISSING_INPUT without antigen RNA).",
+              "badges": [
+                "DOOR_1",
+                "NOT_ASSESSABLE_MISSING_INPUT"
+              ],
+              "statistical_receipts": {
+                "status": "NOT_ASSESSABLE_MISSING_INPUT",
+                "required_antigens": [
+                  "z_FOLR1",
+                  "z_CDH6"
+                ],
+                "warnings": [
+                  "NOT_ASSESSABLE_MISSING_INPUT",
+                  "UNMEASURED_RNA_BIOMARKER"
+                ],
+                "signed_bilinear_contribution": 0.00919,
+                "h_plus_v2": 0.0,
+                "h_minus_v2": 0.0,
+                "p_kill_v2": 0.0,
+                "contradiction_score_v2": 0.0,
+                "g_contra_v2": 1.0,
+                "ml_fusion": {
+                  "claim8_active_regime": "DENSE_8D_BILINEAR_AND_PILLAR_E_ML",
+                  "claim8_n_eff": 5.1194,
+                  "pillar_e_v14_probability": null,
+                  "pillar_e_v12_probability": null,
+                  "empirical_matrix_tier": "TIER_C_PATHWAY_FALLBACK",
+                  "empirical_support_score": 0.0,
+                  "empirical_contradiction_score": 0.0,
+                  "empirical_net_signal": 0.0,
+                  "h_plus_v2": 0.0,
+                  "h_minus_v2": 0.0,
+                  "p_kill_v2": 0.0,
+                  "contradiction_score_v2": 0.0,
+                  "g_contra_v2": 1.0,
+                  "universal_admissibility": null
+                }
+              },
+              "provenance": {
+                "source": "therapy_fit_v4.pillar_e_v14"
+              }
+            },
+            {
+              "name": "Mirvetuximab soravtansine (Elahere)",
+              "drug_name": "Mirvetuximab soravtansine (Elahere)",
+              "drug_class": "FDA-Approved Anti-FOLR1 DM4 Microtubule ADC (Requires Measured FOLR1 RNA)",
+              "door": "DOOR_1",
+              "fda_approved": true,
+              "efficacy_score": 0.0,
+              "bilinear_8d_score": 0.2421,
+              "confidence": 0.85,
+              "bh_q": null,
+              "evidence_tier": "NOT_ASSESSABLE_MISSING_INPUT",
+              "evidence_summary": "2-Gate FOLR1 surface + DM4_Taxane_Index ADC (returns NOT_ASSESSABLE_MISSING_INPUT without FOLR1 RNA).",
+              "badges": [
+                "DOOR_1",
+                "NOT_ASSESSABLE_MISSING_INPUT"
+              ],
+              "statistical_receipts": {
+                "status": "NOT_ASSESSABLE_MISSING_INPUT",
+                "required_antigens": [
+                  "z_FOLR1"
+                ],
+                "warnings": [
+                  "NOT_ASSESSABLE_MISSING_INPUT",
+                  "UNMEASURED_RNA_BIOMARKER"
+                ],
+                "signed_bilinear_contribution": 0.009035,
+                "h_plus_v2": 0.0,
+                "h_minus_v2": 0.0,
+                "p_kill_v2": 0.0,
+                "contradiction_score_v2": 0.0,
+                "g_contra_v2": 1.0,
+                "ml_fusion": {
+                  "claim8_active_regime": "DENSE_8D_BILINEAR_AND_PILLAR_E_ML",
+                  "claim8_n_eff": 5.1194,
+                  "pillar_e_v14_probability": null,
+                  "pillar_e_v12_probability": null,
+                  "empirical_matrix_tier": "TIER_C_PATHWAY_FALLBACK",
+                  "empirical_support_score": 0.0,
+                  "empirical_contradiction_score": 0.0,
+                  "empirical_net_signal": 0.0,
+                  "h_plus_v2": 0.0,
+                  "h_minus_v2": 0.0,
+                  "p_kill_v2": 0.0,
+                  "contradiction_score_v2": 0.0,
+                  "g_contra_v2": 1.0,
+                  "universal_admissibility": null
+                }
+              },
+              "provenance": {
+                "source": "therapy_fit_v4.pillar_e_v14"
+              }
+            },
+            {
+              "name": "Pegylated Liposomal Doxorubicin (Doxil)",
+              "drug_name": "Pegylated Liposomal Doxorubicin (Doxil)",
+              "drug_class": "TOP2A Anthracycline Nanocarrier (Door 1 Proliferative Specific)",
+              "door": "DOOR_1",
+              "fda_approved": true,
+              "efficacy_score": 0.0,
+              "bilinear_8d_score": 0.0,
+              "confidence": 0.85,
+              "bh_q": null,
+              "evidence_tier": "DOOR_1_PRIMARY_SL",
+              "evidence_summary": "TOP2A anthracycline nanocarrier scored strictly from Doxorubicin GDSC/DepMap/CIViC records in empirical_gene_drug_matrix_v1.json (v14_head_unavailable; zero Paclitaxel proxy).",
+              "badges": [
+                "DOOR_1",
+                "DOOR_1_PRIMARY_SL"
+              ],
+              "statistical_receipts": {
+                "regimen_combination_mode": "monotherapy",
+                "calibrated_response_prob": 0.0,
+                "sl_ml_loao_score": null,
+                "sl_ml_by_gene": {},
+                "sl_dosage_weights": {
+                  "MBD4": 1.0,
+                  "TP53": 0.8475
+                },
+                "empirical_net_signal": 0.2161,
+                "h_plus_v2": 0.0,
+                "h_minus_v2": 0.0,
+                "p_kill_v2": 0.0,
+                "contradiction_score_v2": 0.0,
+                "g_contra_v2": 0.9939,
+                "v2_cumulative_hazard_h_plus": 0.0,
+                "v2_noisy_or_p_kill": 0.0,
+                "v2_per_drug_hazards": {
+                  "doxorubicin": {
+                    "assessed": true,
+                    "h_plus": 0.0,
+                    "h_minus": 0.00724,
+                    "max_contradiction": 0.0,
+                    "g_contra": 0.99386,
+                    "p_kill": 0.0
+                  }
+                },
+                "v2_genomic_bin_contributions": {
+                  "doxorubicin": {}
+                },
+                "pillar_e_v14_prob": null,
+                "v14_head_status": "v14_head_unavailable",
+                "cin_rna_prob": null,
+                "signed_bilinear_contribution": 0.0,
+                "warnings": [
+                  "NO_DIRECT_SL_OR_EMPIRICAL_PAIR_COVERAGE"
+                ],
+                "ml_fusion": {
+                  "claim8_active_regime": "DENSE_8D_BILINEAR_AND_PILLAR_E_ML",
+                  "claim8_n_eff": 5.1194,
+                  "pillar_e_v14_probability": null,
+                  "pillar_e_v12_probability": null,
+                  "empirical_matrix_tier": "TIER_C_PATHWAY_FALLBACK",
+                  "empirical_support_score": 0.0,
+                  "empirical_contradiction_score": 0.0,
+                  "empirical_net_signal": 0.0,
+                  "h_plus_v2": 0.0,
+                  "h_minus_v2": 0.0,
+                  "p_kill_v2": 0.0,
+                  "contradiction_score_v2": 0.0,
+                  "g_contra_v2": 1.0,
+                  "universal_admissibility": null
+                }
+              },
+              "provenance": {
+                "source": "therapy_fit_v4.pillar_e_v14"
+              }
+            }
+          ],
+          "pathway_scores": {
+            "ddr": null,
+            "mapk": null,
+            "pi3k": null,
+            "vegf": null,
+            "her2": null,
+            "io": null,
+            "efflux": null,
+            "rss": null
+          },
+          "pathway_scores_meta": {
+            "normalized": true,
+            "defaulted": true,
+            "defaulted_keys": [
+              "ddr",
+              "mapk",
+              "pi3k",
+              "vegf",
+              "her2",
+              "io",
+              "efflux",
+              "rss"
+            ],
+            "upstream_keys_present": [],
+            "normalization_version": "v1-null-defaults"
+          },
+          "provenance": {
+            "status": "degraded_timeout",
+            "timeout_seconds": 22.0,
+            "drugs_source": "therapy_fit_v4.ranked_drugs",
+            "pillar_e_v14": true
+          },
+          "honesty": null,
+          "error": "therapy_fit_timeout_after_22s"
+        },
+        "treatment_ranking": {
+          "contract_version": "treatment_ranking_v1",
+          "policy_version": "projection_contract_v1_approved",
+          "recommended": [],
+          "contextual": [],
+          "manuscript_candidate_axes": [],
+          "excluded_summary": {
+            "total": 8,
+            "counts_by_reason": {
+              "product_policy_fail_exposure_mismatch": 7,
+              "product_policy_score_floor_zero": 1
+            }
+          },
+          "provenance": {
+            "raw_efficacy_unchanged": true,
+            "efficacy_drugs_read_only_count": 0,
+            "product_policies_applied": [
+              "hard_block_fail_exposure_mismatch",
+              "hard_block_score_floor_zero",
+              "hard_block_quarantine",
+              "watch_historical_contextual_warning",
+              "no_individual_recommended_without_receipt_predicate",
+              "registry_manifest_contextual_only",
+              "sl_class_level_only",
+              "mbd4_manuscript_atr_axis"
+            ],
+            "classification_note": "Hard-blocks and MBD4 lanes are PRODUCT POLICY applied by this projection; they are not auto-enforced by the efficacy route today.",
+            "mbd4_context": false
+          }
+        },
+        "resistance_gate": {
+          "status": "EVALUATED",
+          "risk_level": "NOT_APPLICABLE",
+          "resistance_probability": 0.754,
+          "therapy_fit_modifier": 0.246,
+          "signals_detected_count": 1,
+          "signals": [
+            {
+              "signal_type": "GENE_LEVEL_RESISTANCE",
+              "detected": true,
+              "probability": 0.754,
+              "confidence": 0.9,
+              "rationale": "True SAE Diamond Signal: Found 9 validated driver(s): Feature 27607 (DDR Compromise (NF1-linked)), Feature 26220 (Checkpoint Bypass (TP53-linked)), Feature 16337 (Replication Stress A), Feature 12893 (Replication Stress B), Feature 6020 (Homologous Recombination Defect), Feature 22868 (Cell Cycle Dysregulation), Feature 1407 (DNA Repair Deficiency Signal A), Feature 31362 (Apoptosis Evasion), Feature 9738 (Genomic Instability).",
+              "provenance": {
+                "diamond_source": "Phase 2 Postmortem",
+                "active_features": [
+                  {
+                    "index": "27607",
+                    "value": 0.72,
+                    "mechanism": "DDR Compromise (NF1-linked)",
+                    "rationale": "Feature 27607 correlates with NF1 loss and platinum resistance (Large Effect)."
+                  },
+                  {
+                    "index": "26220",
+                    "value": 0.7,
+                    "mechanism": "Checkpoint Bypass (TP53-linked)",
+                    "rationale": "Feature 26220 indicates p53-dependent checkpoint bypass."
+                  },
+                  {
+                    "index": "16337",
+                    "value": 0.88,
+                    "mechanism": "Replication Stress A",
+                    "rationale": "Marker of severe replication stress favoring resistance."
+                  },
+                  {
+                    "index": "12893",
+                    "value": 0.45,
+                    "mechanism": "Replication Stress B",
+                    "rationale": "Complementary replication stress signal."
+                  },
+                  {
+                    "index": "6020",
+                    "value": 0.4,
+                    "mechanism": "Homologous Recombination Defect",
+                    "rationale": "HRD-like feature appearing in resistant clones."
+                  },
+                  {
+                    "index": "22868",
+                    "value": 0.35,
+                    "mechanism": "Cell Cycle Dysregulation",
+                    "rationale": "Indicates unsynchronized cell cycle progression."
+                  },
+                  {
+                    "index": "1407",
+                    "value": 0.3,
+                    "mechanism": "DNA Repair Deficiency Signal A",
+                    "rationale": "General DNA repair deficiency signal."
+                  },
+                  {
+                    "index": "31362",
+                    "value": 0.25,
+                    "mechanism": "Apoptosis Evasion",
+                    "rationale": "Signal associated with lowered apoptotic potential."
+                  },
+                  {
+                    "index": "9738",
+                    "value": 0.4,
+                    "mechanism": "Genomic Instability",
+                    "rationale": "Broad genomic instability marker."
+                  }
+                ],
+                "active_nature_2026_features": [],
+                "delta_perturbation_gated": false,
+                "diamond_drug_routing": "EXPLORATORY_METADATA_ONLY",
+                "pillar_s_role": "variant_functional_severity_not_pathway_escape",
+                "pillar_s_is_not_a_drug_route": true
+              },
+              "mechanism_breakdown": null,
+              "escaped_pathways": null,
+              "mechanism_alignment": null,
+              "baseline_reliability": 1.0
+            }
+          ],
+          "boardroom_outcome": {
+            "outcome": "B",
+            "label": "Resistance Veto (Slow Down / Redirect)",
+            "summary": "Resistance screen flags baseline non-responsiveness risk. SL hypothesis should be treated as hypothesis-generating, not action-driving. Validate further before committing to mechanism-driven selection.",
+            "evidence": {
+              "diamond_corroboration": true,
+              "mfap4_intrinsic_risk": false,
+              "resistance_probability": 0.754
+            },
+            "action": "Validate further: RNA-seq (intrinsic resistance confirmation), CA-125 baseline/kinetics (monitoring). Consider trials that account for intrinsic resistance."
+          },
+          "drug_class_used": "unknown",
+          "ca125_context_passed": false,
+          "sae_mode": "heuristic_fallback_only",
+          "provenance": {
+            "model_version": "resistance_prophet_v2.0_engine",
+            "timestamp": "2026-12-06T20:38:32.716996",
+            "engine": "ClinicalHeuristicEngine",
+            "probability_components": {
+              "clinical": 0.0,
+              "driver": 0.75,
+              "blended": 0.75
+            },
+            "risk_drivers": {
+              "clinical_signal_count": 0,
+              "driven_by": "blended_probability"
+            },
+            "sae_mode": "heuristic_fallback_only",
+            "certified_by": "Zo_Audit_2026_01_29",
+            "ctdna_status": "NOT_WIRED_INTO_PROPHET",
+            "ctdna_note": "ctDNA/MRD signals are accepted by Kill Chain (add_ctdna_signal) but are not wired into Prophet resistance probability. This is a known gap (RES-OV-P0-006).",
+            "sae_verdict_source": "heuristic_fallback_only"
+          },
+          "resistance_risk_policy_ran": false,
+          "kill_chain_state": "awaiting"
+        },
+        "synthetic_lethality": null,
+        "sl_therapy_bridge": null,
+        "completeness": {
+          "level": "L1",
+          "level_name": "Partial",
+          "completeness_score": 0.55,
+          "has_germline": true,
+          "has_somatic_ngs": true,
+          "has_ihc": true,
+          "has_hrd": false,
+          "has_tmb": false,
+          "has_expression": false,
+          "has_ca125": false,
+          "missing": [
+            "HRD score",
+            "TMB score",
+            "RNA expression data",
+            "CA-125 lab values"
+          ],
+          "confidence_cap": 0.6
+        },
+        "expression_contract": null,
+        "rss": {
+          "rss": null,
+          "rs_high": null,
+          "confidence": "NONE",
+          "triggers": []
+        },
+        "io_harm_prevention": {
+          "decision_result": {
+            "decision": "AWAITING_DATA",
+            "p_resp": null,
+            "rationale": "Insufficient data for IO response prediction. RNA sequencing data required.",
+            "regimen_name": null
+          },
+          "biomarker_drivers": null,
+          "checkpoint_expression": null,
+          "io_profile_card": null,
+          "safety_gate": {
+            "active": true,
+            "tmb_h": false,
+            "msi_h": false,
+            "io_boost_allowed": false,
+            "reason": "Conservative gating active \u2014 IO boost requires TMB-H (\u226520 mut/Mb) or MSI-H."
+          }
+        }
+      }
+    },
+    {
+      "id": "TB_TESTS_NEEDED",
+      "claim": "Tumor-board tests_needed list is present (Door-1 unlocks)",
+      "artifact": "docs/proofs/fe_e2e_backend_audit/therapy_fit_bundle_l1.json",
+      "key_or_metric": "response.tests_needed",
+      "status": "PASS",
+      "detail": "ok",
+      "artifact_sha256": "8ffa2a9d9d746b39aa26d378da65d12e60a33714424db3d3c8b81027d73f4605",
+      "observed": [
+        {
+          "test": "HRD Assay (Myriad MyChoice or similar)",
+          "unlocks": [
+            "L2: PARP Sensitivity Prediction",
+            "L2: Platinum Response"
+          ],
+          "why": "Required to determine if the tumor has Homologous Recombination Deficiency (HRD), a key biomarker for PARP inhibitors.",
+          "status": "missing",
+          "source": "recommended"
+        },
+        {
+          "test": "Comprehensive Genomic Profiling (CGP) for TMB",
+          "unlocks": [
+            "L2: Immunotherapy Eligibility"
+          ],
+          "why": "Tumor Mutational Burden (TMB) predicts response to checkpoint inhibitors (Keytruda, etc).",
+          "status": "missing",
+          "source": "recommended"
+        },
+        {
+          "test": "RNA Sequencing (Transcriptome)",
+          "unlocks": [
+            "L3: Pathway Activation Scores",
+            "L3: Mechanism of Action"
+          ],
+          "why": "needed to measure actual pathway activity (e.g. VEGF, MAPK) beyond just DNA mutations.",
+          "status": "missing",
+          "source": "recommended"
+        },
+        {
+          "test": "Serum CA-125 Level",
+          "unlocks": [
+            "L3: Tumor Burden Baseline"
+          ],
+          "why": "Baseline CA-125 is critical for tracking response dynamics.",
+          "status": "missing",
+          "source": "recommended"
+        }
+      ]
+    },
+    {
+      "id": "TB_COMPLETENESS",
+      "claim": "patient_context.completeness_score in [0,1]",
+      "artifact": "docs/proofs/fe_e2e_backend_audit/therapy_fit_bundle_l1.json",
+      "key_or_metric": "response.patient_context.completeness_score",
+      "status": "PASS",
+      "detail": "ok",
+      "artifact_sha256": "8ffa2a9d9d746b39aa26d378da65d12e60a33714424db3d3c8b81027d73f4605",
+      "observed": 0.55
+    },
+    {
+      "id": "TB_L1_COMPLETENESS_SCORE",
+      "claim": "levels.L1.completeness.completeness_score in [0,1]",
+      "artifact": "docs/proofs/fe_e2e_backend_audit/therapy_fit_bundle_l1.json",
+      "key_or_metric": "response.levels.L1.completeness.completeness_score",
+      "status": "PASS",
+      "detail": "ok",
+      "artifact_sha256": "8ffa2a9d9d746b39aa26d378da65d12e60a33714424db3d3c8b81027d73f4605",
+      "observed": 0.55
+    },
+    {
+      "id": "TB_DOOR_STATE",
+      "claim": "door_state present for Door-1 DDR path",
+      "artifact": "docs/proofs/fe_e2e_backend_audit/therapy_fit_bundle_l1.json",
+      "key_or_metric": "response.door_state",
+      "status": "PASS",
+      "detail": "ok",
+      "artifact_sha256": "8ffa2a9d9d746b39aa26d378da65d12e60a33714424db3d3c8b81027d73f4605",
+      "observed": "DOOR_1_DDR_REPLICATION_STRESS"
+    },
+    {
+      "id": "TB_SL_STATUS_DEFERRED",
+      "claim": "SL not over-claimed: sl_status is deferred (not ready)",
+      "artifact": "docs/proofs/fe_e2e_backend_audit/therapy_fit_bundle_l1.json",
+      "key_or_metric": "response.sl_status",
+      "status": "PASS",
+      "detail": "ok",
+      "artifact_sha256": "8ffa2a9d9d746b39aa26d378da65d12e60a33714424db3d3c8b81027d73f4605",
+      "observed": "deferred"
+    },
+    {
+      "id": "TB_L1_EFFICACY_DRUGS",
+      "claim": "Live L1 efficacy exposes drugs[0].name (drugs path; not spe_drugs)",
+      "artifact": "docs/proofs/fe_e2e_backend_audit/therapy_fit_bundle_l1.json",
+      "key_or_metric": "response.levels.L1.efficacy.drugs.0.name",
+      "status": "PASS",
+      "detail": "ok",
+      "artifact_sha256": "8ffa2a9d9d746b39aa26d378da65d12e60a33714424db3d3c8b81027d73f4605",
+      "observed": "Gemcitabine + Carboplatin (Bevacizumab Gate: NOT_ASSESSABLE_MISSING_INPUT)"
+    },
+    {
+      "id": "TB_SPE_DRUG0_CITATIONS_COUNT_ZERO",
+      "claim": "SPE efficacy first drug citations_count is 0 (field present; no citation theater)",
+      "artifact": "docs/proofs/fe_e2e_backend_audit/efficacy_predict_braf.json",
+      "key_or_metric": "response.drugs.0.citations_count",
+      "status": "PASS",
+      "detail": "ok",
+      "artifact_sha256": "9be49908633c4a92631582333ba7ef557121d608469c3c709cd49fe3745470ca",
+      "observed": 0.0
+    },
+    {
+      "id": "TB_HTTP_200",
+      "claim": "therapy_fit_bundle_l1 receipt recorded HTTP 200",
+      "artifact": "docs/proofs/fe_e2e_backend_audit/therapy_fit_bundle_l1.json",
+      "key_or_metric": "http_status",
+      "status": "PASS",
+      "detail": "ok",
+      "artifact_sha256": "8ffa2a9d9d746b39aa26d378da65d12e60a33714424db3d3c8b81027d73f4605",
+      "observed": 200.0
+    }
+  ],
+  "inputs": {
+    "claims_file": "/agent/repos/crispro-frontend-v2/docs/proofs/fe_e2e_backend_audit/delivery_claims.json"
+  }
+}

@@ -21,14 +21,22 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
-import httpx
+# httpx only required for live HTTP runs; GATE_ONLY=1 must work in CI without it.
+try:
+    import httpx  # type: ignore
+except ImportError:  # pragma: no cover
+    httpx = None  # type: ignore
 
 API_ROOT = os.environ.get("API_ROOT", "http://127.0.0.1:8000").rstrip("/")
 OUT_DIR = Path(__file__).resolve().parent
 REPO_ROOT = OUT_DIR.parents[2]
 ARTIFACT_DIR = Path("/opt/cursor/artifacts/fe_e2e_backend_audit")
 OUT_DIR.mkdir(parents=True, exist_ok=True)
-ARTIFACT_DIR.mkdir(parents=True, exist_ok=True)
+try:
+    ARTIFACT_DIR.mkdir(parents=True, exist_ok=True)
+except OSError:
+    ARTIFACT_DIR = OUT_DIR / "_artifacts"
+    ARTIFACT_DIR.mkdir(parents=True, exist_ok=True)
 
 TIMEOUT = float(os.environ.get("E2E_TIMEOUT_S", "180"))
 # GATE_ONLY=1 → skip live HTTP; run skill gates against committed receipts only.
@@ -71,7 +79,7 @@ def save_receipt(name: str, payload: Any, meta: Dict[str, Any]) -> Dict[str, Any
 
 
 def call(
-    client: httpx.Client,
+    client: Any,
     method: str,
     path: str,
     *,
@@ -536,6 +544,9 @@ def main() -> int:
     )
 
     if not GATE_ONLY:
+        if httpx is None:
+            print(json.dumps({"error": "httpx_required_for_live_audit"}, indent=2))
+            return 2
         with httpx.Client(timeout=TIMEOUT) as client:
             for case in cases:
                 cid = case["id"]

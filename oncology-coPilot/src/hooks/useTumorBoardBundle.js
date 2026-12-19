@@ -1,22 +1,11 @@
 import { useQuery } from '@tanstack/react-query';
 import { API_ROOT } from '../lib/apiConfig';
-
-
-const getAuthToken = () => {
-  try {
-    const sessionStr = localStorage.getItem('mock_auth_session');
-    if (sessionStr) {
-      const session = JSON.parse(sessionStr);
-      const t = session?.access_token;
-      if (t && t !== 'null' && t !== 'undefined') return t;
-    }
-  } catch (e) {
-    // ignore
-  }
-  const t2 = localStorage.getItem('supabase_auth_token');
-  if (t2 && t2 !== 'null' && t2 !== 'undefined') return t2;
-  return null;
-};
+import { getAuthToken } from '../utils/authSession';
+import { fingerprintLocalInputs } from '../utils/ayeshaBundleSessionPersistence';
+import {
+  getAyeshaTherapyFitScenariosUrl,
+  mergeTherapyFitBundleWithScenarios,
+} from '../utils/ayeshaApi';
 
 async function fetchTumorBoardBundle({
   level = 'l1',
@@ -38,18 +27,36 @@ async function fetchTumorBoardBundle({
   if (ctdnaStatusOverride) params.set('ctdna_status_override', String(ctdnaStatusOverride));
   if (efficacyMode) params.set('efficacy_mode', String(efficacyMode));
 
-  const res = await fetch(`${API_ROOT}/api/ayesha/therapy-fit/bundle?${params.toString()}`, {
-    method: 'POST',
-    headers,
-    body: JSON.stringify({}),
-  });
+  // Server body stays empty — browser local biomarker drafts are NOT silently merged into rankings.
+  // Local input changes only bust client cache via fingerprintLocalInputs() in the query key.
+  const bundleUrl = `${API_ROOT}/api/ayesha/therapy-fit/bundle?${params.toString()}`;
+  const scenariosUrl = getAyeshaTherapyFitScenariosUrl();
 
-  if (!res.ok) {
-    const txt = await res.text().catch(() => '');
-    throw new Error(`Failed to load tumor board bundle: ${res.status} ${res.statusText}${txt ? ` — ${txt}` : ''}`);
+  const [bundleRes, scenariosRes] = await Promise.all([
+    fetch(bundleUrl, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({}),
+    }),
+    fetch(scenariosUrl, { headers }),
+  ]);
+
+  if (!bundleRes.ok) {
+    const txt = await bundleRes.text().catch(() => '');
+    throw new Error(
+      `Failed to load tumor board bundle: ${bundleRes.status} ${bundleRes.statusText}${txt ? ` — ${txt}` : ''}`
+    );
+  }
+  if (!scenariosRes.ok) {
+    const txt = await scenariosRes.text().catch(() => '');
+    throw new Error(
+      `Failed to load therapy-fit scenarios: ${scenariosRes.status} ${scenariosRes.statusText}${txt ? ` — ${txt}` : ''}`
+    );
   }
 
-  return res.json();
+  const bundleData = await bundleRes.json();
+  const scenariosData = await scenariosRes.json();
+  return mergeTherapyFitBundleWithScenarios(bundleData, scenariosData);
 }
 
 export function useTumorBoardBundle(
@@ -66,6 +73,7 @@ export function useTumorBoardBundle(
   return useQuery({
     queryKey: [
       'tumor-board-bundle',
+      fingerprintLocalInputs(),
       { level, scenarioId, l3ScenarioId, includeSyntheticLethality, ctdnaStatusOverride, efficacyMode },
     ],
     queryFn: () =>

@@ -1,24 +1,15 @@
 
 import { useQuery } from '@tanstack/react-query';
 import { API_ROOT } from '../lib/apiConfig';
+import { getAuthToken } from '../utils/authSession';
 
-
-// Helper to get auth token directly from storage
-const getAuthToken = () => {
+function getProfileFingerprint() {
   try {
-    const sessionStr = localStorage.getItem('mock_auth_session');
-    if (sessionStr) {
-      const session = JSON.parse(sessionStr);
-      const t = session?.access_token;
-      if (t && t !== 'null' && t !== 'undefined') return t;
-    }
-  } catch (e) {
-    console.warn('Failed to parse auth session', e);
+    return localStorage.getItem('ayesha_profile_overrides') || '';
+  } catch {
+    return '';
   }
-  const t2 = localStorage.getItem('supabase_auth_token'); // Fallback
-  if (t2 && t2 !== 'null' && t2 !== 'undefined') return t2;
-  return null;
-};
+}
 
 /**
  * STRICT CONTRACT ENFORCEMENT
@@ -93,8 +84,9 @@ const fetchStrictBundle = async ({ level = 'all', scenario_id = null, l3_scenari
  * }} params
  */
 export function useAyeshaTherapyFitBundle({ level = 'all', scenario_id = null, l3_scenario_id = null, efficacy_mode = 'comprehensive' } = {}, options = {}) {
+  const profileFingerprint = getProfileFingerprint();
   return useQuery({
-    queryKey: ['ayesha-therapy-fit-strict', { level, scenario_id, l3_scenario_id, efficacy_mode }],
+    queryKey: ['ayesha-therapy-fit-strict', { level, scenario_id, l3_scenario_id, efficacy_mode, profileFingerprint }],
     queryFn: () => fetchStrictBundle({ level, scenario_id, l3_scenario_id, efficacy_mode }),
     // Default caching: avoid constant refetch spam in dev.
     staleTime: 30 * 1000, // 30s

@@ -15,6 +15,7 @@ import MechanismInsightPanel from "../../components/ayesha/tests/MechanismInsigh
 import MissingDataRoadmap from "../../components/ayesha/tests/MissingDataRoadmap";
 import AxisCoverageTable from "../../components/ayesha/tests/AxisCoverageTable";
 import SystemAlerts from "../../components/ayesha/tests/SystemAlerts";
+import BundleRefreshBanner from "../../components/ayesha/shared/BundleRefreshBanner";
 
 export default function TestsPage() {
   const state = useTestsPageState();
@@ -62,6 +63,7 @@ export default function TestsPage() {
   return (
     <Container maxWidth="xl" sx={{ py: 6 }}>
       <Box sx={{ maxWidth: 1100, mx: "auto" }}>
+        <BundleRefreshBanner isFetching={state.isFetching} isLoading={state.isLoading} />
         {/* 1. Patient story hero — what we found */}
         <PatientStoryHero
           coverage={state.coverage}

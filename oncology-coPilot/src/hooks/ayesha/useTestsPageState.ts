@@ -12,6 +12,7 @@ import {
     type ExpectedMechanismLike,
 } from "../../logic/axisCoverage";
 import { useAyeshaTherapyFitBundle, useAyeshaScenarios } from "../useAyeshaTherapyFitBundle";
+import { useJourneyTestsList } from "./useJourneyTestsList";
 import { safeArray } from "../../components/ayesha/tests/testsConstants";
 
 // ---------------------------------------------------------------------------
@@ -98,9 +99,21 @@ export function useTestsPageState() {
     const l2Scenarios = safeArray(scenariosData?.l2_scenarios);
     const l3Scenarios = safeArray(scenariosData?.l3_scenarios);
 
+    const journey = useJourneyTestsList();
     const bundle: any = bundleQ.data;
     const levels: any = bundle?.levels || {};
-    const testsNeeded: any[] = safeArray(bundle?.tests_needed);
+    const testsFromBundle: any[] = safeArray(bundle?.tests_needed);
+
+    const testsNeeded: any[] = useMemo(() => {
+        if (testsFromBundle.length) return testsFromBundle;
+        return journey.mergedTests.map((t: any) => ({
+            test: t.name || t.id,
+            id: t.id,
+            why: t.why,
+            unlocks: t.unlocks,
+            status: t.status,
+        }));
+    }, [testsFromBundle, journey.mergedTests]);
 
     // Active level
     const activeLevelKey: "L1" | "L2" | "L3" = l3ScenarioId ? "L3" : scenarioId ? "L2" : "L1";
@@ -108,7 +121,14 @@ export function useTestsPageState() {
 
     // Completeness
     const l1InputsUsed: any = levels?.L1?.inputs_used || levels?.l1?.inputs_used || {};
-    const baseMissing = useMemo(() => computeCompletenessMissingFromInputs(l1InputsUsed), [l1InputsUsed]);
+    const l1Completeness: any = levels?.L1?.completeness || levels?.l1?.completeness || null;
+    const baseMissing = useMemo(() => {
+        const fromJourney = safeArray<string>(journey.completeness?.missing);
+        if (fromJourney.length) return fromJourney;
+        const fromApi = safeArray<string>(l1Completeness?.missing);
+        if (fromApi.length) return fromApi;
+        return computeCompletenessMissingFromInputs(l1InputsUsed);
+    }, [journey.completeness, l1Completeness, l1InputsUsed]);
 
     // Selected cards
     const selectedL2Card: any = scenarioId ? l2Scenarios.find((s: any) => s?.id === scenarioId) : null;
@@ -249,8 +269,10 @@ export function useTestsPageState() {
 
     return {
         // Loading/error
-        isLoading: scenariosQ.isLoading || bundleQ.isLoading,
-        error: scenariosQ.error || bundleQ.error,
+        isLoading: scenariosQ.isLoading || bundleQ.isLoading || journey.isLoading,
+        isFetching: bundleQ.isFetching || journey.isFetching,
+        error: scenariosQ.error || bundleQ.error || journey.error,
+        journeyCompleteness: journey.completeness,
 
         // Scenario selection
         activeLevelKey,

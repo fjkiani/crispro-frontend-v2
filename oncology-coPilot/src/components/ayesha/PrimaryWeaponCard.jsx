@@ -2,18 +2,17 @@ import React, { useState } from 'react';
 import { Card, CardContent, Typography, Box, Chip, Skeleton, Button, Collapse, Divider } from '@mui/material';
 import { Crosshair, Target, Zap, ScrollText, BookOpen, AlertCircle } from 'lucide-react';
 
-const STATIC_BACKUP_EXPLANATION = {
-    explanation: "This weapon system targets the tumor's inability to repair DNA (HRD+). By striking this specific weakness, we induce synthetic lethality—forcing the cancer cell to collapse while sparing healthy tissue.",
-    provider: "zeta-static",
-    context: "fallback"
-};
-
 const PrimaryWeaponCard = ({ topDrug, patientContext, onInform, isSimulation }) => {
     if (!topDrug) return null;
 
     // Fallback to defaults if missing fields
     const confidence = Math.round((topDrug.confidence || 0) * 100);
-    const llmData = STATIC_BACKUP_EXPLANATION;
+    const rationaleLines = Array.isArray(topDrug.rationale)
+        ? topDrug.rationale.map((r) => (typeof r === 'string' ? r : r?.text || r?.detail)).filter(Boolean)
+        : [];
+    const explanationText = rationaleLines.length
+        ? rationaleLines.slice(0, 2).join(' ')
+        : 'Explanation pending — rerun therapy fit when backend rationale is available.';
     const [showEvidence, setShowEvidence] = useState(false);
 
     // Extraction of "Proof" fields
@@ -122,7 +121,7 @@ const PrimaryWeaponCard = ({ topDrug, patientContext, onInform, isSimulation }) 
                             }}>
                                 {!showEvidence ? (
                                     <Typography variant="body1" sx={{ fontSize: '1.1rem', lineHeight: 1.6, color: '#e2e8f0' }}>
-                                        {llmData.explanation}
+                                        {explanationText}
                                     </Typography>
                                 ) : (
                                     <Box>

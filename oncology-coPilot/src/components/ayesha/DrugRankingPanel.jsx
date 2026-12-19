@@ -25,6 +25,7 @@ import ProvenanceAccordion from './ranking/ProvenanceAccordion';
 import { humanize } from '../../utils/drugRendering';
 import TherapyFitExplainerAgent from './TherapyFitExplainerAgent';
 import { saveDossier } from '../../utils/dossierStore';
+import { resolveDrugDisplayScore, isDrugNotAssessable } from '../../utils/drugScoreDisplay';
 
 
 /**
@@ -48,10 +49,11 @@ export default function DrugRankingPanel({ drugs = [], onViewDetails, context = 
     setCreatingDossier(idx);
     try {
       const ctx = {
-        patient_id: 'AK',
+        patient_id: context.patient_id || context.inputs?.patient_id || null,
         level: context.level || 'L1',
-        scenario: context.scenario || 'Baseline',
+        scenario: context.scenario || context.provenance?.scenario_id || null,
         mutations: context.inputs?.mutations || [],
+        provenance: context.provenance,
       };
 
       const entry = saveDossier(drug, ctx);
@@ -94,12 +96,18 @@ export default function DrugRankingPanel({ drugs = [], onViewDetails, context = 
 
               {/* Score Bar */}
               <Box sx={{ mb: 2 }}>
-                <LinearProgress
-                  variant="determinate"
-                  value={(drug.efficacy_score || 0) * 100}
-                  color="primary"
-                  sx={{ height: 10, borderRadius: 1 }}
-                />
+                {isDrugNotAssessable(drug) ? (
+                  <Typography variant="caption" color="text.secondary">
+                    Match score withheld ({drug.gate_status || 'not assessable'})
+                  </Typography>
+                ) : (
+                  <LinearProgress
+                    variant="determinate"
+                    value={(resolveDrugDisplayScore(drug) ?? 0) * 100}
+                    color="primary"
+                    sx={{ height: 10, borderRadius: 1 }}
+                  />
+                )}
               </Box>
 
               {/* Rationale / Evidence */}

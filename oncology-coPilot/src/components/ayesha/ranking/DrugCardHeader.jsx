@@ -2,6 +2,7 @@ import React from 'react';
 import PropTypes from 'prop-types';
 import { Box, Typography, Chip } from '@mui/material';
 import { safeRender, getTierColor, getBadgeColor } from '../../../utils/drugRendering';
+import { formatDrugScorePercent, isDrugNotAssessable } from '../../../utils/drugScoreDisplay';
 
 export default function DrugCardHeader({ drug, index }) {
     const evidenceTier = drug.evidence_tier || drug.tier || 'unknown';
@@ -77,8 +78,13 @@ export default function DrugCardHeader({ drug, index }) {
             </Box>
             <Box sx={{ textAlign: 'right', maxWidth: 200 }}>
                 <Typography variant="h6" sx={{ fontWeight: 'bold', color: 'primary.main' }}>
-                    {Math.round((drug.efficacy_score || 0) * 100)}% Match
+                    {formatDrugScorePercent(drug)} Match
                 </Typography>
+                {isDrugNotAssessable(drug) && (
+                    <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>
+                        Score withheld
+                    </Typography>
+                )}
                 <Typography variant="caption" color="text.secondary">
                     Confidence: {Math.round((drug.confidence || 0) * 100)}%
                 </Typography>
